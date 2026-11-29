@@ -310,8 +310,13 @@ function playTon(file, vol = 1, loop = false, engel = false) {
 }
 // Stimmen im Hintergrund vorladen, damit keine Zeile wegen des Netzes ausfällt
 function tonVorladen() { const namen = [...new Set(document.querySelector('script[type=module]').textContent.match(/'(?:engel|jana|tochter|pflege)_[a-z0-9_]+'/g).map(x => x.slice(1, -1)))].filter(n => !/_$|tagesform|engel_runden/.test(n));
+  STIMMUNG.forEach(n => namen.push(n + '_muede', n + '_misstr'));
   let i = 0; const next = () => { if (i < namen.length) ladeTon(namen[i++]).catch(() => {}).then(next); }; next(); next(); next(); }
+// Diese Sätze gibt es zusätzlich müde und misstrauisch eingesprochen; gewählt wird nach der Tagesform im Moment des Sprechens
+const STIMMUNG = new Set(['engel_wohnzimmer', 'engel_tuer_offen', 'engel_zieht', 'engel_ruecken', 'engel_abschied']);
+const nachLaune = file => STIMMUNG.has(file) && mood !== 'gut' ? file + (mood === 'müde' ? '_muede' : '_misstr') : file;
 function say(who, text, file) {
+  if (file && who === 'engel') file = nachLaune(file);
   sub(`<b>${NAMES[who]}:</b> ${text}`);
   if (file) return new Promise(res => { let done = false, t; const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
     const a = playTon(file, 1, false, who === 'engel'); a.onended = fin; a.onstart = d => { clearTimeout(t); t = setTimeout(fin, d * 1000 + 600); };
