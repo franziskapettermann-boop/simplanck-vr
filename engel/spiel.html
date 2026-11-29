@@ -6,6 +6,7 @@
 <title>Erster Besuch bei Frau Engel</title>
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;touch-action:none}
+  #mitte{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-6px 0 0 -6px;border:1.5px solid rgba(255,255,255,.55);border-radius:50%;pointer-events:none;z-index:5;box-shadow:0 0 2px rgba(0,0,0,.6)}
   #hud{position:fixed;z-index:20;left:0;right:0;bottom:0;padding:14px 16px 18px;background:linear-gradient(transparent,rgba(0,0,0,.82) 30%);display:flex;flex-direction:column;gap:10px;align-items:center}
   #sub{max-width:900px;font-size:18px;line-height:1.4;text-align:center;text-shadow:0 1px 3px #000;min-height:1.4em}
   #sub b{color:#ffd27a;font-weight:600}
@@ -35,6 +36,7 @@
   <small>Kopfhörer empfohlen. Am Tablet: wischen zum Umsehen. In der Brille: „Enter VR“, im Wohnzimmer bitte hinsetzen.</small><br>
   <button id="startBtn">Losfahren</button>
 </div></div>
+<div id="mitte"></div>
 <div id="hud">
   <div id="sub"></div>
   <div id="own"><textarea id="ownText" placeholder="Schreib hier, was du sagen oder tun würdest …"></textarea><button id="ownOk">Weiter</button></div>
@@ -415,7 +417,7 @@ for (let i = 0; i < 2; i++) {
     ray.ray.origin.setFromMatrixPosition(ctl.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(m);
     windows.forEach(w => w.play()); engelVideo?.play().catch(() => {});
     const o = ray.ray.origin.clone(), d = ray.ray.direction.clone();
-    const hit = ray.intersectObject(panel.mesh)[0]; if (!hit) { tryMarker(o, d); return; }
+    const hit = ray.intersectObject(panel.mesh)[0]; if (!hit) { if (!tryMarker(o, d)) entdecke(d); return; }
     const py = (1 - hit.uv.y) * 640; const row = panel.rows.find(r => py >= r[0] && py <= r[1]); if (row) pick(row[2]);
   });
 }
@@ -452,6 +454,12 @@ function setMarkers(room, list) {
     markers.push({ ...m, obj: g, ring, hit });
   }
 }
+// Antippen entdeckt auch: Wer direkt auf ein Ding tippt, hat es gesehen (zusätzlich zum längeren Anschauen)
+function entdecke(dir) {
+  let neu = false;
+  for (const h of hotspots) { if (seen.has(h.id)) continue; if (dir.angleTo(dirOf(h.u, h.v)) * 180 / Math.PI < Math.max(7, (h.r || 9) * 0.75)) { seen.add(h.id); neu = true; } }
+  if (neu) klick(); return neu;
+}
 const waitMarker = () => new Promise(r => { markerResolve = r; });
 function tryMarker(origin, dir) {
   if (!markers.length) return false;
@@ -483,9 +491,9 @@ let downAt = null;
 addEventListener('pointerdown', e => { downAt = e.target === renderer.domElement ? [e.clientX, e.clientY] : null; });
 addEventListener('pointerup', e => {
   drag = null;
-  if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 8 && markers.length) {
+  if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 8) {
     const v = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-    ray.setFromCamera(v, camera); tryMarker(ray.ray.origin.clone(), ray.ray.direction.clone());
+    ray.setFromCamera(v, camera); const o = ray.ray.origin.clone(), d = ray.ray.direction.clone(); if (!tryMarker(o, d)) entdecke(d);
   }
   downAt = null;
 });
@@ -901,7 +909,7 @@ async function szene7() {
     { u: 0.50, v: 0.33, label: 'Schrank', needs: 'schrank', ding: true, aktion: () => note('Im Spiegelschrank: Zahnpasta, Hautcreme, ein Kamm, eine Packung Tabletten.') },
     { u: 0.656, v: 0.60, label: 'Armband', needs: 'notruf', ding: true, aktion: () => { seen.add('armband_bereit'); note('Ein Notrufarmband. Du legst es neben das Waschbecken.'); } }];
   setMarkers(current, AKTIONEN);
-  note('Frau Engel sitzt auf dem Hocker am Waschbecken und wartet. Was du länger anschaust, kannst du antippen.');
+  note('Frau Engel sitzt auf dem Hocker am Waschbecken und wartet. Sieh dich um: Was du länger anschaust oder antippst, bekommt einen gelben Kreis. Den kannst du antippen.');
   const tStart = performance.now();
   (async () => { // Zug und Ungeduld laufen im Hintergrund mit
     let gezogen = false, gedraengt = false;
