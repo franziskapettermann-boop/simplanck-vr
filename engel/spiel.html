@@ -127,8 +127,8 @@ void main(){ vec2 uv = vUv;
   gl_FragColor = vec4(c, a); }`;
 // Gesichtspunkte je Figur und Tagesform: Mund [x, y, halbe Breite, Schwung], Augen [lx, ly, rx, ry, halbe Breite] im Kopfausschnitt (500er Raster)
 const GESICHT = {
-  tuer: { s: 0.68, x0: 90, '': [[250, 309, 44, 9], [205, 214, 289, 214, 22]], _muede: [[250, 318, 36, -3], [204, 222, 288, 221, 22]], _misstrauisch: [[250, 311, 36, -3], [204, 220, 287, 218, 22]] },
-  sessel: { s: 0.56, x0: 50, '': [[238, 279, 40, 8], [180, 186, 268, 183, 21]], _muede: [[236, 290, 33, -3], [183, 199, 266, 194, 21]], _misstrauisch: [[240, 292, 33, -3], [186, 199, 268, 194, 21]] },
+  tuer: { s: 0.68, x0: 90, '': [[250, 309, 44, 9], [205, 214, 289, 214, 22]], _muede: [[255, 316, 36, -2], [203, 222, 290, 218, 22]], _misstrauisch: [[258, 316, 36, -3], [198, 228, 285, 222, 22]] },
+  sessel: { s: 0.56, x0: 50, '': [[238, 279, 40, 8], [180, 186, 268, 183, 21]], _muede: [[240, 286, 33, -3], [183, 196, 265, 191, 21]], _misstrauisch: [[240, 291, 33, -3], [185, 205, 270, 198, 21]] },
   bad: { s: 1, x0: 0, '': [[283, 248, 30, -1], [0, 0, 0, 0, 0]] },
 };
 function figurMat(vt, vid, { wer, sz, spur, a0 = 0.15, a1 = 0.85, depthTest = true }) {
@@ -161,9 +161,9 @@ const lebend = [];
 // Frau Engel im Sessel (freigestelltes Video), nur im Wohnzimmer
 let engelVideo = null;
 async function addEngel(room) {
-  const meta = await fetch('figur/engel_alpha' + MIMIK + '.json').then(r => r.json());
+  const meta = await fetch('figur/engel_alpha' + MIMIK + '.json?v=2').then(r => r.json());
   const top = room.point(0.389, 0.535, 0), foot = room.point(0.389, 0.81, 0);
-  const v = document.createElement('video'); v.src = 'figur/engel_alpha' + MIMIK + '.mp4'; v.loop = true; v.muted = true; v.playsInline = true; v.crossOrigin = 'anonymous';
+  const v = document.createElement('video'); v.src = 'figur/engel_alpha' + MIMIK + '.mp4?v=2'; v.loop = true; v.muted = true; v.playsInline = true; v.crossOrigin = 'anonymous';
   engelVideo = v;
   const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.NoColorSpace;
   const mat = figurMat(vt, v, { wer: 'sessel', sz: [meta.ausschnitt[2], meta.ausschnitt[3]], spur: meta.spur });
@@ -594,7 +594,7 @@ const MIMIK = { gut: '', 'müde': '_muede', misstrauisch: '_misstrauisch' }[mood
 const byMood = o => o[mood] || o.gut;
 const sayM = (who, texts, files) => say(who, byMood(texts), byMood(files));
 
-const TUER_FIGUR = { u: qn('fu', 0.222), v: qn('fv', 0.762), groesse: qn('gr', 2.1), src: 'figur/engel_tuer_alpha' + MIMIK + '.mp4' };
+const TUER_FIGUR = { u: qn('fu', 0.222), v: qn('fv', 0.762), groesse: qn('gr', 2.1), src: 'figur/engel_tuer_alpha' + MIMIK + '.mp4?v=2' };
 const FLUR_DINGE = [
   { id: 'laeufer', u: 0.44, v: 0.915, r: 10, name: 'Läufer mit umgeschlagener Ecke' },
   { id: 'pantoffeln', u: 0.491, v: 0.79, r: 8, name: 'Pantoffeln mitten im Weg' },
