@@ -12,6 +12,8 @@
   #choices{display:flex;flex-direction:column;gap:8px;width:min(900px,100%)}
   #choices button,#go{font:inherit;font-size:16px;text-align:left;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(30,30,30,.85);color:#fff;cursor:pointer}
   #choices button:hover{background:#2b6cb0}
+  #choices .frage{font-size:18px;line-height:1.4;text-shadow:0 1px 3px #000;margin-bottom:2px}
+  #choices .frage b{color:#ffd27a;font-weight:600}
   #own{display:none;width:min(900px,100%);gap:8px}
   #own textarea{flex:1;font:inherit;font-size:16px;border-radius:10px;padding:10px;min-height:52px;background:rgba(255,255,255,.95);color:#111;border:0}
   #own button{font:inherit;font-size:16px;border-radius:10px;padding:0 16px;border:0;background:#2b6cb0;color:#fff}
@@ -101,6 +103,8 @@ async function buildRoom(name) {
   return rooms[name] = { group, point, sample };
 }
 
+const LEBEN_FS = 'uniform sampler2D map; uniform float t, amp; varying vec2 vUv; void main(){ vec2 uv = vUv; float kopf = smoothstep(0.62, 0.95, uv.y), brust = smoothstep(0.25, 0.6, uv.y) * (1.0 - kopf); uv.x += amp * (0.0035 * sin(t * 0.55) + 0.0015 * sin(t * 1.3)) * kopf; uv.y -= amp * 0.0028 * (0.5 + 0.5 * sin(t * 1.45)) * (brust + kopf * 0.8); vec3 c = texture2D(map, vec2(uv.x * 0.5, uv.y)).rgb; float a = smoothstep(0.15, 0.85, texture2D(map, vec2(0.5 + uv.x * 0.5, uv.y)).r); if (a < 0.01) discard; gl_FragColor = vec4(c, a); }';
+const lebend = [];
 // Frau Engel im Sessel (freigestelltes Video), nur im Wohnzimmer
 let engelVideo = null;
 async function addEngel(room) {
@@ -109,9 +113,9 @@ async function addEngel(room) {
   const v = document.createElement('video'); v.src = 'figur/engel_alpha' + MIMIK + '.mp4'; v.loop = true; v.muted = true; v.playsInline = true; v.crossOrigin = 'anonymous';
   engelVideo = v;
   const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.NoColorSpace;
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: vt } },
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: vt }, t: { value: 0 }, amp: { value: MIMIK ? 1 : 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec3 c = texture2D(map, vec2(vUv.x * 0.5, vUv.y)).rgb; float a = smoothstep(0.15, 0.85, texture2D(map, vec2(0.5 + vUv.x * 0.5, vUv.y)).r); if (a < 0.01) discard; gl_FragColor = vec4(c, a); }' });
+    fragmentShader: LEBEN_FS }); lebend.push(mat);
   const h = (top.y - foot.y) * 1.12, w = h * meta.ausschnitt[2] / meta.ausschnitt[3];
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   const base = foot.clone().multiplyScalar(0.93);
@@ -125,9 +129,9 @@ async function addFigur(room, { src, u, v, groesse = 1.58, rand = 0.012 }) {
   const meta = await fetch(src.replace('.mp4', '.json')).then(r => r.json());
   const vid = document.createElement('video'); vid.src = src; vid.loop = true; vid.muted = true; vid.playsInline = true; vid.crossOrigin = 'anonymous'; vid.preload = 'auto';
   const vt = new THREE.VideoTexture(vid); vt.colorSpace = THREE.NoColorSpace;
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { map: { value: vt } },
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { map: { value: vt }, t: { value: 0 }, amp: { value: MIMIK ? 1 : 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec3 c = texture2D(map, vec2(vUv.x * 0.5, vUv.y)).rgb; float a = smoothstep(0.15, 0.85, texture2D(map, vec2(0.5 + vUv.x * 0.5, vUv.y)).r); if (a < 0.01) discard; gl_FragColor = vec4(c, a); }' });
+    fragmentShader: LEBEN_FS }); lebend.push(mat);
   const foot = room.point(u, v, 0);
   // Maßstab aus der Tiefe: der Boden liegt bei -STAND, also passt die Größe zur Bodenhöhe des Fußpunkts
   const k = -foot.y / STAND, h = groesse * k * (1 + 2 * rand) * qn('hs', 1), w = h * meta.ausschnitt[2] / meta.ausschnitt[3];
@@ -243,10 +247,10 @@ const sub = html => { $('sub').innerHTML = html; panel.draw(); };
 const note = text => sub(`<i>${text}</i>`);
 
 // ---------- Auswahl und eigene Worte (Bildschirm und Brille) ----------
-let choiceResolve = null, currentChoices = [];
-function choose(list) {
-  currentChoices = list.filter(c => !c.needs || seen.has(c.needs));
-  const box = $('choices'); box.innerHTML = '';
+let choiceResolve = null, currentChoices = [], currentFrage = '';
+function choose(list, frage = '') {
+  currentChoices = list.filter(c => !c.needs || seen.has(c.needs)); currentFrage = frage;
+  const box = $('choices'); box.innerHTML = frage ? `<div class="frage">${frage}</div>` : '';
   currentChoices.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.label; b.onclick = () => pick(i); box.appendChild(b); });
   panel.draw();
   return new Promise(r => choiceResolve = r);
@@ -257,10 +261,10 @@ function chooseOder(list, bedingung, ersatz) {
   return new Promise(res => {
     let fertig = false;
     choose(mischen(list)).then(c => { if (!fertig) { fertig = true; res(c); } });
-    (async () => { while (!fertig) { if (bedingung()) { fertig = true; $('choices').innerHTML = ''; currentChoices = []; choiceResolve = null; panel.draw(); res(ersatz); } await sleep(200); } })();
+    (async () => { while (!fertig) { if (bedingung()) { fertig = true; $('choices').innerHTML = ''; currentChoices = []; currentFrage = ''; choiceResolve = null; panel.draw(); res(ersatz); } await sleep(200); } })();
   });
 }
-function pick(i) { const c = currentChoices[i]; if (!c || !choiceResolve) return; klick(); $('choices').innerHTML = ''; currentChoices = []; const r = choiceResolve; choiceResolve = null; panel.draw(); log.push(['Wahl', c.label]); r(c); }
+function pick(i) { const c = currentChoices[i]; if (!c || !choiceResolve) return; klick(); $('choices').innerHTML = ''; currentChoices = []; currentFrage = ''; const r = choiceResolve; choiceResolve = null; panel.draw(); log.push(['Wahl', c.label]); r(c); }
 // Eigene Worte: laut sprechen, wird nur auf dem Gerät aufgenommen. Schreiben nur als Ausweichmöglichkeit.
 let micStream = null, micTried = false;
 const recordings = [];
@@ -307,6 +311,7 @@ const panel = (() => {
       cx.clearRect(0, 0, 1024, 640); cx.fillStyle = 'rgba(15,15,20,0.82)'; cx.beginPath(); cx.roundRect(0, 0, 1024, 640, 28); cx.fill();
       cx.fillStyle = '#fff'; cx.font = '34px system-ui'; let y = 60;
       y = wrap($('sub').innerText, 36, y, 950, 44) + 6; rows.length = 0;
+      if (currentFrage) { cx.fillStyle = '#ffd27a'; cx.font = '600 32px system-ui'; y = wrap(currentFrage.replace(/<[^>]+>/g, ''), 36, y + 8, 950, 40) + 2; cx.fillStyle = '#fff'; }
       cx.font = '30px system-ui';
       currentChoices.forEach((c, i) => {
         const yEnd = wrap(c.label, 48, y + 36, 920, 38, false), top = y, bot = yEnd - 18;
@@ -384,7 +389,7 @@ function waitAny(choices) {
   const pm = waitMarker().then(go => ({ go }));
   const pc = choices && choices.length ? choose(choices).then(c => ({ c })) : new Promise(() => {});
   return Promise.race([pm, pc]).then(r => {
-    if (r.go !== undefined) { $('choices').innerHTML = ''; currentChoices = []; choiceResolve = null; panel.draw(); }
+    if (r.go !== undefined) { $('choices').innerHTML = ''; currentChoices = []; currentFrage = ''; choiceResolve = null; panel.draw(); }
     else { setMarkers(current, []); markerResolve = null; }
     return r;
   });
@@ -486,7 +491,7 @@ let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = (now - last) / 1000; last = now;
   if (!renderer.xr.isPresenting) { camera.position.set(0, eye, 0); camera.rotation.set(-pitch, -yaw, 0, 'YXZ'); }
-  trackGaze(dt); pulseMarkers(now / 1000);
+  trackGaze(dt); pulseMarkers(now / 1000); lebend.forEach(m => m.uniforms.t.value = now / 1000);
   renderer.render(scene, camera);
 });
 
@@ -499,8 +504,8 @@ const pkt = (bereich, ok, text) => punkte[bereich].push({ ok, text });
 async function warum(frage, opts, bereich) {
   let versuch = 0, liste = opts.map(o => o).sort(() => Math.random() - 0.5);
   for (;;) {
-    sub(`<b>Warum?</b> ${frage}`);
-    const c = await choose(liste.map(o => ({ label: o.t, o })));
+    sub('');
+    const c = await choose(liste.map(o => ({ label: o.t, o })), `<b>Warum?</b> ${frage}`);
     note((c.o.ok ? '✔ ' : '✗ ') + c.o.info); await sleep(Math.min(9000, 2500 + c.o.info.length * 45));
     if (c.o.ok) { pkt(bereich, versuch === 0, 'Begründung: ' + frage); log.push('Begründet: ' + frage + ' → ' + c.o.t); return; }
     versuch++; liste = liste.filter(o => o !== c.o);
@@ -589,12 +594,12 @@ const FLUR_WEGE = [
   { u: 0.50, v: 0.74, label: 'Weiter in den Flur', go: 'flur2' },
   { u: 0.915, v: 0.80, label: 'Ins Wohnzimmer', go: 'wohnzimmer' }
 ];
-function zeigeKabel() { const f = rooms.flur; if (!f || f.kabelBild) return; f.kabelBild = addBild(f, { u: 0.64, v: 0.88, hfov: 110.07, aspect: 1, src: 'figur/flur_kabel_wand.png?v=2', cx: 960, cy: 540, w: 1600, h: 1200 }); }
+function zeigeKabel() { const f = rooms.flur; if (!f || f.kabelBild) return; f.kabelBild = addBild(f, { u: 0.64, v: 0.88, hfov: 110.07, aspect: 1, src: 'figur/flur_kabel_wand.webp?v=3', cx: 960, cy: 540, w: 1600, h: 1200 }); }
 function zeigePantoffeln() {
   const flur = rooms.flur; if (!flur) return;
-  if (!flur.pant) flur.pant = addBild(flur, { u: 0.491, v: 0.79, hfov: 50, aspect: 16 / 9, src: 'figur/flur_pantoffeln_weg.png', cx: 639, cy: 622.5, w: 1106, h: 709 });
+  if (!flur.pant) flur.pant = addBild(flur, { u: 0.491, v: 0.79, hfov: 50, aspect: 16 / 9, src: 'figur/flur_pantoffeln_weg.webp?v=3', cx: 639, cy: 622.5, w: 1106, h: 709 });
   flur.pant.visible = behoben.has('pantoffeln');
-  if (!flur.lauf) flur.lauf = addBild(flur, { u: 0.44, v: 0.90, hfov: 60, aspect: 16 / 9, src: 'figur/flur_laeufer_glatt.png', cx: 925.5, cy: 674.5, w: 545, h: 677 });
+  if (!flur.lauf) flur.lauf = addBild(flur, { u: 0.44, v: 0.90, hfov: 60, aspect: 16 / 9, src: 'figur/flur_laeufer_glatt.webp?v=3', cx: 925.5, cy: 674.5, w: 545, h: 677 });
   flur.lauf.visible = behoben.has('laeufer');
 }
 async function szene3() {
@@ -782,15 +787,15 @@ const BAD_DINGE = [
 ];
 // Frau Engel im Bad: lebendiges Video, bei starken Gefühlen ein passendes Standbild
 let gefuehl = null;
-const FENSTER_ZU_BILD = { u: 0.33, v: 0.36, hfov: 80.08, aspect: 1, src: 'figur/bad_fenster_zu.png?v=1', cx: 960, cy: 540, w: 1600, h: 1200 };
+const FENSTER_ZU_BILD = { u: 0.33, v: 0.36, hfov: 80.08, aspect: 1, src: 'figur/bad_fenster_zu.webp?v=3', cx: 960, cy: 540, w: 1600, h: 1200 };
 function zeigeFensterZu() { const bad = rooms.bad; if (!bad || bad.fensterZuBild) return; bad.fensterZuBild = addBild(bad, FENSTER_ZU_BILD); }
 function zeigeTuerZu() { const bad = rooms.bad; if (!bad || bad.tuerZuBild) return; bad.tuerZuBild = addBild(bad, TUER_ZU_BILD); }
-const TUER_ZU_BILD = { u: 0.85, v: 0.50, hfov: 128.66, aspect: 1, src: 'figur/bad_tuer_zu.png?v=2', cx: 960, cy: 540, w: 1100, h: 1650 };
+const TUER_ZU_BILD = { u: 0.85, v: 0.50, hfov: 128.66, aspect: 1, src: 'figur/bad_tuer_zu.webp?v=3', cx: 960, cy: 540, w: 1100, h: 1650 };
 function engelGefuehl(name) {
   gefuehl = name; const bad = rooms.bad; if (!bad?.leben) return;
   Object.values(bad.bilder).forEach(b => b.visible = false);
   if (!name) { bad.leben.visible = true; bad.rest.visible = true; return; }
-  if (!bad.bilder[name]) { bad.bilder[name] = addBild(bad, { u: 0.46, v: 0.6, hfov: 95, aspect: 16 / 9, src: `figur/engel_bad_${name}.png`, cx: 1004, cy: 875.5, w: 946, h: 1471 }); bad.engel.add(bad.bilder[name]); }
+  if (!bad.bilder[name]) { bad.bilder[name] = addBild(bad, { u: 0.46, v: 0.6, hfov: 95, aspect: 16 / 9, src: `figur/engel_bad_${name}.webp?v=3`, cx: 1004, cy: 875.5, w: 946, h: 1471 }); bad.engel.add(bad.bilder[name]); }
   bad.bilder[name].visible = true; bad.leben.visible = false; bad.rest.visible = false;
 }
 async function szene7() {
@@ -798,7 +803,7 @@ async function szene7() {
   const bad = await buildRoom('bad');
   if (!bad.engel) {
     bad.engel = new THREE.Group(); bad.group.add(bad.engel);
-    const rest = addBild(bad, { u: 0.46, v: 0.6, hfov: 95, aspect: 16 / 9, src: 'figur/engel_bad_rest.png', cx: 531 + 64.5, cy: 875.5, w: 129, h: 1471 });
+    const rest = addBild(bad, { u: 0.46, v: 0.6, hfov: 95, aspect: 16 / 9, src: 'figur/engel_bad_rest.webp?v=3', cx: 531 + 64.5, cy: 875.5, w: 129, h: 1471 });
     const leben = addVideoBild(bad, { u: 0.46, v: 0.6, hfov: 95, src: 'figur/engel_bad_leben.mp4?v=3', cx: 1010, cy: 873, w: 820, h: 1460 });
     bad.engel.add(rest, leben); bad.leben = leben; bad.rest = rest; bad.bilder = {};
   }
@@ -931,8 +936,8 @@ async function janaFragt(text, file, opts) {
   await say('jana', text, file);
   let liste = mischen(opts.filter(o => !o.nur || o.nur()));
   for (;;) {
-    sub(`<b>Jana:</b> ${text}`);
-    const c = await choose(liste.map(o => ({ label: o.t, o })));
+    sub('');
+    const c = await choose(liste.map(o => ({ label: o.t, o })), `<b>Jana:</b> ${text}`);
     const o = c.o;
     if (o.braucht && !o.braucht.some(id => seen.has(id) || behoben.has(id) || seen.has('lass_' + id))) {
       log.push('Übergabe: etwas behauptet, das nicht selbst gesehen wurde (' + o.t + ')'); pkt('doku', false, 'Nicht Gesehenes weitergegeben');
