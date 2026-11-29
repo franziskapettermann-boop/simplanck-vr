@@ -106,7 +106,7 @@ async function buildRoom(name) {
 }
 
 // Gesicht lebt: Atmen/Kopfwiegen, Mund folgt der Stimme, Blinzeln. Alle Maße in Bildpunkten des Figurenvideos.
-const LEBEN_FS = `uniform sampler2D map; uniform float t, amp, mund, form, nick, blink, a0, a1, ew; uniform vec2 sz, spur; uniform vec4 mp, ep; varying vec2 vUv;
+const LEBEN_FS = `uniform sampler2D map, mundTex; uniform vec3 mb; uniform float t, amp, mund, form, nick, blink, a0, a1, ew; uniform vec2 sz, spur; uniform vec4 mp, ep; varying vec2 vUv;
 vec3 farbe(vec2 p){ return texture2D(map, vec2(p.x / sz.x * 0.5, 1.0 - p.y / sz.y)).rgb; }
 void main(){ vec2 uv = vUv;
   float kopf = smoothstep(0.62, 0.95, uv.y), brust = smoothstep(0.25, 0.6, uv.y) * (1.0 - kopf);
@@ -116,7 +116,7 @@ void main(){ vec2 uv = vUv;
   float a = smoothstep(a0, a1, texture2D(map, vec2(0.5 + uv.x * 0.5, uv.y)).r); if (a < 0.01) discard;
   vec2 p = vec2(uv.x * sz.x, (1.0 - uv.y) * sz.y), ps = p;
   float dunkel = 0.0;
-  if (mp.z > 0.0) { vec2 m = mp.xy + spur;
+  if (mp.z > 0.0 && mb.z == 0.0) { vec2 m = mp.xy + spur;
     float bx = mp.z * (1.0 + 0.14 * form), q = clamp(abs(p.x - m.x) / bx, 0.0, 1.0), k = pow(1.0 - q * q, 1.5), linie = m.y - mp.w * q * q;
     vec2 rr = (p - m) / vec2(mp.z * 1.7, mp.z * 1.2); float zug = 1.0 - 0.10 * form * mund * exp(-dot(rr, rr));
     float g = mund * mp.z * 0.26 * (1.0 - 0.3 * form) * k, up = g * 0.18, ry = mp.z * 1.6, d = p.y - linie, e = mp.z * 0.035;
@@ -124,6 +124,8 @@ void main(){ vec2 uv = vUv;
     ps.y = d > 0.0 ? p.y - g * (1.0 - clamp((d - g) / ry, 0.0, 1.0)) : p.y + up * (1.0 - clamp((-d - up) / (ry * 0.5), 0.0, 1.0));
     dunkel = smoothstep(-up - e, -up + e, d) * (1.0 - smoothstep(g - e, g + e, d)) * smoothstep(e * 0.5, e * 2.0, g + up) * 0.9; }
   vec3 c = mix(farbe(ps), vec3(0.18, 0.06, 0.09), dunkel);
+  // echtes Bild mit geöffnetem Mund, je nach Lautstärke eingeblendet
+  if (mb.z > 0.0) { vec2 q = (p - spur - mb.xy) / mb.z; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) { vec4 o = texture2D(mundTex, vec2(q.x, 1.0 - q.y)); c = mix(c, o.rgb, o.a * smoothstep(0.04, 0.75, mund) * 0.85); } }
   if (ew > 0.0 && blink > 0.0) { float eh = ew * 0.42; vec3 lid = farbe(p - vec2(0.0, eh * 1.9)) * 0.93;
     for (int i = 0; i < 2; i++) { vec2 o = (i == 0 ? ep.xy : ep.zw) + spur, r = (p - o) / vec2(ew, eh);
       float m = clamp((1.0 - dot(r, r)) * 4.0, 0.0, 1.0) * blink;
@@ -146,7 +148,10 @@ function figurTextur(src) {
 function figurMat(vt, vid, { wer, sz, spur, a0 = 0.15, a1 = 0.85, depthTest = true }) {
   const G = wer && GESICHT[wer], g = G && (G[wer === 'bad' ? '' : MIMIK] || G['']);
   const k = G ? G.s : 1, x0 = G ? G.x0 : 0, m = g ? g[0] : [0, 0, 0, 0], e = g ? g[1] : [0, 0, 0, 0, 0];
+  // Mundbild (Kopfausschnitt mit offenem Mund) für Tür und Sessel; im Bad bleibt die gerechnete Mundbewegung
+  let mundTex = null; if (G && wer !== 'bad') { mundTex = new THREE.TextureLoader().load('figur/mund_' + wer + MIMIK + '.webp?v=1'); mundTex.colorSpace = THREE.NoColorSpace; mundTex.minFilter = THREE.LinearFilter; mundTex.generateMipmaps = false; }
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest, uniforms: {
+    mundTex: { value: mundTex }, mb: { value: new THREE.Vector3(x0, 0, mundTex ? 500 * k : 0) },
     map: { value: vt }, t: { value: 0 }, amp: { value: wer && wer !== 'bad' && MIMIK ? 1 : 0 }, mund: { value: 0 }, form: { value: 0 }, nick: { value: 0 }, blink: { value: 0 }, a0: { value: a0 }, a1: { value: a1 },
     sz: { value: new THREE.Vector2(sz[0], sz[1]) }, spur: { value: new THREE.Vector2() },
     mp: { value: new THREE.Vector4(x0 + m[0] * k, m[1] * k, m[2] * k, m[3] * k) }, ep: { value: new THREE.Vector4(x0 + e[0] * k, e[1] * k, x0 + e[2] * k, e[3] * k) }, ew: { value: e[4] * k } },
