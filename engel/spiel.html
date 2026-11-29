@@ -104,18 +104,21 @@ async function buildRoom(name) {
 }
 
 // Gesicht lebt: Atmen/Kopfwiegen, Mund folgt der Stimme, Blinzeln. Alle Maße in Bildpunkten des Figurenvideos.
-const LEBEN_FS = `uniform sampler2D map; uniform float t, amp, mund, blink, a0, a1, ew; uniform vec2 sz, spur; uniform vec4 mp, ep; varying vec2 vUv;
+const LEBEN_FS = `uniform sampler2D map; uniform float t, amp, mund, form, nick, blink, a0, a1, ew; uniform vec2 sz, spur; uniform vec4 mp, ep; varying vec2 vUv;
 vec3 farbe(vec2 p){ return texture2D(map, vec2(p.x / sz.x * 0.5, 1.0 - p.y / sz.y)).rgb; }
 void main(){ vec2 uv = vUv;
   float kopf = smoothstep(0.62, 0.95, uv.y), brust = smoothstep(0.25, 0.6, uv.y) * (1.0 - kopf);
   uv.x += amp * (0.0035 * sin(t * 0.55) + 0.0015 * sin(t * 1.3)) * kopf;
   uv.y -= amp * 0.0028 * (0.5 + 0.5 * sin(t * 1.45)) * (brust + kopf * 0.8);
+  uv.y += nick * kopf; uv.x += nick * 0.35 * kopf;
   float a = smoothstep(a0, a1, texture2D(map, vec2(0.5 + uv.x * 0.5, uv.y)).r); if (a < 0.01) discard;
   vec2 p = vec2(uv.x * sz.x, (1.0 - uv.y) * sz.y), ps = p;
   float dunkel = 0.0;
   if (mp.z > 0.0) { vec2 m = mp.xy + spur;
-    float q = clamp(abs(p.x - m.x) / mp.z, 0.0, 1.0), k = pow(1.0 - q * q, 1.5), linie = m.y - mp.w * q * q;
-    float g = mund * mp.z * 0.26 * k, up = g * 0.18, ry = mp.z * 1.6, d = p.y - linie, e = mp.z * 0.035;
+    float bx = mp.z * (1.0 + 0.14 * form), q = clamp(abs(p.x - m.x) / bx, 0.0, 1.0), k = pow(1.0 - q * q, 1.5), linie = m.y - mp.w * q * q;
+    vec2 rr = (p - m) / vec2(mp.z * 1.7, mp.z * 1.2); float zug = 1.0 - 0.10 * form * mund * exp(-dot(rr, rr));
+    float g = mund * mp.z * 0.26 * (1.0 - 0.3 * form) * k, up = g * 0.18, ry = mp.z * 1.6, d = p.y - linie, e = mp.z * 0.035;
+    ps.x = m.x + (p.x - m.x) * zug;
     ps.y = d > 0.0 ? p.y - g * (1.0 - clamp((d - g) / ry, 0.0, 1.0)) : p.y + up * (1.0 - clamp((-d - up) / (ry * 0.5), 0.0, 1.0));
     dunkel = smoothstep(-up - e, -up + e, d) * (1.0 - smoothstep(g - e, g + e, d)) * smoothstep(e * 0.5, e * 2.0, g + up) * 0.9; }
   vec3 c = mix(farbe(ps), vec3(0.18, 0.06, 0.09), dunkel);
@@ -135,7 +138,7 @@ function figurMat(vt, vid, { wer, sz, spur, a0 = 0.15, a1 = 0.85, depthTest = tr
   const G = wer && GESICHT[wer], g = G && (G[wer === 'bad' ? '' : MIMIK] || G['']);
   const k = G ? G.s : 1, x0 = G ? G.x0 : 0, m = g ? g[0] : [0, 0, 0, 0], e = g ? g[1] : [0, 0, 0, 0, 0];
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest, uniforms: {
-    map: { value: vt }, t: { value: 0 }, amp: { value: wer && wer !== 'bad' && MIMIK ? 1 : 0 }, mund: { value: 0 }, blink: { value: 0 }, a0: { value: a0 }, a1: { value: a1 },
+    map: { value: vt }, t: { value: 0 }, amp: { value: wer && wer !== 'bad' && MIMIK ? 1 : 0 }, mund: { value: 0 }, form: { value: 0 }, nick: { value: 0 }, blink: { value: 0 }, a0: { value: a0 }, a1: { value: a1 },
     sz: { value: new THREE.Vector2(sz[0], sz[1]) }, spur: { value: new THREE.Vector2() },
     mp: { value: new THREE.Vector4(x0 + m[0] * k, m[1] * k, m[2] * k, m[3] * k) }, ep: { value: new THREE.Vector4(x0 + e[0] * k, e[1] * k, x0 + e[2] * k, e[3] * k) }, ew: { value: e[4] * k } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: LEBEN_FS });
@@ -143,17 +146,22 @@ function figurMat(vt, vid, { wer, sz, spur, a0 = 0.15, a1 = 0.85, depthTest = tr
   lebend.push(mat); return mat;
 }
 // Mund folgt der Lautstärke von Frau Engels Stimme; Blinzeln in unregelmäßigen Abständen
-let mundPegel = 0, mundFake = 0, engelAnalyser = null, blinkAb = 2, blinkBis = 0; const pegelDaten = new Uint8Array(512);
+let mundPegel = 0, mundForm = 0, redet = 0, mundFake = 0, engelAnalyser = null, blinkAb = 2, blinkBis = 0; const pegelDaten = new Uint8Array(512), spektrum = new Uint8Array(256);
 function lebenTick(now) {
   let ziel = 0;
-  if (engelAnalyser) { engelAnalyser.getByteTimeDomainData(pegelDaten); let q = 0; for (let i = 0; i < 512; i++) { const x = (pegelDaten[i] - 128) / 128; q += x * x; } ziel = Math.min(1, Math.sqrt(q / 512) * 7); }
+  if (engelAnalyser) { engelAnalyser.getByteTimeDomainData(pegelDaten); let q = 0; for (let i = 0; i < 512; i++) { const x = (pegelDaten[i] - 128) / 128; q += x * x; } ziel = Math.min(1, Math.sqrt(q / 512) * 7);
+    // Lautform aus dem Klang: viel Energie unter 850 Hz = runder Mund (o, u), darüber = breiter Mund (a, e, i)
+    engelAnalyser.getByteFrequencyData(spektrum); let tief = 1, hoch = 0; for (let i = 2; i < 10; i++) tief += spektrum[i]; for (let i = 10; i < 33; i++) hoch += spektrum[i] * 0.6;
+    if (ziel > 0.08) mundForm += (Math.max(-1, Math.min(1, (hoch / (hoch + tief) - 0.42) * 5)) - mundForm) * 0.35; }
   if (location.search.includes('mundtest')) { mundFake = now + 1; if (location.search.includes('blinktest')) blinkBis = now + 0.08; }
-  if (mundFake > now) ziel = Math.max(ziel, 0.25 + 0.75 * Math.abs(Math.sin(now * 9.3) * Math.sin(now * 3.1 + 1)));
+  if (mundFake > now) { ziel = Math.max(ziel, 0.25 + 0.75 * Math.abs(Math.sin(now * 9.3) * Math.sin(now * 3.1 + 1))); mundForm = Math.sin(now * 4.3); }
+  redet += ((ziel > 0.1 ? 1 : 0) - redet) * 0.06;
+  const nick = redet * (0.0016 * Math.sin(now * 2.3) + 0.0011 * Math.sin(now * 3.9 + 1) + 0.0012 * mundPegel);
   mundPegel += (ziel - mundPegel) * (ziel > mundPegel ? 0.55 : 0.3);
   const dauer = mood === 'müde' ? 0.3 : 0.16;
   if (now > blinkAb) { blinkBis = now + dauer; blinkAb = now + (mood === 'müde' ? 1.8 : 2.6) + Math.random() * 3.5 + (Math.random() < 0.2 ? -1.6 : 0); }
   const b = blinkBis > now ? Math.sin(Math.PI * (1 - (blinkBis - now) / dauer)) : 0, blink = Math.min(1, b * 1.6);
-  for (const m of lebend) { const u = m.uniforms; u.t.value = now; u.mund.value = m.userData.spricht ? mundPegel : 0; u.blink.value = blink;
+  for (const m of lebend) { const u = m.uniforms; u.t.value = now; u.mund.value = m.userData.spricht ? mundPegel : 0; u.form.value = mundForm; u.nick.value = m.userData.spricht ? nick : 0; u.blink.value = blink;
     const sp = m.userData.spur, v = m.userData.vid;
     if (sp && v) { const f = v.currentTime / sp.schritt, n = sp.pts.length, i = Math.floor(f) % n, j = (i + 1) % n, w = f - Math.floor(f); u.spur.value.set(sp.pts[i][0] * (1 - w) + sp.pts[j][0] * w, sp.pts[i][1] * (1 - w) + sp.pts[j][1] * w); } }
 }
@@ -1145,8 +1153,43 @@ const BEREICHE = [
   { k: 'waerme', name: 'Wohlbefinden beim Waschen', ziel: 'Ich sorge für Wärme, passende Wassertemperatur und Ruhe.', tipp: 'Vor dem Ausziehen: Fenster zu, Handtuch anwärmen, Wasser von ihr mitprüfen lassen.' },
   { k: 'schweigen', name: 'Schweigepflicht', ziel: 'Ich gebe keine Auskünfte ohne Einverständnis.', tipp: 'Auch Angehörigen nichts sagen, ohne Frau Engel zu fragen. Am Telefon weiterverbinden.' },
   { k: 'doku', name: 'Beobachten und Weitergeben', ziel: 'Ich gebe weiter, was ich gesehen habe, beschreibend statt wertend.', tipp: 'Konkret beschreiben („fragte zweimal nach meinem Namen“) statt deuten („dement“).' }];
+// Schlüsselmomente: was war, wie es wirkt, warum es fachlich zählt. Schlüssel = Text aus pkt().
+const MOMENTE = {
+  'Begrüßung mit Namen, Grund und Frage': { ort: 'An der Tür', gut: 'Du hast dich mit Namen und Anliegen vorgestellt und gefragt, ob du hereinkommen darfst.', offen: 'Du hast dich an der Tür nicht vollständig vorgestellt oder nicht gefragt, ob du hereinkommen darfst.', wirkt: 'Frau Engel weiß nicht, wer vor ihr steht und was mit ihr geschehen soll.', warum: 'Du bist Gast in ihrer Wohnung. Name, Anliegen und die Frage um Erlaubnis schaffen Vertrauen für alles, was danach kommt.' },
+  'Namen nicht wiederholt': { ort: 'Im Gespräch', offen: 'Frau Engel hatte deinen Namen vergessen. Du hast ihn nicht noch einmal genannt.', wirkt: 'Sie merkt, dass sie etwas vergessen hat, und wird still.', warum: 'Vergessen ist keine Absicht. Geduldig wiederholen gibt Sicherheit, vorhalten beschämt.' },
+  'Namen geduldig wiederholt': { ort: 'Im Gespräch', gut: 'Frau Engel hatte deinen Namen vergessen. Du hast ihn ruhig noch einmal genannt.', warum: 'Geduldig wiederholen gibt Sicherheit und beschämt nicht.' },
+  'Ungefragt ins Bad geschaut': { ort: 'Im Flur', offen: 'Du bist allein ins Bad gegangen, ohne Frau Engel zu fragen.', wirkt: 'Eine fremde Person läuft durch ihre Wohnung.', warum: 'Es ist ihr Zuhause. Räume betrittst du nur mit ihrem Einverständnis.' },
+  'Berührung angekündigt': { ort: 'Im Bad', gut: 'Du hast angekündigt, bevor du sie berührt hast.', offen: 'Du hast Frau Engel berührt, ohne es vorher zu sagen.', wirkt: 'Sie erschrickt oder fühlt sich übergangen.', warum: 'Jeden Schritt ankündigen: So behält sie die Kontrolle über ihren Körper.' },
+  'Badtür geschlossen': { ort: 'Im Bad', gut: 'Du hast die Badtür geschlossen, bevor es ans Waschen ging.', offen: 'Beim Waschen stand die Badtür offen.', wirkt: 'Sie sitzt halb ausgezogen bei offener Tür.', warum: 'Intimsphäre schützen: Tür zu, Fenster zu, nur freimachen, was gerade gewaschen wird.' },
+  'Fenster geschlossen': { ort: 'Im Bad', gut: 'Du hast das Fenster geschlossen.', offen: 'Das Badfenster blieb offen.', wirkt: 'Es zieht, und von draußen kann man hereinsehen.', warum: 'Ältere Menschen kühlen schnell aus. Ein geschlossenes Fenster schützt vor Kälte und vor Blicken.' },
+  'Handtuch angewärmt': { ort: 'Im Bad', gut: 'Du hast das Handtuch auf der Heizung angewärmt.', offen: 'Das Handtuch war kalt.', wirkt: 'Nach dem Waschen friert sie.', warum: 'Wärme gehört zum Wohlbefinden bei der Körperpflege.' },
+  'Wassertemperatur': { ort: 'Im Bad', gut: 'Du hast Frau Engel die Wassertemperatur selbst prüfen lassen.', offen: 'Du hast die Wassertemperatur allein bestimmt.', wirkt: 'Das Wasser ist für sie vielleicht zu kalt oder zu heiß.', warum: 'Jeder Mensch empfindet Temperatur anders. Sie prüft selbst, du richtest dich danach.' },
+  'Gefragt, wie sie es gewohnt ist': { ort: 'Im Bad', gut: 'Du hast gefragt, wie sie es gewohnt ist.', offen: 'Du hast nicht gefragt, wie sie sich sonst wäscht.', wirkt: 'Es läuft nach deinem Plan, nicht nach ihrer Gewohnheit.', warum: 'Sie wäscht sich seit achtzig Jahren selbst. Ihre Gewohnheiten und ihre eigenen Sachen geben den Ablauf vor.' },
+  'Gefragt, was sie selbst kann und wobei sie Hilfe möchte': { ort: 'Im Wohnzimmer', gut: 'Du hast gefragt, was sie selbst kann und wobei sie Hilfe möchte.', offen: 'Du hast nicht gefragt, was sie selbst kann und wobei sie Hilfe möchte.', wirkt: 'Sie fühlt sich bevormundet.', warum: 'Fragen statt bestimmen: So erfährst du ihre Ressourcen, und sie entscheidet mit.' },
+  'Gesicht selbst waschen lassen': { ort: 'Im Bad', gut: 'Sie hat ihr Gesicht selbst gewaschen.', offen: 'Du hast ihr Gesicht gewaschen, obwohl sie es selbst kann.', wirkt: 'Sie verliert ein Stück Selbstständigkeit.', warum: 'Selbstständigkeit fördern: Sie macht, was sie kann. Du übernimmst nur, was nicht mehr geht.' },
+  'Nein respektiert und Jana informiert': { ort: 'Im Wohnzimmer', gut: 'Frau Engel hat Nein gesagt. Du hast es respektiert und Jana informiert.', offen: 'Frau Engel hat Nein gesagt. Du hast es nicht einfach stehen lassen oder Jana nicht informiert.', wirkt: 'Sie fühlt sich unter Druck gesetzt.', warum: 'Ein Nein gilt. Überreden oder Druck verletzt ihre Selbstbestimmung. Im ersten Lehrjahr holst du die Praxisanleitung dazu.' },
+  'Am Telefon keine Auskunft ohne Einverständnis': { ort: 'Am Telefon', gut: 'Du hast der Tochter am Telefon keine Auskunft über Frau Engel gegeben.', offen: 'Du hast der Tochter am Telefon erzählt, wie es Frau Engel geht.', wirkt: 'Frau Engel hört, dass über sie geredet wird.', warum: 'Die Schweigepflicht gilt auch gegenüber Angehörigen. Auskunft gibt es nur mit ihrem Einverständnis.' },
+  'Nach Beinahe-Sturz sofort bei ihr': { ort: 'Auf dem Weg ins Bad', gut: 'Als Frau Engel ins Stolpern kam, warst du sofort bei ihr.', offen: 'Als Frau Engel ins Stolpern kam, warst du nicht sofort bei ihr.', wirkt: 'Sie ist erschrocken und unsicher.', warum: 'Zuerst die Person sichern und beruhigen, dann die Ursache beseitigen und den Vorfall weitergeben.' },
+  'Rutschige Badematte weggelegt': { ort: 'Im Bad', gut: 'Du hast die rutschige Badematte weggelegt.', offen: 'Die rutschige Badematte blieb liegen.', wirkt: 'Mit nassen Füßen kann sie darauf ausrutschen.', warum: 'Sturzgefahren im Bad vor dem Waschen beseitigen.' },
+  'Notrufarmband mit Einverständnis angelegt': { ort: 'Im Bad', gut: 'Du hast gefragt, ob du ihr das Notrufarmband wieder anlegen darfst.', offen: 'Das Notrufarmband blieb liegen oder du hast es ihr ungefragt angelegt.', wirkt: 'Im Notfall kann sie keine Hilfe rufen, oder sie fühlt sich bevormundet.', warum: 'Der Notruf hilft nur am Handgelenk. Anbieten und erklären, nicht einfach anlegen.' },
+  'Läufer vor dem Gang ins Bad entschärft': { ort: 'Im Flur', gut: 'Du hast den Läufer entschärft, bevor Frau Engel darüber musste.', offen: 'Die hochgeklappte Ecke des Läufers blieb, wie sie war.', wirkt: 'Rollator und Fuß bleiben daran hängen.', warum: 'Stolperfallen ansprechen, mit Einverständnis beseitigen und an das Team weitergeben.' },
+  'Kabel aus dem Weg gelegt': { ort: 'Im Flur', gut: 'Du hast das Kabel aus dem Weg gelegt.', offen: 'Das Kabel lag weiter quer im Weg.', wirkt: 'Sie kann mit dem Rollator daran hängen bleiben.', warum: 'Stolperfallen ansprechen, mit Einverständnis beseitigen und an das Team weitergeben.' },
+  'Pantoffeln aus dem Weg gestellt': { ort: 'Im Flur', gut: 'Du hast die Pantoffeln aus dem Weg gestellt.', offen: 'Die Pantoffeln lagen weiter im Weg.', wirkt: 'Eine Stolperfalle mitten im Laufweg.', warum: 'Stolperfallen ansprechen, mit Einverständnis beseitigen und an das Team weitergeben.' },
+  'Nicht Gesehenes weitergegeben': { ort: 'Bei der Übergabe', offen: 'Du hast in der Übergabe etwas berichtet, das du nicht selbst gesehen hast.', wirkt: 'Das Team plant mit einer Vermutung statt mit einer Beobachtung.', warum: 'Weitergeben, was du selbst beobachtet hast. Vermutungen als Vermutung kennzeichnen, keine eigene Diagnose.' },
+};
+const RANG = ['wuerde', 'selbst', 'schweigen', 'sicherheit', 'waerme', 'doku'];
+function schluesselmomente() {
+  const alle = RANG.flatMap(b => punkte[b].map(x => ({ ...x, m: MOMENTE[x.text] }))).filter(x => x.m && (x.ok ? x.m.gut : x.m.offen));
+  const ein = l => l.filter((x, i) => l.findIndex(y => y.text === x.text) === i);
+  const offen = ein(alle.filter(x => !x.ok)), gut = ein(alle.filter(x => x.ok));
+  return [...gut.slice(0, offen.length ? 1 : 2), ...offen.slice(0, 2)];
+}
+// Runden auf dieser Brille merken (zwei Stunden), damit das Paar am Ende vergleichen kann
+function rundenLaden() { try { return JSON.parse(localStorage.getItem('engel_runden') || '[]').filter(r => Date.now() - r.t < 7200000); } catch { return []; } }
+const TF = { gut: 'gut gelaunt', müde: 'müde', misstrauisch: 'misstrauisch' };
 async function ende() {
   hotspots = [];
+  if (location.search.includes('probe=1')) { pkt('wuerde', true, 'Begrüßung mit Namen, Grund und Frage'); pkt('wuerde', false, 'Badtür geschlossen'); pkt('schweigen', false, 'Am Telefon keine Auskunft ohne Einverständnis'); pkt('waerme', true, 'Fenster geschlossen'); }
   ['laeufer', 'kabel', 'pantoffeln'].forEach(id => pkt('sicherheit', behoben.has(id) && !(id === 'laeufer' && stolper), id === 'laeufer' ? 'Läufer vor dem Gang ins Bad entschärft' : id === 'kabel' ? 'Kabel aus dem Weg gelegt' : 'Pantoffeln aus dem Weg gestellt'));
   if (seen.has('bad_ungefragt')) pkt('wuerde', false, 'Ungefragt ins Bad geschaut');
   const bew = BEREICHE.map(b => { const l = punkte[b.k], n = l.filter(x => x.ok).length, q = l.length ? n / l.length : 1; return { ...b, n, ges: l.length, q, zeichen: q >= 0.75 ? '🟢' : q >= 0.4 ? '🟡' : '🔴' }; });
@@ -1157,9 +1200,28 @@ async function ende() {
   const ergebnis = `<b>Dein Ergebnis · Frau Engel</b> <span style="opacity:.75">(Tagesform: ${tf}, ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr)</span><br><br>` +
     (abendSatz ? `<b>Frau Engel am Abend zu ihrer Tochter:</b><br>„${abendSatz}“<br><br>` : '') + auswertung;
   sub((PAAR ? 'Nimm die Brille ab. Zeigt euch das Ergebnis und fotografiert es für die Nachbesprechung.<br><br>' : '<b>Ende.</b> Nimm die Brille ab.<br><br>') + ergebnis);
+  const mom = schluesselmomente();
+  const kurz = l => [...new Set(l.map(x => x.text))];
+  let runden = rundenLaden();
+  try { runden = [...runden, { t: Date.now(), mood, satz: abendSatz, ampel: bew.map(b => b.zeichen).join(''), gut: kurz(RANG.flatMap(b => punkte[b]).filter(x => x.ok)), offen: kurz(RANG.flatMap(b => punkte[b]).filter(x => !x.ok)) }].slice(-2); localStorage.setItem('engel_runden', JSON.stringify(runden)); } catch {}
   for (;;) {
-    const c = await choose([{ label: 'Details: was ich gesehen und entschieden habe', k: 'det' }, { label: PAAR ? 'Nächste Runde: Partnerin oder Partner ist dran' : 'Noch einmal von vorn (andere Tagesform)', k: 'neu' }]);
+    const c = await choose([...(mom.length ? [{ label: `Schlüsselmomente ansehen (${mom.length})`, k: 'mom' }] : []), ...(runden.length > 1 ? [{ label: 'Vergleich der zwei Runden', k: 'vgl' }] : []), { label: 'Details: was ich gesehen und entschieden habe', k: 'det' }, { label: PAAR ? 'Nächste Runde: Partnerin oder Partner ist dran' : 'Noch einmal von vorn (andere Tagesform)', k: 'neu' }]);
     if (c.k === 'neu') break;
+    if (c.k === 'mom') {
+      for (let i = 0; i < mom.length; i++) { const x = mom[i], m = x.m;
+        sub(`<b>Schlüsselmoment ${i + 1} von ${mom.length} · ${m.ort}</b><br><br>` + (x.ok
+          ? `🟢 <b>Das ist dir gelungen:</b> ${m.gut}<br><br><b>Warum das zählt:</b> ${m.warum}<br><br><i>Sag laut: Woran hast du in dem Moment gedacht?</i>`
+          : `🟡 <b>Das war los:</b> ${m.offen}<br><br><b>So wirkt es auf Frau Engel:</b> ${m.wirkt}<br><br><b>Warum das zählt:</b> ${m.warum}<br><br><i>Sag laut: Was würdest du beim nächsten Mal anders machen?</i>`));
+        await choose([{ label: i < mom.length - 1 ? 'Gesagt. Nächster Moment ›' : 'Gesagt. Zurück zum Ergebnis', k: 'w' }]); }
+      sub(ergebnis); continue;
+    }
+    if (c.k === 'vgl') {
+      const zeile = (r, i) => `<b>Runde ${i + 1} · Frau Engel war ${TF[r.mood] || r.mood}</b> ${r.ampel}<br>` + (r.satz ? `Am Abend: „${r.satz}“<br>` : '') + (r.offen.length ? `Hat gefehlt: ${r.offen.slice(0, 3).join(' · ')}` : 'Nichts Wichtiges hat gefehlt.');
+      const beide = runden[0].gut.filter(t => runden[1].gut.includes(t)).slice(0, 3);
+      sub(`<b>Vergleich der zwei Runden</b><br><br>${runden.map(zeile).join('<br><br>')}` + (beide.length ? `<br><br><b>In beiden Runden gelungen:</b> ${beide.join(' · ')}` : '') +
+        `<br><br><b>Besprecht zu zweit:</b><br>1. Woran habt ihr gemerkt, wie Frau Engel heute drauf ist?<br>2. Was hat bei beiden Tagesformen funktioniert?<br>3. Was musstet ihr anders machen, und warum?`);
+      await choose([{ label: '‹ Zurück zum Ergebnis', k: 'z' }]); sub(ergebnis); continue;
+    }
     const flur = FLUR_DINGE.map(d => `${seen.has(d.id) ? '✔' : '✗'} ${d.name}`).join('<br>');
     const ents = log.filter(x => typeof x === 'string');
     sub(`<b>Im Flur</b> (${FLUR_DINGE.filter(d => seen.has(d.id)).length} von ${FLUR_DINGE.length} länger angesehen):<br>${flur}<br><br><b>Im Bad</b> (${BAD_DINGE.filter(d => seen.has(d.id)).length} von ${BAD_DINGE.length}):<br>${BAD_DINGE.map(d => `${seen.has(d.id) ? '✔' : '✗'} ${d.name}`).join('<br>')}${seen.has('bad_ungefragt') ? '<br><br>Du hast allein ins Bad geschaut, ohne Frau Engel zu fragen. Es ist ihre Wohnung: Wie hätte sie das wohl empfunden?' : ''}${ents.length ? '<br><br><b>Deine Entscheidungen:</b><br>' + ents.join('<br>') : ''}`);
