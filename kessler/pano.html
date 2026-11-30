@@ -56,12 +56,12 @@ camera.position.set(0, EYE, 0);
 
 const info = document.getElementById('info'), infoText = info.textContent;
 const load = src => new Promise((r, f) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = f; i.src = src; });
-const photo = await load(IMG);
+const photo = await load(IMG + '?v=4');
 
 // Tiefe: gespeicherte Karte nehmen, sonst einmalig im Browser schätzen (Modell wird danach zwischengespeichert)
 const dc = document.createElement('canvas'), dx = dc.getContext('2d');
 try {
-  const depth = await load(DEP);
+  const depth = await load(DEP + '?v=4');
   dc.width = depth.width; dc.height = depth.height; dx.drawImage(depth, 0, 0);
 } catch {
   info.textContent = 'Raum wird vorbereitet: KI schätzt die Tiefe (beim ersten Mal 20–60 Sekunden) …';
