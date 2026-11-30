@@ -74,7 +74,7 @@ const loadImg = src => new Promise((r, f) => { const i = new Image(); i.crossOri
 const rooms = {};
 async function buildRoom(name) {
   if (rooms[name]) return rooms[name];
-  const BILD_V = { zimmerk: 5 }, TIEFE = { zimmerk_nervoes: 'zimmerk', zimmerk_eile: 'zimmerk' };
+  const BILD_V = { zimmerk: 5 }, TIEFE = { zimmerk_nervoes: 'zimmerk', zimmerk_eile: 'zimmerk', aufwachraumk: 'aufwachraum' };
   const [photo, depth] = await Promise.all([loadImg(name + '360.jpg?v=' + (BILD_V[name] || 1)), loadImg((TIEFE[name] || name) + '360_tiefe.png')]);
   const dc = document.createElement('canvas'); dc.width = depth.width; dc.height = depth.height;
   const dx = dc.getContext('2d'); dx.drawImage(depth, 0, 0); const dd = dx.getImageData(0, 0, dc.width, dc.height).data;
@@ -773,7 +773,7 @@ async function b0() {
 }
 
 async function b6() {
-  const room = await goRoom('aufwachraum', 0.5, STAND, 0.1);
+  const room = await goRoom('aufwachraumk', 0.49, STAND, 0.16);
   await sag('Aufwachraum, 15:15 Uhr. Ein geschlossener Raum, Bett an Bett, Monitore piepen leise. Frau Kessler liegt im mittleren Bett, die Augen halb zu.');
   await say('aksoy', 'Ah, die Gyn. Frau Kessler, laparoskopische Hysterektomie, lief glatt. Kreislauf stabil, wach, Schmerzen im Rahmen. Die Anästhesie hat sie freigegeben. Der Bogen liegt am Fußende. Ich muss zu Bett drei.');
   const ges = new Set();
@@ -786,7 +786,7 @@ async function b6() {
         if (c.k === 'melden') await say('aksoy', F.mon === 2 ? 'Guter Blick. Frau Kessler, zweimal tief durchatmen, bitte. … 96. Sie war eben noch am Dösen. Achtet auf dem Weg darauf.' : 'Die Werte sind in Ordnung. Aber fragen ist besser als raten.');
         if (F.mon === 2 && c.k === 'ok') await sag('92 % ohne Sauerstoff. Du notierst es.');
         pkt('beobachten', richtig, 'Monitor beurteilt, nicht nur abgelesen'); } },
-    { id: 'frau', u: 0.49, v: 0.545, label: 'Ansprechen', tun: async () => { ges.add('frau');
+    { id: 'frau', u: 0.463, v: 0.523, label: 'Ansprechen', tun: async () => { ges.add('frau');
         if (!F.hd) F.hdSpaet = true;
         const g = await mehrfach('Du sprichst sie an. Womit prüfst du, wie wach sie ist? Wähle drei.', mischen([
           { k: 'name', label: '„Frau Kessler, sagen Sie mir bitte Ihren Namen?“' }, { k: 'ort', label: '„Wissen Sie, wo Sie gerade sind?“' }, { k: 'nrs', label: '„Wie stark sind Ihre Schmerzen, von null bis zehn?“' },
@@ -807,11 +807,11 @@ async function b6() {
         await say('kessler', 'Wo ist meine Brille?');
         if (F.brilleDabei) { await sag('Du setzt ihr die Brille auf. Sie blinzelt und sieht dich zum ersten Mal richtig an.'); pkt('kommunikation', true, 'Brille zurückgegeben'); }
         else { await sag('Die Brille liegt noch im Zimmer.'); await say('kessler', 'Ich sehe nur Schatten.'); pkt('kommunikation', false, 'Brille zurückgegeben'); } } },
-    { id: 'infusion', u: 0.538, v: 0.375, label: 'Infusion', tun: async () => { ges.add('infusion'); await sag('Die Infusion läuft. Der Zugang am Handrücken ist ohne Rötung, das Pflaster trocken.'); } },
-    { id: 'bauch', u: 0.49, v: 0.60, label: 'Bauch und Vorlage', tun: async () => { ges.add('bauch'); await sag('Du hebst die Decke an. Drei kleine Pflaster am Bauch, alle trocken. In der Vorlage eine leichte Schmierblutung.'); } },
-    { id: 'schale', u: 0.522, v: 0.615, label: 'Nierenschale', tun: async () => { ges.add('schale'); await sag('Eine Nierenschale liegt auf der Decke, leer.'); } },
+    { id: 'infusion', u: 0.538, v: 0.375, label: 'Infusion', tun: async () => { ges.add('infusion'); await sag('Die Infusion läuft. Der Zugang am Unterarm ist ohne Rötung, das Pflaster trocken.'); } },
+    { id: 'bauch', u: 0.492, v: 0.635, label: 'Bauch und Vorlage', tun: async () => { ges.add('bauch'); await sag('Du hebst die Decke an. Drei kleine Pflaster am Bauch, alle trocken. In der Vorlage eine leichte Schmierblutung.'); } },
+    { id: 'schale', u: 0.527, v: 0.663, label: 'Nierenschale', tun: async () => { ges.add('schale'); await sag('Eine Nierenschale liegt auf der Decke, leer.'); } },
     { id: 'urin', u: 0.455, v: 0.83, label: 'Urinbeutel', tun: async () => { ges.add('urin'); await sag('Der Beutel hängt am Bettrahmen, der Schlauch ist frei, der Urin hell.'); } },
-    { id: 'bogen', u: 0.50, v: 0.69, label: 'Bogen am Fußende', tun: async () => { ges.add('bogen'); F.bogen = true;
+    { id: 'bogen', u: 0.50, v: 0.705, label: 'Bogen am Fußende', tun: async () => { ges.add('bogen'); F.bogen = true;
         await info('<b>Überwachungsbogen</b><br>Anordnungen für die Station sind eingetragen: Vitalzeichen in festen Abständen, Schmerzmittel nach Schema.<br>Bei „Mittel gegen Übelkeit“ steht nur: <b>bei Bedarf</b>. Was schon gegeben wurde, steht nicht da.'); } }];
   await erkunden(room, dinge, { fertig: 'Genug gesehen. Nachfragen und losfahren', hinweis: () => 'Bevor du übernimmst: Sieh selbst nach.' });
   F.hdSoll++;
