@@ -518,7 +518,7 @@ function bogenBild() {
 // Frau Kessler als eigene Figur vor dem Raumbild: atmen, Kopf leicht bewegen, blinzeln
 // Textur: Farbe | Maske nebeneinander, Ausschnitt 1024 x 1024 aus dem Panorama (u, v, Blickwinkel hfov)
 // =====================================================================
-const KFS = `uniform sampler2D map; uniform float t, atem, amp, sway, blink, ew, mund, bart; uniform vec4 ep; uniform vec3 fc, mp; varying vec2 vUv;
+const KFS = `uniform sampler2D map; uniform float t, atem, amp, sway, blink, ew, mund, bart, mw; uniform vec4 ep; uniform vec3 fc, mp; varying vec2 vUv;
 vec3 farbe(vec2 p){ return texture2D(map, vec2(p.x / 2048.0, 1.0 - p.y / 1024.0)).rgb; }
 float maske(vec2 p){ return texture2D(map, vec2(0.5 + p.x / 2048.0, 1.0 - p.y / 1024.0)).r; }
 void main(){
@@ -529,14 +529,16 @@ void main(){
   d.y -= amp * r * 0.030 * (0.5 + 0.5 * sin(t * atem)) * max(cz, hz * 0.7);
   d.x += sway * r * (0.045 * sin(t * 0.55) + 0.022 * sin(t * 1.27 + 0.6)) * hz;
   d.y += sway * r * 0.020 * sin(t * 0.41 + 1.3) * hz;
-  float auf = mund * mp.z * mix(0.40, 0.22, bart);
-  if (mp.z > 0.0 && auf > 0.0) { vec2 mq = (p - mp.xy) / vec2(mp.z * 1.85, mp.z * 2.7);
-    d.y += auf * (1.0 - smoothstep(0.47, 1.0, length(mq))) * smoothstep(mp.y - mp.z * mix(0.25, 0.0, bart), mp.y + mp.z * mix(0.05, 0.3, bart), p.y); }
+  float auf = mund * mp.z * mix(0.32, 0.22, bart);
+  vec2 ea = vec2(cos(mw), sin(mw)), na = vec2(-sin(mw), cos(mw));
+  vec2 ml = vec2(dot(p - mp.xy, ea), dot(p - mp.xy, na));
+  if (mp.z > 0.0 && auf > 0.0) { vec2 mq = ml / vec2(mp.z * 1.85, mp.z * 2.7);
+    d += na * auf * (1.0 - smoothstep(0.47, 1.0, length(mq))) * smoothstep(-mp.z * mix(0.25, 0.0, bart), mp.z * mix(0.05, 0.3, bart), ml.y); }
   vec2 q = p - d;
   float a = smoothstep(0.15, 0.85, maske(q)); if (a < 0.01) discard;
   vec3 c = farbe(q);
-  if (mp.z > 0.0 && auf > 0.3) { vec2 mo = vec2(mp.x, mp.y + auf * 0.5);
-    float l = length((p - mo) / vec2(mp.z * mix(0.72, 0.6, bart), auf * 0.5 + 0.8)); float innen = (1.0 - smoothstep(0.35, 1.0, l)) * clamp(mund * 2.0, 0.0, 1.0);
+  if (mp.z > 0.0 && auf > 0.3) { vec2 lo = ml - vec2(0.0, auf * 0.5);
+    float l = length(lo / vec2(mp.z * mix(0.72, 0.6, bart), auf * 0.5 + 0.8)); float innen = (1.0 - smoothstep(0.35, 1.0, l)) * clamp(mund * 2.0, 0.0, 1.0);
     c = mix(c, c * mix(vec3(0.32, 0.18, 0.17), vec3(0.45), bart), innen * mix(0.9, 0.45, bart)); }
   if (ew > 0.0 && blink > 0.0) { float eh = ew * 0.45; vec3 lid = farbe(q - vec2(0.0, eh * 2.0)) * 0.94;
     for (int i = 0; i < 2; i++) { vec2 o = i == 0 ? ep.xy : ep.zw, rr = (q - o) / vec2(ew, eh);
@@ -549,13 +551,13 @@ let sprecher = null;
 function setGesicht(mat, g) {
   const e = g.augen || [0, 0, 0, 0, 0], m = g.mund || [0, 0, 0], f = g.face || [512, 400, 80];
   mat.uniforms.ew.value = e[4]; mat.uniforms.ep.value.set(e[0], e[1], e[2], e[3]);
-  mat.uniforms.mp.value.set(m[0], m[1], m[2]); mat.uniforms.fc.value.set(f[0], f[1], f[2]);
+  mat.uniforms.mp.value.set(m[0], m[1], m[2]); mat.uniforms.mw.value = (e[2] - e[0]) ** 2 + (e[3] - e[1]) ** 2 > 4 ? Math.atan2(e[3] - e[1], e[2] - e[0]) : 0; mat.uniforms.fc.value.set(f[0], f[1], f[2]);
 }
 function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = null, face = null, wer = null, bart = false, atem = 1.45, amp = 1, sway = 1, blinzelTakt = 3.5 }) {
   const lade = s => { const tx = new THREE.TextureLoader().load(s); tx.colorSpace = THREE.NoColorSpace; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; return tx; };
   const D = room.point(tu ?? u, tv ?? v, 0).length() * 0.92, w = 2 * D * Math.tan(hfov * Math.PI / 360);
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: {
-    map: { value: lade(src) }, t: { value: 0 }, atem: { value: atem }, amp: { value: amp }, sway: { value: sway }, blink: { value: 0 }, mund: { value: 0 }, bart: { value: bart ? 1 : 0 },
+    map: { value: lade(src) }, t: { value: 0 }, atem: { value: atem }, amp: { value: amp }, sway: { value: sway }, blink: { value: 0 }, mund: { value: 0 }, bart: { value: bart ? 1 : 0 }, mw: { value: 0 },
     ew: { value: 0 }, ep: { value: new THREE.Vector4() }, mp: { value: new THREE.Vector3() }, fc: { value: new THREE.Vector3() } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: KFS });
   setGesicht(mat, { augen, mund, face });
