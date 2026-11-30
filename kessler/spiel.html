@@ -518,7 +518,7 @@ function bogenBild() {
 // Frau Kessler als eigene Figur vor dem Raumbild: atmen, Kopf leicht bewegen, blinzeln
 // Textur: Farbe | Maske nebeneinander, Ausschnitt 1024 x 1024 aus dem Panorama (u, v, Blickwinkel hfov)
 // =====================================================================
-const KFS = `uniform sampler2D map; uniform float t, atem, amp, sway, blink, ew, mund, bart, mw; uniform vec4 ep; uniform vec3 fc, mp; varying vec2 vUv;
+const KFS = `uniform sampler2D map, vmap; uniform float vmix; uniform float t, atem, amp, sway, blink, ew, mund, bart, mw; uniform vec4 ep; uniform vec3 fc, mp; varying vec2 vUv;
 vec3 farbe(vec2 p){ return texture2D(map, vec2(p.x / 2048.0, 1.0 - p.y / 1024.0)).rgb; }
 float maske(vec2 p){ return texture2D(map, vec2(0.5 + p.x / 2048.0, 1.0 - p.y / 1024.0)).r; }
 void main(){
@@ -535,7 +535,10 @@ void main(){
   if (mp.z > 0.0 && auf > 0.0) { vec2 mq = ml / vec2(mp.z * 1.85, mp.z * 2.7);
     d += na * auf * (1.0 - smoothstep(0.47, 1.0, length(mq))) * smoothstep(-mp.z * mix(0.25, 0.0, bart), mp.z * mix(0.05, 0.3, bart), ml.y); }
   vec2 q = p - d;
-  float a = smoothstep(0.15, 0.85, maske(q)); if (a < 0.01) discard;
+  float a = smoothstep(0.15, 0.85, maske(q));
+  vec2 vt = vec2(p.x / 2048.0, 1.0 - p.y / 1024.0);
+  float av = vmix > 0.0 ? smoothstep(0.15, 0.85, texture2D(vmap, vt + vec2(0.5, 0.0)).r) : 0.0;
+  if (max(a, av * vmix) < 0.01) discard;
   vec3 c = farbe(q);
   if (mp.z > 0.0 && auf > 0.3) { vec2 lo = ml - vec2(0.0, auf * 0.5);
     float l = length(lo / vec2(mp.z * mix(0.72, 0.6, bart), auf * 0.5 + 0.8)); float innen = (1.0 - smoothstep(0.35, 1.0, l)) * clamp(mund * 2.0, 0.0, 1.0);
@@ -545,6 +548,7 @@ void main(){
       float m = clamp((1.0 - dot(rr, rr)) * 4.0, 0.0, 1.0) * blink;
       float wimper = clamp(1.0 - abs(q.y - (o.y + eh * 0.5)) / (ew * 0.08), 0.0, 1.0) * clamp(1.0 - rr.x * rr.x, 0.0, 1.0) * 0.4 * blink;
       c = mix(c, lid, m) * (1.0 - wimper); } }
+  if (vmix > 0.0) { c = mix(c, texture2D(vmap, vt).rgb, vmix); a = mix(a, av, vmix); }
   gl_FragColor = vec4(c, a); }`;
 const figuren = [];
 let sprecher = null;
@@ -553,19 +557,22 @@ function setGesicht(mat, g) {
   mat.uniforms.ew.value = e[4]; mat.uniforms.ep.value.set(e[0], e[1], e[2], e[3]);
   mat.uniforms.mp.value.set(m[0], m[1], m[2]); mat.uniforms.mw.value = (e[2] - e[0]) ** 2 + (e[3] - e[1]) ** 2 > 4 ? Math.atan2(e[3] - e[1], e[2] - e[0]) : 0; mat.uniforms.fc.value.set(f[0], f[1], f[2]);
 }
-function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = null, face = null, wer = null, bart = false, atem = 1.45, amp = 1, sway = 1, blinzelTakt = 3.5 }) {
+function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = null, face = null, wer = null, bart = false, video = null, atem = 1.45, amp = 1, sway = 1, blinzelTakt = 3.5 }) {
   const lade = s => { const tx = new THREE.TextureLoader().load(s); tx.colorSpace = THREE.NoColorSpace; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; return tx; };
   const D = room.point(tu ?? u, tv ?? v, 0).length() * 0.92, w = 2 * D * Math.tan(hfov * Math.PI / 360);
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: {
-    map: { value: lade(src) }, t: { value: 0 }, atem: { value: atem }, amp: { value: amp }, sway: { value: sway }, blink: { value: 0 }, mund: { value: 0 }, bart: { value: bart ? 1 : 0 }, mw: { value: 0 },
+    map: { value: lade(src) }, t: { value: 0 }, atem: { value: atem }, amp: { value: amp }, sway: { value: sway }, blink: { value: 0 }, mund: { value: 0 }, vmap: { value: null }, vmix: { value: 0 }, bart: { value: bart ? 1 : 0 }, mw: { value: 0 },
     ew: { value: 0 }, ep: { value: new THREE.Vector4() }, mp: { value: new THREE.Vector3() }, fc: { value: new THREE.Vector3() } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: KFS });
   setGesicht(mat, { augen, mund, face });
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, w), mat);
   plane.position.copy(dirOf(u, v).multiplyScalar(D)); plane.lookAt(0, 0, 0); plane.renderOrder = 2;
   room.group.add(plane);
-  const fig = { mat, plane, wer, room, u, phase: Math.random() * 9, mundW: 0, blinkAb: 1 + Math.random() * 2, blinkBis: 0, takt: blinzelTakt,
-    setSrc: (s, g) => { const alt = mat.uniforms.map.value; mat.uniforms.map.value = lade(s); if (g) setGesicht(mat, g); setTimeout(() => alt.dispose(), 3000); } };
+  let vid = null;
+  if (video) { vid = document.createElement('video'); Object.assign(vid, { src: video, muted: true, loop: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' }); vid.setAttribute('playsinline', ''); vid.load();
+    const vt = new THREE.VideoTexture(vid); vt.colorSpace = THREE.NoColorSpace; vt.minFilter = THREE.LinearFilter; vt.generateMipmaps = false; mat.uniforms.vmap.value = vt; }
+  const fig = { mat, plane, wer, room, u, vid, vidAn: !!vid, vmix: 0, phase: Math.random() * 9, mundW: 0, blinkAb: 1 + Math.random() * 2, blinkBis: 0, takt: blinzelTakt,
+    setSrc: (s, g) => { fig.vidAn = false; const alt = mat.uniforms.map.value; mat.uniforms.map.value = lade(s); if (g) setGesicht(mat, g); setTimeout(() => alt.dispose(), 3000); } };
   figuren.push(fig); return fig;
 }
 function figurenTick(now) {
@@ -575,6 +582,10 @@ function figurenTick(now) {
     const spricht = Q.has('mundtest') || (sprecher && f.wer === sprecher);
     const x = now * 1.0 + f.phase, ziel = spricht ? Math.max(0, 0.55 * Math.sin(x * 11.0) + 0.35 * Math.sin(x * 6.3 + 1.0) + 0.25 * Math.sin(x * 17.0) + 0.15) : 0;
     f.mundW += (Math.min(1, ziel) - f.mundW) * 0.35;
+    if (f.vid) { const soll = spricht && f.vidAn ? 1 : 0;
+      if (soll && f.vid.paused) { if (f.vmix < 0.05) f.vid.currentTime = 0; f.vid.play().catch(() => { f.vidAn = false; }); }
+      f.vmix += (soll - f.vmix) * 0.12; if (!soll && f.vmix < 0.02) { f.vmix = 0; if (!f.vid.paused) f.vid.pause(); }
+      f.mat.uniforms.vmix.value = f.vmix; if (f.vmix > 0.02) f.mundW = 0; }
     f.mat.uniforms.t.value = now + f.phase; f.mat.uniforms.mund.value = f.mundW;
     f.mat.uniforms.blink.value = Q.has('blinktest') ? 1 : Math.min(1, b * 1.6);
   }
@@ -784,7 +795,7 @@ async function zeigeZustand() {
 }
 async function a2() {
   const room = await goRoom(ZIMMER[mood], 0.47, STAND, 0.08);
-  F.fig = addStandfigur(room, { ...KFIG[mood], ...KGES['kfig_' + { gefasst: 'g', nervoes: 'n', eile: 'e' }[mood]], wer: 'kessler', blinzelTakt: KFIG[mood].takt, src: 'figur/kfig_' + { gefasst: 'g', nervoes: 'n', eile: 'e' }[mood] + '.jpg?v=1' });
+  F.fig = addStandfigur(room, { ...KFIG[mood], ...KGES['kfig_' + { gefasst: 'g', nervoes: 'n', eile: 'e' }[mood]], wer: 'kessler', video: mood === 'gefasst' ? 'figur/kvid_g.mp4?v=1' : null, blinzelTakt: KFIG[mood].takt, src: 'figur/kfig_' + { gefasst: 'g', nervoes: 'n', eile: 'e' }[mood] + '.jpg?v=1' });
   await sag('Zimmer 4. Du klopfst und trittst ein. Frau Kessler sitzt im Bett.');
   await sayK({ gefasst: 'Guten Morgen. Ich mache nur noch schnell die Abwesenheitsnotiz fertig, dann gehöre ich Ihnen.', nervoes: 'Oh. Ist es schon so weit? Ich dachte, ich habe noch Zeit.', eile: '(am Telefon) Moment, hier kommt jemand. … Ja? Dauert das lange? Ich habe noch eine Frist um zwölf.' });
   const g = await mischenWahl([
