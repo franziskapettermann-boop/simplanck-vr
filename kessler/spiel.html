@@ -337,7 +337,7 @@ async function gleiten(rein) {
   const a = camera.fov, b = rein ? 55 : 80;
   for (let t = 0; t <= 1; t += 0.1) { camera.fov = a + (b - a) * t; camera.updateProjectionMatrix(); await sleep(16); }
 }
-const DA = new Set(["gang", "aufwachraumk", "zimmerk_eile", "aufzugk_a", "flur", "aufzugk_b", "gangk", "aufzug", "zimmerk_nervoes", "aufwachraum", "opschleuse", "zimmerk", "zimmer"]), R = (n, alt) => DA.has(n) ? n : alt;
+const DA = new Set(["gang", "aufwachraumk", "opschleusek", "zimmerk_eile", "aufzugk_a", "flur", "aufzugk_b", "aufwachraumk2", "gangk", "aufzug", "zimmerk_nervoes", "aufwachraum", "opschleuse", "zimmerk", "zimmer", "flurk"]), R = (n, alt) => DA.has(n) ? n : alt;
 const FLICKEN = {"k_g_hl": [1710, 651], "k_n_hl": [1710, 651], "k_n_l": [1710, 651], "k_e_hl": [1710, 651], "k_e_l": [1710, 651], "k_g_l": [1710, 651], "stuhl_hemd_weg": [3255, 1171], "stuhl_str_weg": [3432, 1205], "stuhl_beide_weg": [3246, 1166]};
 
 // =====================================================================
@@ -680,10 +680,10 @@ async function akte() {
 }
 async function a1() {
   $('titel').textContent = 'Station A · Vor der OP';
-  await goRoom(R('flurk', 'flur'), 0.47, STAND, 0.12);
+  const raumF = await goRoom(R('flurk', 'flur'), 0.47, STAND, 0.12);
   await sag('Gynäkologie, 10:30 Uhr. Du stehst am Pflegestützpunkt. Die Akte von Frau Kessler liegt auf dem Tresen.');
   await say('olbrich', 'Morgen. Frau Kessler in Zimmer 4 ist heute die Dritte im OP, Abruf so gegen halb zwölf. Machst du sie fertig? Die Checkliste liegt in der Akte. Ich komme danach zur Kontrolle.');
-  await erkunden(rooms.flur, [
+  await erkunden(raumF, [
     { id: 'akte', u: 0.49, v: 0.585, label: 'Akte', tun: akte },
     { id: 'hd', u: 0.585, v: 0.46, label: 'Händedesinfektion', tun: haende }],
     { fertig: 'Zu Frau Kessler in Zimmer 4 gehen', hinweis: () => 'Sieh dich am Stützpunkt um. Gelbe Kreise kannst du antippen.' });
@@ -957,7 +957,7 @@ async function a4() {
 }
 
 async function a5() {
-  const room = await goRoom(R('opschleusek', 'opschleuse'), 0.42, STAND, 0.08);
+  const room = await goRoom(R('opschleusek', 'opschleuse'), 0.36, STAND, 0.08);
   await sag('OP-Schleuse. Edelstahl, kühles Licht, eine rote Linie am Boden. Herr Demir steht hinter der Umbett-Liege.');
   await say('demir', 'Morgen. Wen bringt ihr mir?');
   await say('olbrich', '(zu dir) Mach du.');
@@ -1035,7 +1035,7 @@ async function b0() {
 }
 
 async function b6() {
-  const room = await goRoom('aufwachraumk', 0.49, STAND, 0.16);
+  const room = await goRoom(R('aufwachraumk2', 'aufwachraumk'), 0.49, STAND, 0.16);
   addStandfigur(room, { u: 0.49, v: 0.55, hfov: 40, tu: 0.49, tv: 0.56, src: 'figur/kfig_awr.jpg?v=1', atem: 1.05, amp: 1.4, sway: 0.25, blinzelTakt: 0, kopf: [0.72, 0.9] });
   await sag('Aufwachraum, 15:15 Uhr. Ein geschlossener Raum, Bett an Bett, Monitore piepen leise. Frau Kessler liegt im mittleren Bett, die Augen halb zu.');
   await say('aksoy', 'Ah, die Gyn. Frau Kessler, laparoskopische Hysterektomie, lief glatt. Kreislauf stabil, wach, Schmerzen im Rahmen. Die Anästhesie hat sie freigegeben. Der Bogen liegt am Fußende. Ich muss zu Bett drei.');
