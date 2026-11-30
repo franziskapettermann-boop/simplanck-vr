@@ -337,7 +337,7 @@ async function gleiten(rein) {
   const a = camera.fov, b = rein ? 55 : 80;
   for (let t = 0; t <= 1; t += 0.1) { camera.fov = a + (b - a) * t; camera.updateProjectionMatrix(); await sleep(16); }
 }
-const DA = new Set(["gang", "aufwachraumk", "zimmerk_eile", "flur", "aufzug", "zimmerk_nervoes", "aufwachraum", "opschleuse", "zimmerk", "zimmer"]), R = (n, alt) => DA.has(n) ? n : alt;
+const DA = new Set(["gang", "aufwachraumk", "zimmerk_eile", "aufzugk_a", "flur", "aufzugk_b", "gangk", "aufzug", "zimmerk_nervoes", "aufwachraum", "opschleuse", "zimmerk", "zimmer"]), R = (n, alt) => DA.has(n) ? n : alt;
 const FLICKEN = {"k_g_hl": [1710, 651], "k_n_hl": [1710, 651], "k_n_l": [1710, 651], "k_e_hl": [1710, 651], "k_e_l": [1710, 651], "k_g_l": [1710, 651], "stuhl_hemd_weg": [3255, 1171], "stuhl_str_weg": [3432, 1205], "stuhl_beide_weg": [3246, 1166]};
 
 // =====================================================================
