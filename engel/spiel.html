@@ -710,8 +710,8 @@ function zeigePantoffeln() {
   flur.lauf.visible = behoben.has('laeufer');
   // derselbe Zustand im Blick zurück vom hinteren Standpunkt: direkt ins Raumbild gemalt
   const f2 = rooms.flur2; if (!f2) return;
-  if (behoben.has('laeufer') && !f2.lauf) { f2.lauf = true; einsetzen(f2, 'figur/flur2_laeufer_glatt.webp?v=1', 1629, 1182); }
-  if (behoben.has('pantoffeln') && !f2.pant) { f2.pant = true; einsetzen(f2, 'figur/flur2_pantoffeln_weg.webp?v=1', 1609, 1333); }
+  if (behoben.has('laeufer') && !f2.lauf) { f2.lauf = true; einsetzen(f2, 'figur/flur2_laeufer_glatt.webp?v=2', 1629, 1182); }
+  if (behoben.has('pantoffeln') && !f2.pant) { f2.pant = true; einsetzen(f2, 'figur/flur2_pantoffeln_weg.webp?v=2', 1609, 1333); }
 }
 async function szene3() {
   await goRoom('flur', 0.5, STAND);
