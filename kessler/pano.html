@@ -10,7 +10,9 @@
   button{font:inherit;font-size:15px;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(30,30,30,.75);color:#fff}
   button.on{background:#2b6cb0}
   #info{position:fixed;top:10px;left:12px;right:12px;font-size:13px;opacity:.85;text-shadow:0 1px 2px #000}
-  #VRButton{bottom:auto !important;top:44px}
+  #raum{position:fixed;left:0;right:0;top:52px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+  #ui{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  #VRButton{bottom:auto !important;top:104px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -23,7 +25,8 @@
   <button data-m="0,0,1">▼ zurück</button>
   <button id="duck">Bücken</button>
   <button id="sway">Bewegung zeigen</button>
-  <span style="width:100%"></span>
+</div>
+<div id="raum">
   <button data-r="zimmerk360.jpg">Zimmer</button>
   <button data-r="flur360.jpg">Flur</button>
   <button data-r="schleuse360.jpg">Schleuse</button>
