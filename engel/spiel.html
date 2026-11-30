@@ -102,18 +102,21 @@ async function buildRoom(name) {
   group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
   const back = new THREE.Mesh(new THREE.SphereGeometry(FAR * 1.1, 64, 32), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide }));
   back.scale.x = -1; back.rotation.y = -Math.PI / 2; group.add(back);
-  return rooms[name] = { group, point, sample };
+  return rooms[name] = { group, point, sample, tex, photo };
 }
 
 // Gesicht lebt: Atmen/Kopfwiegen, Mund folgt der Stimme, Blinzeln. Alle Maße in Bildpunkten des Figurenvideos.
-const LEBEN_FS = `uniform sampler2D map, mundTex; uniform vec3 mb; uniform float t, amp, mund, form, nick, blink, a0, a1, ew; uniform vec2 sz, spur; uniform vec4 mp, ep; varying vec2 vUv;
+const LEBEN_FS = `uniform sampler2D map, mundTex; uniform vec3 mb; uniform float t, amp, mund, form, nick, blink, a0, a1, ew, ero; uniform vec2 sz, spur; uniform vec4 mp, ep; varying vec2 vUv;
 vec3 farbe(vec2 p){ return texture2D(map, vec2(p.x / sz.x * 0.5, 1.0 - p.y / sz.y)).rgb; }
 void main(){ vec2 uv = vUv;
   float kopf = smoothstep(0.62, 0.95, uv.y), brust = smoothstep(0.25, 0.6, uv.y) * (1.0 - kopf);
   uv.x += amp * (0.0035 * sin(t * 0.55) + 0.0015 * sin(t * 1.3)) * kopf;
   uv.y -= amp * 0.0028 * (0.5 + 0.5 * sin(t * 1.45)) * (brust + kopf * 0.8);
   uv.y += nick * kopf; uv.x += nick * 0.35 * kopf;
-  float a = smoothstep(a0, a1, texture2D(map, vec2(0.5 + uv.x * 0.5, uv.y)).r); if (a < 0.01) discard;
+  float mk = texture2D(map, vec2(0.5 + uv.x * 0.5, uv.y)).r;
+  if (ero > 0.0) { float e = ero * smoothstep(0.70, 0.80, uv.y); vec2 d = vec2(e / sz.x, e / sz.y);
+    for (int i = 0; i < 8; i++) { float w = float(i) * 0.7854; mk = min(mk, texture2D(map, vec2(0.5 + clamp(uv.x + cos(w) * d.x, 0.0, 1.0) * 0.5, uv.y + sin(w) * d.y)).r); } }
+  float a = smoothstep(a0, a1, mk); if (a < 0.01) discard;
   vec2 p = vec2(uv.x * sz.x, (1.0 - uv.y) * sz.y), ps = p;
   float dunkel = 0.0;
   if (mp.z > 0.0 && mb.z == 0.0) { vec2 m = mp.xy + spur;
@@ -152,7 +155,7 @@ function figurMat(vt, vid, { wer, sz, spur, a0 = 0.15, a1 = 0.85, depthTest = tr
   let mundTex = null; if (G && wer !== 'bad') { mundTex = new THREE.TextureLoader().load('figur/mund_' + wer + MIMIK + '.webp?v=1'); mundTex.colorSpace = THREE.NoColorSpace; mundTex.minFilter = THREE.LinearFilter; mundTex.generateMipmaps = false; }
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest, uniforms: {
     mundTex: { value: mundTex }, mb: { value: new THREE.Vector3(x0, 0, mundTex ? 500 * k : 0) },
-    map: { value: vt }, t: { value: 0 }, amp: { value: wer && wer !== 'bad' && MIMIK ? 1 : 0 }, mund: { value: 0 }, form: { value: 0 }, nick: { value: 0 }, blink: { value: 0 }, a0: { value: a0 }, a1: { value: a1 },
+    map: { value: vt }, t: { value: 0 }, amp: { value: wer && wer !== 'bad' && MIMIK ? 1 : 0 }, mund: { value: 0 }, form: { value: 0 }, nick: { value: 0 }, blink: { value: 0 }, a0: { value: a0 }, a1: { value: a1 }, ero: { value: wer === 'tuer' ? 7 : 0 },
     sz: { value: new THREE.Vector2(sz[0], sz[1]) }, spur: { value: new THREE.Vector2() },
     mp: { value: new THREE.Vector4(x0 + m[0] * k, m[1] * k, m[2] * k, m[3] * k) }, ep: { value: new THREE.Vector4(x0 + e[0] * k, e[1] * k, x0 + e[2] * k, e[3] * k) }, ew: { value: e[4] * k } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: LEBEN_FS });
@@ -629,7 +632,7 @@ const TUER_FIGUR = { u: qn('fu', 0.222), v: qn('fv', 0.762), groesse: qn('gr', 2
 const FLUR_DINGE = [
   { id: 'laeufer', u: 0.44, v: 0.915, r: 10, name: 'Läufer mit umgeschlagener Ecke' },
   { id: 'pantoffeln', u: 0.491, v: 0.79, r: 8, name: 'Pantoffeln mitten im Weg' },
-  { id: 'lampe', u: 0.51, v: 0.19, r: 9, name: 'Deckenlampe ohne Glühbirne' },
+  { id: 'lampe', u: 0.51, v: 0.2, r: 14, t: 1.2, name: 'Deckenlampe ohne Glühbirne' },
   { id: 'kabel', u: 0.70, v: 0.88, r: 12, name: 'Telefonkabel quer über den Boden' },
   { id: 'telefon', u: 0.615, v: 0.61, r: 8, name: 'Großtastentelefon auf dem Tischchen' },
   { id: 'post', u: 0.773, v: 0.52, r: 8, name: 'Stapel Post und Schlüsselbrett' },
@@ -693,12 +696,22 @@ const FLUR_WEGE = [
   { u: 0.915, v: 0.80, label: 'Ins Wohnzimmer', go: 'wohnzimmer' }
 ];
 function zeigeKabel() { const f = rooms.flur; if (!f || f.kabelBild) return; f.kabelBild = addBild(f, { u: 0.64, v: 0.88, hfov: 110.07, aspect: 1, src: 'figur/flur_kabel_wand.webp?v=3', cx: 960, cy: 540, w: 1600, h: 1200 }); }
+// Ausschnitt fest ins Panorama eines Raums malen (Lage in Pixeln des Raumbilds)
+async function einsetzen(room, src, x, y) {
+  const img = await loadImg(src);
+  if (!room.cv) { room.cv = document.createElement('canvas'); room.cv.width = room.photo.width; room.cv.height = room.photo.height; room.cv.getContext('2d').drawImage(room.photo, 0, 0); room.tex.image = room.cv; }
+  room.cv.getContext('2d').drawImage(img, x, y); room.tex.needsUpdate = true;
+}
 function zeigePantoffeln() {
   const flur = rooms.flur; if (!flur) return;
   if (!flur.pant) flur.pant = addBild(flur, { u: 0.491, v: 0.79, hfov: 50, aspect: 16 / 9, src: 'figur/flur_pantoffeln_weg.webp?v=3', cx: 639, cy: 622.5, w: 1106, h: 709 });
   flur.pant.visible = behoben.has('pantoffeln');
   if (!flur.lauf) flur.lauf = addBild(flur, { u: 0.44, v: 0.90, hfov: 60, aspect: 16 / 9, src: 'figur/flur_laeufer_glatt.webp?v=3', cx: 925.5, cy: 674.5, w: 545, h: 677 });
   flur.lauf.visible = behoben.has('laeufer');
+  // derselbe Zustand im Blick zurück vom hinteren Standpunkt: direkt ins Raumbild gemalt
+  const f2 = rooms.flur2; if (!f2) return;
+  if (behoben.has('laeufer') && !f2.lauf) { f2.lauf = true; einsetzen(f2, 'figur/flur2_laeufer_glatt.webp?v=1', 1629, 1182); }
+  if (behoben.has('pantoffeln') && !f2.pant) { f2.pant = true; einsetzen(f2, 'figur/flur2_pantoffeln_weg.webp?v=1', 1609, 1333); }
 }
 async function szene3() {
   await goRoom('flur', 0.5, STAND);
@@ -715,9 +728,10 @@ async function szene3() {
   const FLUR_AKTION = [
     { u: 0.44, v: 0.915, label: 'Läufer', go: 'a_laeufer', ding: true, needs: 'laeufer' },
     { u: 0.70, v: 0.88, label: 'Kabel', go: 'a_kabel', ding: true, needs: 'kabel' },
-    { u: 0.491, v: 0.79, label: 'Pantoffeln', go: 'a_pantoffeln', ding: true, needs: 'pantoffeln' }];
+    { u: 0.491, v: 0.79, label: 'Pantoffeln', go: 'a_pantoffeln', ding: true, needs: 'pantoffeln' },
+    { u: 0.51, v: 0.2, label: 'Lampe', go: 'a_lampe', ding: true, needs: 'lampe' }];
   while (true) {
-    setMarkers(current, [...FLUR_WEGE, ...FLUR_AKTION.filter(a => !behoben.has(a.go.slice(2)) && !seen.has('lass_' + a.go.slice(2)))]);
+    setMarkers(current, [...FLUR_WEGE, ...FLUR_AKTION.filter(a => !behoben.has(a.go.slice(2)) && !seen.has('lass_' + a.go.slice(2)) && !seen.has('fertig_' + a.go.slice(2)))]);
     const ziel = await waitMarker();
     if (ziel === 'a_laeufer') {
       const c = await mischenWahl([{ label: '„Darf ich die Ecke glattlegen? Da stolpert man leicht.“', k: 'frag' }, { label: 'Die Ecke einfach glattlegen', k: 'einfach' }, { label: 'Lassen, es ist ihre Wohnung', k: 'lass' }]);
@@ -742,10 +756,18 @@ async function szene3() {
       else { seen.add('lass_pantoffeln'); log.push('Flur: Pantoffeln gesehen, aber liegen gelassen'); }
       continue;
     }
+    if (ziel === 'a_lampe') {
+      seen.add('lampe');
+      const c = await choose([{ label: '„Frau Engel, in der Lampe fehlt die Birne. Darf ich das Ihrer Tochter und dem Team sagen?“', k: 'frag' }, { label: 'Nur merken und später Jana sagen', k: 'merk' }, { label: 'Nicht wichtig', k: 'lass' }]);
+      if (c.k === 'frag') { seen.add('fertig_lampe'); if (mood === 'misstrauisch') { note('Frau Engel: „Die Lampe? Das geht schon so. Aber sagen Sie es halt der Sabine.“'); await sleep(4000); } else await sayM('engel', { gut: 'Passen Sie auf, hier ist es ein bisschen dunkel. Die Lampe macht’s nicht mehr.', müde: 'Das Licht hier … das muss mal einer richten.' }, { gut: 'engel_licht_gut', müde: 'engel_licht_muede' }); log.push('Flur: fehlende Birne angesprochen'); }
+      else if (c.k === 'merk') { seen.add('fertig_lampe'); note('Du merkst es dir für die Übergabe.'); log.push('Flur: fehlende Birne gemerkt'); await sleep(2000); }
+      else { seen.add('lass_lampe'); log.push('Flur: fehlende Birne gesehen, nicht wichtig genommen'); }
+      continue;
+    }
     if (ziel === 'wohnzimmer') break;
     if (ziel === 'flur2') {
       // zweiter Standpunkt hinten im Flur: Küche, Schlafzimmertür, Blick zurück zur Wohnungstür
-      await goRoom('flur2', 0.75, STAND); hotspots = [];
+      await goRoom('flur2', 0.75, STAND); hotspots = []; zeigePantoffeln();
       setMarkers(current, [{ u: 0.40, v: 0.76, label: 'Zurück nach vorn', go: 'flur' }]);
       await waitMarker();
       await goRoom('flur', 0.5, STAND); hotspots = FLUR_DINGE;
