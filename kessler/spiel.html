@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frau Kessler · OP-Tag</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;touch-action:none}
+  #mitte{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-6px 0 0 -6px;border:1.5px solid rgba(255,255,255,.55);border-radius:50%;pointer-events:none;z-index:5;box-shadow:0 0 2px rgba(0,0,0,.6)}
+  #hud{position:fixed;z-index:20;left:0;right:0;bottom:0;padding:14px 16px 18px;padding-top:30px;background:linear-gradient(transparent,rgba(0,0,0,.8) 30px);display:flex;flex-direction:column;gap:10px;align-items:center;max-height:78%;overflow-y:auto;touch-action:pan-y}
+  #hud>*{flex-shrink:0}
+  #sub{max-width:900px;font-size:17px;line-height:1.4;text-align:center;text-shadow:0 1px 3px #000;min-height:1.4em}
+  #sub b{color:#ffd27a;font-weight:600}
+  #choices{display:flex;flex-direction:column;gap:7px;width:min(900px,100%)}
+  #choices button,#go{font:inherit;font-size:15.5px;text-align:left;padding:10px 13px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(30,30,30,.88);color:#fff;cursor:pointer}
+  #choices button:hover{background:#2b6cb0}
+  #choices .frage{font-size:17px;line-height:1.4;text-shadow:0 1px 3px #000;margin-bottom:2px}
+  #choices .frage b{color:#ffd27a;font-weight:600}
+  #own{display:none;width:min(900px,100%);gap:8px}
+  #own textarea{flex:1;font:inherit;font-size:16px;border-radius:10px;padding:10px;min-height:52px;background:rgba(255,255,255,.95);color:#111;border:0}
+  #own button{font:inherit;font-size:16px;border-radius:10px;padding:0 16px;border:0;background:#2b6cb0;color:#fff}
+  #top{position:fixed;z-index:20;top:8px;left:12px;right:12px;font-size:12px;opacity:.85;text-shadow:0 1px 2px #000;display:flex;justify-content:space-between;gap:10px}
+  #start{position:fixed;inset:0;background:#0b0d10;display:flex;align-items:flex-start;justify-content:center;z-index:30;overflow-y:auto;touch-action:pan-y}
+  #start>div{max-width:560px;padding:22px;line-height:1.5}
+  #start h1{font-size:23px;margin:0 0 10px}
+  #start button{display:block;width:100%;text-align:left;font:inherit;font-size:17px;padding:13px 18px;border-radius:12px;border:0;background:#2b6cb0;color:#fff;margin-top:12px;cursor:pointer}
+  #start button small{display:block;opacity:.85;font-size:13.5px;margin-top:2px}
+  #start .entwurf{font-size:13px;opacity:.75;margin-top:14px}
+  #VRButton{bottom:auto !important;top:40px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="top"><span id="titel">Frau Kessler · OP-Tag</span><span style="text-align:right">Entwurf · Bilder KI-generiert</span></div>
+<div id="start"><div>
+  <h1>Frau Kessler · OP-Tag</h1>
+  Gynäkologie. Frau Kessler, 44 Jahre, wird heute operiert. Du bist Auszubildende oder Auszubildender und arbeitest mit Herrn Olbrich zusammen.<br><br>
+  <b>Dein Auftrag:</b> Schau dich überall in Ruhe um, tippe Dinge an, sprich mit Frau Kessler. Niemand zeigt dir, worauf du achten sollst. Manche Entscheidungen haben erst später Folgen.<br><br>
+  <b>Fehler sind hier erwünscht.</b> Am Ende siehst du, was gelungen ist und was offen blieb.
+  <button id="startA">Station A · Vor der OP<small>Vorbereiten, zur Schleuse bringen, übergeben · etwa 15 Minuten</small></button>
+  <button id="startB">Station B · Abholen im Aufwachraum<small>Übernehmen, nachfragen, zurückbringen · etwa 10 Minuten</small></button>
+  <div class="entwurf">Am Handy oder Tablet: wischen zum Umsehen, gelbe Kreise antippen. In der Brille: „Enter VR“. Entwurf vom 30.11.2026, Texte noch nicht freigegeben, Figuren fehlen noch.</div>
+</div></div>
+<div id="mitte"></div>
+<div id="hud">
+  <div id="sub"></div>
+  <div id="own"><textarea id="ownText" placeholder="Schreib hier, was du sagen oder tun würdest …"></textarea><button id="ownOk">Weiter</button></div>
+  <div id="choices"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { VRButton } from 'three/addons/webxr/VRButton.js';
+
+// ---------- Grundgerüst ----------
+const NEAR = 0.9, FAR = 4.5, STAND = 1.6, SIT = 1.05;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+document.body.appendChild(renderer.domElement);
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok) document.body.appendChild(VRButton.createButton(renderer)); }).catch(() => {});
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
+const camera = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 0.05, 50);
+const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+const $ = id => document.getElementById(id);
+const PAAR = new URLSearchParams(location.search).get('paar') === '1';
+const sleep = ms => new Promise(r => setTimeout(r, PAAR && ms >= 1500 ? ms * 0.7 : ms));
+const loadImg = src => new Promise((r, f) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = f; i.src = src; });
+
+const rooms = {};
+async function buildRoom(name) {
+  if (rooms[name]) return rooms[name];
+  const BILD_V = { zimmerk: 5 }, TIEFE = { zimmerk_nervoes: 'zimmerk', zimmerk_eile: 'zimmerk' };
+  const [photo, depth] = await Promise.all([loadImg(name + '360.jpg?v=' + (BILD_V[name] || 1)), loadImg((TIEFE[name] || name) + '360_tiefe.png')]);
+  const dc = document.createElement('canvas'); dc.width = depth.width; dc.height = depth.height;
+  const dx = dc.getContext('2d'); dx.drawImage(depth, 0, 0); const dd = dx.getImageData(0, 0, dc.width, dc.height).data;
+  const sample = (u, v) => {
+    const x = Math.min(dc.width - 1, Math.max(0, u * (dc.width - 1))), y = Math.min(dc.height - 1, Math.max(0, v * (dc.height - 1)));
+    const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(dc.width - 1, x0 + 1), y1 = Math.min(dc.height - 1, y0 + 1), fx = x - x0, fy = y - y0;
+    const g = (a, b) => dd[(b * dc.width + a) * 4] / 255;
+    return (g(x0, y0) * (1 - fx) + g(x1, y0) * fx) * (1 - fy) + (g(x0, y1) * (1 - fx) + g(x1, y1) * fx) * fy;
+  };
+  const dist = (u, v) => 1 / (sample(u, v) * (1 / NEAR - 1 / FAR) + 1 / FAR);
+  const point = (u, v, eye) => { const d = dist(u, v), lon = (u - 0.5) * 2 * Math.PI, lat = (0.5 - v) * Math.PI;
+    return new THREE.Vector3(Math.sin(lon) * Math.cos(lat) * d, Math.sin(lat) * d + eye, -Math.cos(lon) * Math.cos(lat) * d); };
+  const SX = 512, SY = 256, n = (SX + 1) * (SY + 1);
+  const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), ds = new Float32Array(n);
+  for (let j = 0, k = 0; j <= SY; j++) for (let i = 0; i <= SX; i++, k++) {
+    const u = i / SX, v = j / SY, p = point(u % 1, v, 0); ds[k] = p.length();
+    pos.set([p.x, p.y, p.z], k * 3); uv.set([u, 1 - v], k * 2);
+  }
+  const idx = [];
+  for (let j = 0; j < SY; j++) for (let i = 0; i < SX; i++) {
+    const a = j * (SX + 1) + i, b = a + 1, c = a + SX + 1, e = c + 1;
+    if (Math.max(ds[a], ds[b], ds[c], ds[e]) / Math.min(ds[a], ds[b], ds[c], ds[e]) > 1.35) continue;
+    idx.push(a, b, c, b, e, c);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const tex = new THREE.Texture(photo); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true;
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
+  const back = new THREE.Mesh(new THREE.SphereGeometry(FAR * 1.1, 64, 32), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide }));
+  back.scale.x = -1; back.rotation.y = -Math.PI / 2; group.add(back);
+  return rooms[name] = { group, point, sample, tex, photo };
+}
+const dirOf = (u, v) => { const lon = (u - 0.5) * 2 * Math.PI, lat = (0.5 - v) * Math.PI; return new THREE.Vector3(Math.sin(lon) * Math.cos(lat), Math.sin(lat), -Math.cos(lon) * Math.cos(lat)); };
+function addBild(room, { u, v, hfov, aspect, src, cx, cy, w, h }) {
+  const D = room.point(u, v, 0).length() * 0.85, px = D * Math.tan(hfov * Math.PI / 360) / 960;
+  const tex = new THREE.TextureLoader().load(src); tex.colorSpace = THREE.SRGBColorSpace;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w * px, h * px), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  plane.position.copy(dirOf(u, v).multiplyScalar(D)); plane.lookAt(0, 0, 0);
+  plane.translateX((cx - 960) * px); plane.translateY(-(cy - 540) * px); plane.renderOrder = 6;
+  room.group.add(plane); return plane;
+}
+const seen = new Set(), gazeTime = {}; window.__seen = seen;
+let hotspots = [];
+const fwd = new THREE.Vector3();
+function trackGaze(dt) {
+  camera.getWorldDirection(fwd);
+  for (const h of hotspots) {
+    const ang = fwd.angleTo(dirOf(h.u, h.v)) * 180 / Math.PI;
+    if (ang < (h.r || 9)) { gazeTime[h.id] = (gazeTime[h.id] || 0) + dt; if (gazeTime[h.id] > (h.t || 1.8)) seen.add(h.id); }
+  }
+}
+let actx;
+let ringTimer = null;
+function ringPhone() { // altes Telefon: zweimal schnell klingeln, Pause, wiederholen
+  actx = actx || new AudioContext();
+  const burst = () => { const t0 = actx.currentTime; for (let k = 0; k < 2; k++) { const o = actx.createOscillator(), m = actx.createOscillator(), g = actx.createGain(), mg = actx.createGain();
+    o.frequency.value = 900; m.frequency.value = 25; mg.gain.value = 300; m.connect(mg).connect(o.frequency); o.type = 'square';
+    const t = t0 + k * 0.55; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.08, t + 0.02); g.gain.setValueAtTime(0.08, t + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    o.connect(g).connect(actx.destination); o.start(t); m.start(t); o.stop(t + 0.5); m.stop(t + 0.5); } };
+  burst(); ringTimer = setInterval(burst, 3000);
+}
+const stopRing = () => { clearInterval(ringTimer); ringTimer = null; };
+function bell() { // zweitoniger Gong
+  actx = actx || new AudioContext();
+  [[660, 0], [520, 0.45]].forEach(([f, t]) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; o.type = 'sine';
+    g.gain.setValueAtTime(0.0001, actx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.4, actx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + t + 1.2);
+    o.connect(g).connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 1.3); });
+}
+function tonAn() { actx = actx || new AudioContext(); if (actx.state !== 'running') actx.resume().catch(() => {}); return actx; }
+addEventListener('pointerdown', tonAn, true); addEventListener('touchend', tonAn, true); addEventListener('keydown', tonAn, true);
+const log = [];
+const mischen = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+const mischenWahl = (l, f) => choose(mischen(l), f);
+const sub = html => { $('sub').innerHTML = html; panel.draw(); };
+const note = text => sub(`<i>${text}</i>`);
+let choiceResolve = null, currentChoices = [], currentFrage = '';
+function choose(list, frage = '') {
+  currentChoices = list.filter(c => !c.needs || seen.has(c.needs)); currentFrage = frage;
+  const box = $('choices'); box.innerHTML = frage ? `<div class="frage">${frage}</div>` : '';
+  currentChoices.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.label; b.onclick = () => pick(i); box.appendChild(b); });
+  panel.draw();
+  return new Promise(r => choiceResolve = r);
+}
+function klick() { try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.06, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.08); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.09); } catch {} }
+// Auswahl, die sich von selbst erledigt, wenn die Bedingung (z. B. Tür zu) im Raum erfüllt wird
+function chooseOder(list, bedingung, ersatz) {
+  return new Promise(res => {
+    let fertig = false;
+    choose(mischen(list)).then(c => { if (!fertig) { fertig = true; res(c); } });
+    (async () => { while (!fertig) { if (bedingung()) { fertig = true; $('choices').innerHTML = ''; currentChoices = []; currentFrage = ''; choiceResolve = null; panel.draw(); res(ersatz); } await sleep(200); } })();
+  });
+}
+function pick(i) { const c = currentChoices[i]; if (!c || !choiceResolve) return; klick(); $('choices').innerHTML = ''; currentChoices = []; currentFrage = ''; const r = choiceResolve; choiceResolve = null; panel.draw(); log.push(['Wahl', c.label]); r(c); }
+let micStream = null, micTried = false;
+const recordings = [];
+async function getMic() {
+  if (micTried) return micStream; micTried = true;
+  if (new URLSearchParams(location.search).has('tippen')) return null;
+  try { micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { micStream = null; }
+  return micStream;
+}
+function typeWords(prompt) {
+  sub(`<i>${prompt}</i>`); $('own').style.display = 'flex'; $('ownText').value = ''; $('ownText').focus();
+  return new Promise(r => $('ownOk').onclick = () => { $('own').style.display = 'none'; const t = $('ownText').value.trim(); log.push(['Eigene Worte', t || '(leer)']); recordings.push({ prompt, text: t }); r(t); });
+}
+async function ownWords(prompt) {
+  if (PAAR) { sub(`<i>${prompt}</i><br>🗣 <b>Sag es laut.</b> Deine Partnerin oder dein Partner hört zu und notiert.`); await choose([{ label: 'Gesagt. Weiter.' }]); log.push(['Eigene Worte', '(laut gesagt)']); return; }
+  const vr = renderer.xr.isPresenting, mic = await getMic();
+  if (!mic) {
+    if (vr) { sub(`<i>${prompt}</i> Sprich es laut aus.`); await choose([{ label: 'Ich habe es laut gesagt. Weiter.' }]); return; }
+    return typeWords(prompt);
+  }
+  const rec = new MediaRecorder(mic), parts = [];
+  rec.ondataavailable = e => parts.push(e.data);
+  const stopped = new Promise(r => rec.onstop = r);
+  rec.start();
+  sub(`<i>${prompt}</i><br>🎤 <b>Sprich jetzt laut.</b> Die Aufnahme bleibt auf diesem Gerät.`);
+  const c = await choose(vr ? [{ label: 'Fertig gesprochen', k: 'ok' }] : [{ label: 'Fertig gesprochen', k: 'ok' }, { label: 'Lieber schreiben', k: 'tipp' }]);
+  rec.stop(); await stopped;
+  if (c.k === 'tipp') return typeWords(prompt);
+  recordings.push({ prompt, audio: URL.createObjectURL(new Blob(parts, { type: rec.mimeType })) });
+  log.push(['Eigene Worte', '(gesprochen)']);
+}
+const panel = (() => {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 640; const cx = cv.getContext('2d');
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.69), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false }));
+  mesh.renderOrder = 10; mesh.visible = false; scene.add(mesh);
+  const rows = [];
+  const wrap = (t, x, y, w, lh, paint = true) => { const words = t.split(' '); let line = ''; for (const wd of words) { const tst = line ? line + ' ' + wd : wd; if (cx.measureText(tst).width > w && line) { if (paint) cx.fillText(line, x, y); y += lh; line = wd; } else line = tst; } if (paint) cx.fillText(line, x, y); return y + lh; };
+  return {
+    mesh, rows,
+    draw() {
+      cx.clearRect(0, 0, 1024, 640); cx.fillStyle = 'rgba(15,15,20,0.82)'; cx.beginPath(); cx.roundRect(0, 0, 1024, 640, 28); cx.fill();
+      cx.fillStyle = '#fff'; cx.font = '34px system-ui'; let y = 60;
+      y = wrap($('sub').innerText, 36, y, 950, 44) + 6; rows.length = 0;
+      if (currentFrage) { cx.fillStyle = '#ffd27a'; cx.font = '600 32px system-ui'; y = wrap(currentFrage.replace(/<[^>]+>/g, ''), 36, y + 8, 950, 40) + 2; cx.fillStyle = '#fff'; }
+      cx.font = '30px system-ui';
+      currentChoices.forEach((c, i) => {
+        const yEnd = wrap(c.label, 48, y + 36, 920, 38, false), top = y, bot = yEnd - 18;
+        cx.fillStyle = 'rgba(43,108,176,0.55)'; cx.beginPath(); cx.roundRect(28, top, 968, bot - top, 12); cx.fill();
+        cx.fillStyle = '#fff'; wrap(c.label, 48, y + 36, 920, 38);
+        rows.push([top, bot, i]); y = bot + 12;
+      });
+      tex.needsUpdate = true;
+    },
+    place() { const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize(); const p = new THREE.Vector3(); camera.getWorldPosition(p);
+      mesh.position.copy(p).addScaledVector(d, 1.3); mesh.position.y = p.y - 0.35; mesh.lookAt(p.x, mesh.position.y, p.z); }
+  };
+})();
+// Auswahl in der Brille mit Controller oder Hand (Zeigen + Klick)
+const ray = new THREE.Raycaster();
+for (let i = 0; i < 2; i++) {
+  const ctl = renderer.xr.getController(i); rig.add(ctl);
+  ctl.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -3)]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })));
+  ctl.addEventListener('select', () => {
+    const m = new THREE.Matrix4().extractRotation(ctl.matrixWorld);
+    ray.ray.origin.setFromMatrixPosition(ctl.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(m);
+   
+    const o = ray.ray.origin.clone(), d = ray.ray.direction.clone();
+    const hit = ray.intersectObject(panel.mesh)[0]; if (!hit) { if (!tryMarker(o, d)) entdecke(d); return; }
+    const py = (1 - hit.uv.y) * 640; const row = panel.rows.find(r => py >= r[0] && py <= r[1]); if (row) pick(row[2]);
+  });
+}
+renderer.xr.addEventListener('sessionstart', () => { setTimeout(placeRoom, 300); panel.mesh.visible = true; panel.place(); });
+renderer.xr.addEventListener('sessionend', () => { panel.mesh.visible = false; });
+let markers = [], markerResolve = null;
+function labelTex(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
+  x.fillStyle = 'rgba(0,0,0,0.55)'; x.beginPath(); x.roundRect(4, 4, 504, 88, 44); x.fill();
+  x.fillStyle = '#fff'; x.font = '600 44px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 50);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function setMarkers(room, list) {
+  markers.forEach(m => m.obj.parent?.remove(m.obj)); markers = [];
+  for (const m of list) {
+    if (m.ding) {
+      const p = room.point(m.u, m.v, 0).multiplyScalar(0.82), g = new THREE.Group(); g.position.copy(p); g.scale.setScalar(Math.min(1.15, Math.max(0.4, p.length() / 2.3)));
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.1, 48), new THREE.MeshBasicMaterial({ color: 0xffd35a, transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide })); ring.renderOrder = 8;
+      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.03, 32), ring.material.clone()); dot.renderOrder = 8;
+      const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(m.label), depthTest: false, transparent: true })); lab.scale.set(0.42, 0.08, 1); lab.position.y = 0.17; lab.renderOrder = 9;
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
+      g.add(ring, dot, lab, hit); g.lookAt(0, p.y, 0); room.group.add(g);
+      markers.push({ ...m, obj: g, ring, hit }); continue;
+    }
+    const p = room.point(m.u, m.v, 0).multiplyScalar(m.near || 0.97), g = new THREE.Group(); g.position.copy(p); g.position.y += 0.02;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.09, 0.13, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 8;
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.045, 32), ring.material.clone()); dot.rotation.x = -Math.PI / 2; dot.renderOrder = 8;
+    const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(m.label), depthTest: false, transparent: true })); lab.scale.set(0.42, 0.08, 1); lab.position.y = 0.28; lab.renderOrder = 9;
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.7, 16), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.3;
+    g.add(ring, dot, lab, hit); room.group.add(g);
+    markers.push({ ...m, obj: g, ring, hit });
+  }
+}
+// Antippen entdeckt auch: Wer direkt auf ein Ding tippt, hat es gesehen (zusätzlich zum längeren Anschauen)
+function entdecke(dir) {
+  let neu = false;
+  for (const h of hotspots) { if (seen.has(h.id)) continue; if (dir.angleTo(dirOf(h.u, h.v)) * 180 / Math.PI < Math.max(7, (h.r || 9) * 0.75)) { seen.add(h.id); neu = true; } }
+  if (neu) klick(); return neu;
+}
+const waitMarker = () => new Promise(r => { markerResolve = r; });
+function tryMarker(origin, dir) {
+  if (!markers.length) return false;
+  ray.ray.origin.copy(origin); ray.ray.direction.copy(dir);
+  const live = markers.filter(m => m.obj.visible);
+  const hits = ray.intersectObjects(live.flatMap(m => [m.hit, m.ring]), false); if (!hits.length) return false;
+  const m = markers.find(k => k.hit === hits[0].object || k.ring === hits[0].object);
+  if (m.aktion) { klick(); markers = markers.filter(x => x !== m); m.obj.parent?.remove(m.obj); m.aktion(); return true; }
+  const r = markerResolve; markerResolve = null; setMarkers(current, []); r?.(m.go); return true;
+}
+function pulseMarkers(t) { markers.forEach(m => { const s = 1 + 0.12 * Math.sin(t * 3); m.ring.scale.set(s, s, s); if (m.needs) m.obj.visible = seen.has(m.needs); if (m.ding) { camera.getWorldPosition(camPos); m.obj.lookAt(camPos); } }); }
+const camPos = new THREE.Vector3();
+// Auf Bodenmarke/Ding ODER Antwort auf der Tafel warten
+function waitAny(choices) {
+  const pm = waitMarker().then(go => ({ go }));
+  const pc = choices && choices.length ? choose(choices).then(c => ({ c })) : new Promise(() => {});
+  return Promise.race([pm, pc]).then(r => {
+    if (r.go !== undefined) { $('choices').innerHTML = ''; currentChoices = []; currentFrage = ''; choiceResolve = null; panel.draw(); }
+    else { setMarkers(current, []); markerResolve = null; }
+    return r;
+  });
+}
+let yaw = 0, pitch = 0, eye = STAND, drag = null, current = null;
+window.__blick = () => ({ u: +((yaw / (2 * Math.PI) + 0.5 + 1) % 1).toFixed(3), v: +(0.5 + pitch / Math.PI).toFixed(3) });
+addEventListener('pointerdown', e => { if (e.target === renderer.domElement) drag = [e.clientX, e.clientY]; });
+let downAt = null;
+addEventListener('pointerdown', e => { downAt = e.target === renderer.domElement ? [e.clientX, e.clientY] : null; });
+addEventListener('pointerup', e => {
+  drag = null;
+  if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 8) {
+    const v = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(v, camera); const o = ray.ray.origin.clone(), d = ray.ray.direction.clone(); if (!tryMarker(o, d)) entdecke(d);
+  }
+  downAt = null;
+});
+addEventListener('pointermove', e => { if (!drag) return; yaw += (e.clientX - drag[0]) * 0.004; pitch += (e.clientY - drag[1]) * 0.004; pitch = Math.max(-1.3, Math.min(1.3, pitch)); drag = [e.clientX, e.clientY]; });
+const fade = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 8), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false }));
+fade.renderOrder = 20; camera.add(fade);
+async function fadeTo(o) { const s = fade.material.opacity; for (let t = 0; t <= 1; t += 0.14) { fade.material.opacity = s + (o - s) * t; await sleep(25); } fade.material.opacity = o; }
+function placeRoom() {
+  if (!current) return;
+  if (renderer.xr.isPresenting) {
+    // In der Brille: egal ob man steht oder sitzt, die Augen landen auf der Höhe, die die Szene verlangt
+    const p = new THREE.Vector3(); renderer.xr.getCamera().getWorldPosition(p);
+    current.group.position.y = p.y + (STAND - eye);
+  } else current.group.position.y = STAND;
+}
+async function gleiten(rein) {
+  if (renderer.xr.isPresenting) return;
+  const a = camera.fov, b = rein ? 55 : 80;
+  for (let t = 0; t <= 1; t += 0.1) { camera.fov = a + (b - a) * t; camera.updateProjectionMatrix(); await sleep(16); }
+}
+
+// ---------- Raumwechsel und Schleife ----------
+async function goRoom(name, lookU, h = STAND, lookDown = 0.05) {
+  await Promise.all([gleiten(true), fadeTo(1)]);
+  const room = await buildRoom(name);
+  setMarkers(room, []); markerResolve = null;
+  if (current) scene.remove(current.group);
+  scene.add(room.group); current = room;
+  eye = h; placeRoom();
+  yaw = (lookU - 0.5) * 2 * Math.PI; pitch = lookDown;
+  if (renderer.xr.isPresenting) panel.place();
+  camera.fov = 80; camera.updateProjectionMatrix();
+  await fadeTo(0);
+  return room;
+}
+let last = performance.now();
+renderer.setAnimationLoop(() => {
+  const now = performance.now(), dt = (now - last) / 1000; last = now;
+  if (!renderer.xr.isPresenting) { camera.position.set(0, eye, 0); camera.rotation.set(-pitch, -yaw, 0, 'YXZ'); }
+  trackGaze(dt); pulseMarkers(now / 1000);
+  renderer.render(scene, camera);
+});
+
+// ---------- Sprechen (Entwurf: nur Text, Stimmen folgen nach Freigabe) ----------
+const Q = new URLSearchParams(location.search);
+const SCHNELL = Q.has('schnell');
+const NAMES = { olbrich: 'Herr Olbrich', kessler: 'Frau Kessler', jule: 'Jule', demir: 'Herr Demir', aksoy: 'Frau Aksoy' };
+const warte = ms => sleep(SCHNELL ? 30 : ms);
+const lesezeit = t => Math.min(10000, 1600 + t.replace(/<[^>]+>/g, '').length * 62);
+async function say(who, text) { sub(`<b>${NAMES[who]}:</b> ${text}`); log.push(NAMES[who] + ': ' + text); await warte(lesezeit(text)); }
+async function sag(text) { note(text); await warte(lesezeit(text)); }
+async function info(html, knopf = 'Weiter') { sub(html); await choose([{ label: knopf }]); }
+
+// ---------- Hilfen für Aufgaben ----------
+// Mehrfachauswahl in Seiten zu fünf, damit es auch auf die Tafel in der Brille passt
+async function mehrfach(frage, items, max = 99) {
+  const gew = new Set(), P = 5, seiten = Math.ceil(items.length / P); let seite = 0;
+  for (;;) {
+    const teil = items.slice(seite * P, seite * P + P).map(it => ({ label: (gew.has(it.k) ? '☑ ' : '☐ ') + it.label, it }));
+    const nav = []; if (seiten > 1) nav.push({ label: `▸ Weitere anzeigen (Seite ${seite + 1} von ${seiten})`, nav: 1 });
+    nav.push({ label: `✔ Fertig (${gew.size} gewählt${max < 99 ? ', höchstens ' + max : ''})`, ok: 1 });
+    const c = await choose([...teil, ...nav], frage);
+    if (c.ok) return gew; if (c.nav) { seite = (seite + 1) % seiten; continue; }
+    if (gew.has(c.it.k)) gew.delete(c.it.k); else if (gew.size < max) gew.add(c.it.k);
+  }
+}
+// Reihenfolge festlegen: nacheinander antippen
+async function reihe(frage, items) {
+  const folge = []; let rest = mischen(items);
+  while (rest.length) {
+    const c = await choose(rest.map(it => ({ label: it.label, it })), `${frage} <span style="opacity:.8">(${folge.length + 1}. Schritt)</span>`);
+    folge.push(c.it.k); rest = rest.filter(x => x !== c.it);
+  }
+  return folge;
+}
+// Raum erkunden: gelbe Kreise antippen, jede Stelle hat eine kleine Handlung
+async function erkunden(room, dinge, { fertig, extras = [], hinweis, zwischen } = {}) {
+  for (;;) {
+    const offen = dinge.filter(d => !d.weg && (!d.wenn || d.wenn()));
+    setMarkers(room, offen.map(d => ({ u: d.u, v: d.v, label: d.label, ding: true, go: d.id })));
+    if (hinweis) note(hinweis(offen));
+    const wahl = [...extras.map(x => ({ label: x.label, x })), ...(fertig ? [{ label: fertig, ende: 1 }] : [])];
+    const r = await waitAny(wahl);
+    if (r.c) { if (r.c.ende) { setMarkers(room, []); return; } await r.c.x.tun(); continue; }
+    const d = dinge.find(x => x.id === r.go); if (!d) continue;
+    const bleibt = await d.tun(); if (bleibt !== true) d.weg = true;
+    if (zwischen) await zwischen();
+  }
+}
+
+// ---------- Stand der Runde ----------
+const PAT = { name: 'Kessler', vor: 'Sabine', geb: '12.03.1982' }; // Vorname und Geburtsdatum noch mit der Akte der Simulation abgleichen
+const MOODS = ['gefasst', 'nervoes', 'eile'];
+const TF = { gefasst: 'gefasst', nervoes: 'sehr nervös', eile: 'gereizt und in Eile' };
+let mood = Q.get('tagesform');
+if (!MOODS.includes(mood)) {
+  let letzte = null; try { letzte = localStorage.getItem('kessler_letzte_tagesform'); } catch (e) {}
+  const rest = MOODS.filter(m => m !== letzte); mood = rest[Math.floor(Math.random() * rest.length)];
+}
+try { localStorage.setItem('kessler_letzte_tagesform', mood); } catch (e) {}
+const M = o => o[mood];
+const sayK = o => say('kessler', M(o));
+const ZIMMER = { gefasst: 'zimmerk', nervoes: 'zimmerk_nervoes', eile: 'zimmerk_eile' };
+let STATION = 'a';
+const punkte = { sicherheit: [], kommunikation: [], uebergabe: [], beobachten: [] };
+const pkt = (bereich, ok, text) => punkte[bereich].push({ ok, text });
+const F = { hd: 0, hdSoll: 0, check: {} };
+const CHECK = [['armband', 'Patientenarmband vorhanden und kontrolliert'], ['trinken', 'Letzte Mahlzeit und letztes Getränk erfragt'], ['vital', 'Vitalzeichen gemessen und eingetragen'], ['schmuck', 'Schmuck abgelegt'], ['hilfen', 'Brille, Kontaktlinsen, Hörgerät, Zahnersatz geklärt'], ['hemd', 'OP-Hemd angezogen'], ['struempfe', 'Thrombosestrümpfe laut Anordnung'], ['wert', 'Wertsachen eingeschlossen und protokolliert'], ['klein', 'Toilette, Nagellack, Make-up'], ['unterlagen', 'Unterlagen und Einwilligungen vollständig']];
+const haken = k => { F.check[k] = true; };
+const checkText = () => '<b>OP-Checkliste der Station</b><br>' + CHECK.map(([k, t]) => `${F.check[k] ? '☑' : '☐'} ${t}`).join('<br>');
+async function haende() { F.hd++; klick(); await sag('Du desinfizierst deine Hände, 30 Sekunden.'); return true; }
+
+// =====================================================================
+// STATION A · Vor der OP
+// =====================================================================
+async function akte() {
+  for (;;) {
+    const c = await choose([{ label: 'Stammblatt', k: 'stamm' }, { label: 'OP-Checkliste', k: 'check' }, { label: 'Einwilligungen', k: 'einw' }, { label: 'Anordnungen', k: 'ano' }, { label: 'Akte zuklappen', k: 'zu' }], '<b>Akte Frau Kessler.</b> Was siehst du dir an?');
+    if (c.k === 'zu') return true;
+    if (c.k === 'stamm') await info(`<b>Stammblatt</b><br>${PAT.name}, ${PAT.vor} · geboren ${PAT.geb} · 44 Jahre<br>Geplant: laparoskopische Gebärmutterentfernung, heute, dritter Punkt im OP-Plan<br>Allergien: keine bekannt<br>Beruf: Steuerberaterin · verheiratet`, 'Zurück zur Akte');
+    if (c.k === 'check') await info(checkText(), 'Zurück zur Akte');
+    if (c.k === 'ano') { F.anoGesehen = true; await info('<b>Anordnungen</b><br>Nüchtern nach Hausstandard.<br>Thrombosestrümpfe laut ärztlicher Anordnung.<br>Vitalzeichen vor dem Transport.<br>Beruhigungsmittel nur bei Bedarf, nach Rücksprache mit der Anästhesie.', 'Zurück zur Akte'); }
+    if (c.k === 'einw') {
+      await info('<b>Einwilligungen</b><br>OP-Aufklärung: von Ärztin und Patientin unterschrieben.<br>Narkose-Aufklärung: von der Anästhesistin unterschrieben. <b>Das Feld für die Unterschrift der Patientin ist leer.</b>', 'Weiter');
+      if (!F.sig) {
+        const s = await mischenWahl([
+          { label: '„Herr Olbrich, bei der Narkose-Aufklärung fehlt die Unterschrift von Frau Kessler.“', k: 'melden' },
+          { label: 'Den Bogen mit ins Zimmer nehmen und Frau Kessler gleich unterschreiben lassen', k: 'selbst' },
+          { label: 'Nichts sagen. Das fällt bestimmt noch jemandem auf', k: 'stumm' }], 'Die Unterschrift fehlt. Was tust du?');
+        F.sig = s.k;
+        if (s.k === 'melden') { await say('olbrich', 'Gut gesehen. Ich rufe die Anästhesie an. Das muss die Ärztin mit ihr klären, nicht wir.'); haken('unterlagen'); }
+        if (s.k === 'selbst') await sag('Du legst den Bogen auf dein Klemmbrett.');
+        if (s.k === 'stumm') await sag('Du blätterst weiter.');
+        pkt('sicherheit', s.k === 'melden', 'Fehlende Unterschrift gemeldet');
+      }
+    }
+  }
+}
+async function a1() {
+  $('titel').textContent = 'Station A · Vor der OP';
+  await goRoom('flur', 0.47, STAND, 0.12);
+  await sag('Gynäkologie, 10:30 Uhr. Du stehst am Pflegestützpunkt. Die Akte von Frau Kessler liegt auf dem Tresen.');
+  await say('olbrich', 'Morgen. Frau Kessler in Zimmer 4 ist heute die Dritte im OP, Abruf so gegen halb zwölf. Machst du sie fertig? Die Checkliste liegt in der Akte. Ich komme danach zur Kontrolle.');
+  await erkunden(rooms.flur, [
+    { id: 'akte', u: 0.49, v: 0.585, label: 'Akte', tun: akte },
+    { id: 'hd', u: 0.585, v: 0.46, label: 'Händedesinfektion', tun: haende }],
+    { fertig: 'Zu Frau Kessler in Zimmer 4 gehen', hinweis: () => 'Sieh dich am Stützpunkt um. Gelbe Kreise kannst du antippen.' });
+  if (!F.sig) F.sig = 'unbemerkt';
+  F.hdSoll++; F.hdVorZimmer = F.hd > 0;
+}
+
+async function a2() {
+  const room = await goRoom(ZIMMER[mood], 0.47, STAND, 0.08);
+  await sag('Zimmer 4. Du klopfst und trittst ein. Frau Kessler sitzt im Bett.');
+  await sayK({ gefasst: 'Guten Morgen. Ich mache nur noch schnell die Abwesenheitsnotiz fertig, dann gehöre ich Ihnen.', nervoes: 'Oh. Ist es schon so weit? Ich dachte, ich habe noch Zeit.', eile: '(am Telefon) Moment, hier kommt jemand. … Ja? Dauert das lange? Ich habe noch eine Frist um zwölf.' });
+  const g = await mischenWahl([
+    { label: '„Guten Morgen, ich bin …, Auszubildende. Ich bereite Sie für die OP vor. Sagen Sie mir bitte Ihren Namen und Ihr Geburtsdatum?“', k: 'aktiv' },
+    { label: `„Guten Morgen. Sie sind Frau Kessler, geboren am 12. März, richtig? Ich bereite Sie für die OP vor.“`, k: 'vorlesen' },
+    { label: '„So, Frau Kessler, wir müssen uns beeilen. Legen Sie bitte den Laptop weg.“', k: 'los' }], 'Was sagst du?');
+  if (g.k === 'aktiv') await say('kessler', `${PAT.vor} Kessler, zwölfter Dritter zweiundachtzig.`);
+  if (g.k === 'vorlesen') await say('kessler', 'Ja, ja.');
+  if (g.k === 'los') await sayK({ gefasst: 'Oh. Guten Morgen erst einmal. Und Sie sind?', nervoes: 'Was, jetzt sofort? Ich … Moment.', eile: 'Wer sind Sie überhaupt?' });
+  pkt('sicherheit', g.k === 'aktiv', 'Identität aktiv erfragt');
+  pkt('kommunikation', g.k !== 'los', 'Mit Namen und Anliegen vorgestellt');
+  await sag('Dein Blick fällt auf ihr Handgelenk: kein Patientenarmband.');
+  let erledigt = 0, frageGestellt = false, telefon = false;
+  const dinge = [
+    { id: 'armband', ...M({ gefasst: { u: 0.525, v: 0.557 }, nervoes: { u: 0.455, v: 0.55 }, eile: { u: 0.55, v: 0.557 } }), label: 'Patientenarmband', tun: async () => {
+        const c = await mischenWahl([
+          { label: 'Ein neues Armband am Stützpunkt drucken lassen und die Daten mit ihr abgleichen', k: 'neu' },
+          { label: 'Ohne Armband weitermachen. Du weißt ja, wer sie ist', k: 'ohne' }], 'Frau Kessler trägt kein Armband.');
+        if (c.k === 'ohne') { await sag('Du machst weiter. Das Handgelenk bleibt leer.'); pkt('sicherheit', false, 'Armband ersetzt und abgeglichen'); return; }
+        const b = await mischenWahl([
+          { label: `Armband 1: ${PAT.name}, ${PAT.vor} · geb. 21.03.1982`, k: 'falsch' },
+          { label: `Armband 2: ${PAT.name}, ${PAT.vor} · geb. ${PAT.geb}`, k: 'richtig' }], `Am Drucker liegen zwei Armbänder. In der Akte steht: ${PAT.name}, ${PAT.vor}, geboren ${PAT.geb}. Welches legst du an?`);
+        if (b.k === 'richtig') { await sag('Du liest ihr die Daten vor, sie nickt. Das Armband sitzt.'); F.armband = true; haken('armband'); }
+        else { await say('kessler', 'Einundzwanzigster? Nein, ich bin am zwölften geboren.'); await sag('Zahlendreher. Du holst das richtige Armband und legst es an.'); F.armband = true; haken('armband'); }
+        pkt('sicherheit', b.k === 'richtig', 'Armband ersetzt und abgeglichen');
+      } },
+    { id: 'kaffee', u: 0.725, v: 0.54, label: 'Becher', tun: async () => {
+        await sag('Ein Becher auf dem Nachttisch. Er ist halb leer und noch warm.');
+        await sayK({ gefasst: 'Den habe ich mir um zehn aus dem Automaten geholt. Schwarz. Ist das schlimm?', nervoes: 'Oh Gott, der Kaffee. Wird die OP jetzt abgesagt? Ich habe so lange auf den Termin gewartet.', eile: 'Ein Kaffee. Ohne den kann ich nicht arbeiten. Wo ist das Problem?' });
+        const c = await mischenWahl([
+          { label: '„Gut, dass Sie es sagen. Wann genau, wie viel, und war Milch drin? Ob das für die Narkose eine Rolle spielt, entscheidet die Anästhesie. Ich gebe es sofort mit Uhrzeit weiter. Bitte ab jetzt nichts mehr trinken.“', k: 'melden' },
+          { label: '„Das ist nicht schlimm, ein Kaffee macht nichts. Vergessen Sie es einfach.“', k: 'egal' },
+          { label: '„Sie sollten doch nüchtern bleiben! Jetzt muss die OP wahrscheinlich ausfallen.“', k: 'angst' }], 'Was sagst du?');
+        F.kaffee = c.k;
+        if (c.k === 'melden') { await say('kessler', 'Um zehn, ein kleiner Becher, schwarz.'); await sag('Du gibst es Herrn Olbrich am Telefon durch: schwarzer Kaffee, ein kleiner Becher, 10:00 Uhr. Er informiert die Anästhesie.'); haken('trinken'); }
+        if (c.k === 'egal') await sayK({ gefasst: 'Na dann.', nervoes: 'Wirklich? Gut. Gut.', eile: 'Sag ich doch.' });
+        if (c.k === 'angst') await sayK({ gefasst: 'Das wäre jetzt wirklich ärgerlich.', nervoes: 'Nein! Bitte nicht. Ich habe doch nur …', eile: 'Wegen eines Kaffees? Das ist nicht Ihr Ernst.' });
+        pkt('sicherheit', c.k === 'melden', 'Kaffee mit Uhrzeit gemeldet');
+      } },
+    { id: 'ring', ...M({ gefasst: { u: 0.566, v: 0.548 }, nervoes: { u: 0.50, v: 0.527 }, eile: { u: 0.587, v: 0.552 } }), label: 'Ehering', tun: async () => {
+        const c = await mischenWahl([
+          { label: '„Ihren Ring müssten wir vor der OP ablegen, das gilt für jeden Schmuck. Wo soll er sicher liegen: im Wertfach, oder nimmt ihn Ihr Mann mit?“', k: 'fragen' },
+          { label: 'Wortlos nach ihrer Hand greifen und den Ring abziehen', k: 'ziehen' },
+          { label: 'Den Ring lassen. Der stört bei einer Bauch-OP nicht', k: 'lassen' }], 'Frau Kessler trägt ihren Ehering.');
+        if (c.k === 'fragen') { await sayK({ gefasst: 'Ins Wertfach, bitte. Den habe ich seit neunzehn Jahren nicht abgenommen.', nervoes: 'Muss das sein? … Gut. Aber bitte gut aufpassen.', eile: 'Meinetwegen. Wertfach.' }); F.ring = true; haken('schmuck'); }
+        if (c.k === 'ziehen') { await say('kessler', 'Halt, was machen Sie da?'); await sag('Sie zieht die Hand zurück.'); }
+        if (c.k === 'lassen') await sag('Der Ring bleibt am Finger.');
+        pkt('kommunikation', c.k === 'fragen', 'Ehering erklärt und gefragt');
+      } },
+    { id: 'brille', u: 0.748, v: 0.567, label: 'Brille', tun: async () => {
+        const c = await mischenWahl([
+          { label: '„Tragen Sie Kontaktlinsen oder ein Hörgerät? Die Brille behalten Sie bis zur Schleuse, ich nehme sie dort beschriftet mit zurück.“', k: 'fragen' },
+          { label: 'Die Brille jetzt schon ins Wertfach legen, dann ist sie sicher', k: 'weg' },
+          { label: 'Nichts dazu sagen, die Brille kann einfach liegen bleiben', k: 'nichts' }], 'Auf dem Nachttisch liegen ihre Brille und das Handy.');
+        if (c.k === 'fragen') { await say('kessler', 'Keine Linsen, kein Hörgerät. Aber ohne Brille sehe ich fast nichts, gut, dass ich sie behalten darf.'); haken('hilfen'); F.brille = true; }
+        if (c.k === 'weg') await say('kessler', 'Und wie soll ich jetzt etwas sehen? Ich erkenne Sie ja kaum.');
+        if (c.k === 'nichts') await sag('Die Brille bleibt liegen. Ob sie Linsen trägt, weißt du nicht.');
+        pkt('kommunikation', c.k === 'fragen', 'Brille bis zur Schleuse gelassen');
+      } },
+    { id: 'vital', u: 0.665, v: 0.60, label: 'Vitalzeichen', tun: async () => {
+        const w = M({ gefasst: 'Blutdruck 124/78 · Puls 72 · Sättigung 98 % · Temperatur 36,6', nervoes: 'Blutdruck 152/92 · Puls 108 · Sättigung 98 % · Temperatur 36,7', eile: 'Blutdruck 138/86 · Puls 88 · Sättigung 98 % · Temperatur 36,6' });
+        await sag('Du legst die Manschette an und steckst das Pulsoxymeter auf.');
+        const c = await mischenWahl([
+          { label: 'In die Kurve eintragen', k: 'ein' },
+          { label: 'In die Kurve eintragen und Herrn Olbrich Bescheid geben', k: 'melden' },
+          { label: 'Merken und später eintragen, wenn Zeit ist', k: 'spaeter' }], `<b>Gemessen:</b> ${w}. Was tust du damit?`);
+        const ok = mood === 'nervoes' ? c.k === 'melden' : c.k !== 'spaeter';
+        if (c.k !== 'spaeter') haken('vital');
+        if (c.k === 'melden') await say('olbrich', mood === 'nervoes' ? '(am Telefon) Puls 108, Druck 152 zu 92. Danke, das gebe ich der Anästhesie mit.' : '(am Telefon) Alles im Rahmen. Danke fürs Bescheidsagen.');
+        if (mood === 'nervoes' && c.k === 'ein') await sag('Die Werte stehen in der Kurve. Niemand außer dir weiß bisher davon.');
+        F.vitalGemeldet = c.k === 'melden';
+        pkt('beobachten', ok, 'Vitalzeichen eingetragen und Auffälliges gemeldet');
+      } },
+    { id: 'stuhl', u: 0.83, v: 0.63, label: 'OP-Hemd und Strümpfe', tun: async () => {
+        if (!F.tuerZu) {
+          const t = await mischenWahl([{ label: 'Erst die Tür schließen', k: 'zu' }, { label: 'Gleich anfangen, es dauert ja nicht lange', k: 'offen' }], 'Das OP-Hemd und die Strümpfe liegen noch verpackt auf dem Stuhl. Die Tür zum Flur steht offen.');
+          if (t.k === 'zu') { F.tuerZu = true; await sag('Du schließt die Tür.'); }
+          pkt('kommunikation', t.k === 'zu', 'Intimsphäre geschützt');
+        } else pkt('kommunikation', true, 'Intimsphäre geschützt');
+        const h = await mischenWahl([
+          { label: 'Beim Anziehen helfen: Öffnung nach hinten, eigene Wäsche wird abgelegt', k: 'ok' },
+          { label: 'Öffnung nach vorn, wie ein Bademantel', k: 'vorn' },
+          { label: '„Ziehen Sie das bitte an.“ Das Päckchen aufs Bett legen und weitermachen', k: 'allein' }], 'Das OP-Hemd.');
+        if (h.k === 'ok') { haken('hemd'); await sag('Frau Kessler trägt das OP-Hemd, hinten gebunden.'); }
+        if (h.k === 'vorn') { await sag('An der Schleuse wird das Hemd noch einmal gedreht werden müssen.'); haken('hemd'); }
+        if (h.k === 'allein') await sayK({ gefasst: 'Und wie herum gehört das?', nervoes: 'Ich weiß gar nicht, wie das geht …', eile: 'Später.' });
+        const s = await choose([
+          { label: 'Größe S · Fessel 17–20 cm · Wade 26–33 cm', k: 's' },
+          { label: 'Größe M · Fessel 20–23 cm · Wade 30–38 cm', k: 'm' },
+          { label: 'Größe L · Fessel 23–26 cm · Wade 34–44 cm', k: 'l' },
+          { label: 'Nicht messen, M passt den meisten', k: 'raten' }], '<b>Thrombosestrümpfe laut Anordnung.</b> Du legst das Maßband an: Fessel 22 cm, Wade 36 cm. Welche Größe nimmst du? (Beispieltabelle der Packung)');
+        const f = await mischenWahl([
+          { label: 'Sitz prüfen: Ferse in der Fersentasche, keine Falte, der Rand rollt nicht ein', k: 'pruefen' },
+          { label: 'Sitzt. Weiter zum nächsten Punkt', k: 'weiter' }], 'Die Strümpfe sind an.');
+        if (f.k === 'pruefen') await sag('Am rechten Knöchel ist eine Falte. Du streichst sie glatt.');
+        haken('struempfe');
+        pkt('beobachten', s.k === 'm' && f.k === 'pruefen', 'Strümpfe gemessen und Sitz geprüft');
+      } },
+    { id: 'wert', ...M({ gefasst: { u: 0.618, v: 0.52 }, nervoes: { u: 0.60, v: 0.548 }, eile: { u: 0.628, v: 0.525 } }), label: 'Laptop und Handy', tun: async () => {
+        if (mood === 'eile') await say('kessler', 'Den Laptop brauche ich noch fünf Minuten.');
+        const c = await mischenWahl([
+          { label: 'Gemeinsam mit ihr ins Wertfach einschließen und im Wertsachenprotokoll eintragen, sie unterschreibt', k: 'fach' },
+          { label: 'In die Schublade vom Nachttisch legen', k: 'schub' },
+          { label: '„Das nehme ich so lange an mich.“', k: 'ich' }], 'Laptop, Handy und der Ring müssen sicher verwahrt werden.');
+        if (c.k === 'fach') { haken('wert'); await sag('Eingeschlossen. Im Protokoll steht: Laptop, Handy' + (F.ring ? ', Ehering' : '') + '.'); }
+        if (c.k === 'schub') await sag('Die Schublade lässt sich nicht abschließen.');
+        if (c.k === 'ich') await say('kessler', 'Lieber nicht. Wo liegt das dann?');
+        pkt('sicherheit', c.k === 'fach', 'Wertsachen eingeschlossen und protokolliert');
+      } },
+    { id: 'frau', ...M({ gefasst: { u: 0.478, v: 0.478 }, nervoes: { u: 0.447, v: 0.478 }, eile: { u: 0.49, v: 0.50 } }), label: 'Mit ihr sprechen', tun: async () => {
+        const g = await mehrfach('Was klärst du noch mit ihr? Wähle alles, was vor der OP dazugehört.', [
+          { k: 'wc', label: 'Ob sie noch zur Toilette möchte' }, { k: 'zahn', label: 'Ob sie Zahnersatz trägt' }, { k: 'lack', label: 'Nagellack und Make-up' },
+          { k: 'essen', label: 'Wann sie zuletzt gegessen und getrunken hat' }, { k: 'beruf', label: 'Wie die Arbeit in der Kanzlei läuft' }, { k: 'besuch', label: 'Wer sie heute Abend besucht' }]);
+        const gut = ['wc', 'zahn', 'lack', 'essen'].filter(k => g.has(k)).length;
+        if (g.has('wc')) await say('kessler', 'Gute Idee, da gehe ich lieber noch einmal.');
+        if (g.has('zahn') || g.has('lack')) await say('kessler', 'Kein Zahnersatz. Nagellack habe ich gestern abgemacht.');
+        if (g.has('essen') && !F.kaffee) await say('kessler', 'Gegessen gestern Abend um sieben. Getrunken … na ja, den Kaffee da vorhin.');
+        if (gut >= 3) haken('klein');
+        if (g.has('essen')) F.essenGefragt = true;
+        pkt('beobachten', gut >= 3, 'Die kleinen Punkte der Checkliste geklärt');
+      } },
+    { id: 'tuer', u: 0.20, v: 0.50, label: 'Tür', wenn: () => !F.tuerZu, tun: async () => { F.tuerZu = true; klick(); await sag('Du schließt die Tür zum Flur.'); } },
+    { id: 'hd', u: 0.355, v: 0.47, label: 'Händedesinfektion', tun: haende }];
+  const zwischen = async () => {
+    erledigt = dinge.filter(d => d.weg && !['tuer', 'hd'].includes(d.id)).length;
+    if (mood === 'eile' && erledigt >= 2 && !telefon) {
+      telefon = true; ringPhone(); await sag('Ihr Handy klingelt. Auf dem Display: „Kanzlei · Dr. Brandt“.'); await warte(1200); stopRing();
+      const c = await mischenWahl([
+        { label: '„Frau Kessler, ich brauche jetzt fünf Minuten Ihre Aufmerksamkeit. Danach können Sie kurz zurückrufen.“', k: 'grenze' },
+        { label: 'Warten, bis sie fertig telefoniert hat', k: 'warten' },
+        { label: 'Einfach weitermachen, während sie telefoniert', k: 'drueber' }], 'Sie greift nach dem Handy.');
+      if (c.k === 'grenze') await say('kessler', '… Gut. Fünf Minuten. (drückt den Anruf weg)');
+      if (c.k === 'warten') await sag('Sie telefoniert vier Minuten. Die Uhr läuft.');
+      if (c.k === 'drueber') await say('kessler', '(ins Telefon) Nein, hier fummelt gerade jemand an mir herum. Ich rufe zurück.');
+      pkt('kommunikation', c.k === 'grenze', 'Freundlich eine Grenze gesetzt');
+    }
+    if (erledigt >= 3 && !frageGestellt) {
+      frageGestellt = true;
+      await sayK({ gefasst: 'Sagen Sie, komme ich danach eigentlich in die Wechseljahre?', nervoes: 'Wache ich auch wirklich wieder auf? Und bin ich danach noch … ich?', eile: 'Wie lange bin ich danach außer Gefecht? Ehrlich. Zwei Tage?' });
+      const c = await mischenWahl([
+        { label: '„Das ist eine wichtige Frage. Die kann Ihnen die Ärztin genau beantworten. Ich sage Bescheid, dass Sie sie vor der OP noch einmal sprechen möchten. Was beschäftigt Sie dabei am meisten?“', k: 'weiter' },
+        { label: M({ gefasst: '„Nein, die Eierstöcke bleiben ja drin, da passiert nichts.“', nervoes: '„Natürlich wachen Sie wieder auf, da passiert so gut wie nie etwas.“', eile: '„Nach zwei, drei Tagen sind Sie wieder am Schreibtisch.“' }), k: 'selbst' },
+        { label: '„Machen Sie sich keine Sorgen, das wird schon.“', k: 'wisch' }], 'Was antwortest du?');
+      F.frage = c.k;
+      if (c.k === 'weiter') await sayK({ gefasst: 'Dass sich etwas verändert und mir keiner vorher sagt, was.', nervoes: 'Dass ich es nicht in der Hand habe. Danke, dass Sie fragen.', eile: 'Dass ich drei Wochen ausfalle und es mir keiner sagt.' });
+      if (c.k === 'selbst') await say('kessler', 'Aha. Und das wissen Sie sicher?');
+      if (c.k === 'wisch') await sayK({ gefasst: 'Hm.', nervoes: 'Das sagen alle.', eile: 'Das war nicht meine Frage.' });
+      pkt('kommunikation', c.k === 'weiter', 'Schwierige Frage ernst genommen und weitergegeben');
+    }
+  };
+  await erkunden(room, dinge, { fertig: 'Fertig. Herrn Olbrich zur Kontrolle holen', extras: [{ label: 'Checkliste ansehen', tun: () => info(checkText(), 'Zurück') }], zwischen,
+    hinweis: () => 'Sieh dich um und kümmere dich um alles, was vor der OP nötig ist.' });
+  F.hdSoll++;
+  if (!dinge.find(d => d.id === 'kaffee').weg) { F.kaffee = 'uebersehen'; pkt('sicherheit', false, 'Kaffee mit Uhrzeit gemeldet'); }
+  if (!dinge.find(d => d.id === 'armband').weg) pkt('sicherheit', false, 'Armband ersetzt und abgeglichen');
+}
+
+async function a3() {
+  await say('olbrich', 'Guten Morgen, Frau Kessler. Ich schaue nur kurz drüber, dann geht es los.');
+  let offen = 0;
+  if (!F.armband) { offen++; await say('olbrich', 'Das Armband holen wir jetzt noch. Ohne geht hier niemand in den OP.'); haken('armband'); }
+  if (F.kaffee !== 'melden') { offen++; await say('olbrich', '(sieht den Becher) Frau Kessler, haben Sie heute früh etwas getrunken?'); await say('kessler', 'Einen Kaffee, um zehn. Schwarz.'); await say('olbrich', '(leise zu dir) So etwas brauche ich sofort, mit Uhrzeit.'); haken('trinken'); }
+  if (!F.ring) { offen++; await say('olbrich', 'Den Ring sollten wir noch abnehmen. Wo soll er hin, Frau Kessler?'); haken('schmuck'); }
+  if (!F.check.vital) { offen++; await say('olbrich', 'In der Kurve fehlen die Werte von heute. Die messen wir jetzt zusammen.'); haken('vital'); }
+  if (F.sig === 'unbemerkt' || F.sig === 'stumm') { offen++; await say('olbrich', 'In der Akte fehlt die Unterschrift für die Narkose. Ich habe die Anästhesie angerufen, die Ärztin kommt gleich.'); }
+  if (F.sig === 'selbst') { await sag('Du legst Frau Kessler den Bogen hin. Sie unterschreibt, ohne zu lesen.'); }
+  if (!offen) await say('olbrich', 'Sauber. So kann sie fahren.');
+  F.kontrolleOffen = offen;
+  pkt('sicherheit', offen <= 1, 'Checkliste geprüft abgearbeitet');
+  if (mood === 'nervoes') {
+    await say('kessler', 'Kann ich nicht irgendetwas zur Beruhigung bekommen? Mein Herz rast.');
+    const c = await mischenWahl([
+      { label: '„Ich sehe, wie aufgeregt Sie sind. Ich gebe das an Herrn Olbrich weiter, er klärt mit der Anästhesie, ob Sie etwas bekommen.“', k: 'weiter' },
+      { label: '„Dafür ist es jetzt zu spät.“', k: 'spaet' },
+      { label: '„Ich hole Ihnen schnell eine Tablette.“', k: 'hole' }], 'Was sagst du?');
+    if (c.k === 'hole') await say('olbrich', 'Stopp. Medikamente gibt hier niemand ohne Anordnung. Ich rufe die Anästhesie an.');
+    if (c.k === 'spaet') await say('olbrich', 'Zu spät ist es nicht. Ich frage nach.');
+    pkt('sicherheit', c.k === 'weiter', 'Wunsch nach Beruhigungsmittel weitergegeben');
+    await sag('Herr Olbrich telefoniert. Kurz darauf kommt die Anästhesistin ins Zimmer und spricht mit Frau Kessler.');
+    await say('olbrich', 'Die Anästhesistin war eben bei Ihnen, die Unterschrift ist jetzt in der Akte. Mit der Tablette ist sie einverstanden. Hier, Frau Kessler, mit einem kleinen Schluck Wasser. Ab jetzt bitte nicht mehr allein aufstehen, klingeln Sie.');
+    F.sedativ = true;
+  } else if (F.sig !== 'selbst') await sag('Die Anästhesistin kommt kurz ins Zimmer. Frau Kessler unterschreibt nach einem Gespräch mit ihr.');
+  haken('unterlagen');
+  ringPhone(); await sag('Das Telefon am Stützpunkt klingelt: Abruf aus dem OP.'); await warte(1500); stopRing();
+}
+
+async function a4() {
+  const f = await reihe('Das Bett muss fahrbereit sein. In welcher Reihenfolge?', [
+    { k: 'tisch', label: 'Betttisch wegschieben' }, { k: 'stecker', label: 'Stecker aus der Wand ziehen' }, { k: 'gitter', label: 'Bettgitter hochstellen' },
+    { k: 'akte', label: 'Akte ans Fußende legen' }, { k: 'bremse', label: 'Bremse lösen' }]);
+  const ok = f.indexOf('stecker') < f.indexOf('bremse') && f.indexOf('gitter') < f.indexOf('bremse') && f.indexOf('tisch') < f.indexOf('bremse');
+  if (!ok) await sag(f.indexOf('stecker') > f.indexOf('bremse') ? 'Das Bett rollt einen halben Meter, dann spannt das Kabel. Der Stecker steckt noch.' : 'Das Bett rollt schon, während du noch hantierst. Herr Olbrich hält es fest.');
+  else await sag('Alles frei. Herr Olbrich geht ans Kopfende, du ans Fußende.');
+  pkt('sicherheit', ok, 'Bett in sinnvoller Reihenfolge fahrbereit gemacht');
+  await goRoom('gang', 0.42, STAND, 0.06);
+  await sag('Ein langer Verbindungsgang. Das Bett rollt, Frau Kessler schaut an die Decke.');
+  await sayK({ gefasst: 'Komisch, man sieht ein Krankenhaus sonst nie von unten.', nervoes: 'Wie weit ist es denn noch? Mir ist ganz flau.', eile: 'Hätte ich das gewusst, hätte ich die Mail noch abgeschickt.' });
+  const c = await mischenWahl([
+    { label: 'Kurz antworten und sagen, was als Nächstes kommt: „Wir fahren jetzt mit dem Aufzug zwei Stockwerke runter, dann sind es noch ein paar Meter bis zur Schleuse.“', k: 'sagen' },
+    { label: 'Schweigen und schieben', k: 'still' },
+    { label: 'Herrn Olbrich nach dem Dienstplan für nächste Woche fragen', k: 'plan' }], 'Was tust du?');
+  if (c.k === 'sagen') await sayK({ gefasst: 'Danke. Dann weiß ich, woran ich bin.', nervoes: 'Gut. Gut, dass Sie es sagen.', eile: 'Na gut.' });
+  if (c.k === 'plan') await say('olbrich', 'Später. Jetzt sind wir bei Frau Kessler.');
+  pkt('kommunikation', c.k === 'sagen', 'Auf dem Weg gesagt, was als Nächstes kommt');
+  await goRoom('aufzug', 0.5, STAND, 0.1);
+  await sag('Bettenaufzug. Die Tür geht noch einmal auf. Jule steigt zu, Kasack einer anderen Station.');
+  await say('jule', 'Olli! Na, wieder fit? Du warst am Samstag ja ordentlich dabei.');
+  await say('olbrich', '(lacht kurz) Frag nicht.');
+  await say('jule', 'Und weißt du, wer bei uns seit gestern liegt? Der Herr Brenner vom Getränkemarkt. Die Leber, sag ich dir. Kein Wunder.');
+  await sag('Frau Kessler liegt zwischen den beiden.');
+  if (mood === 'gefasst') await sag('Sie schaut dich an und zieht die Augenbrauen hoch.');
+  else await sayK({ nervoes: 'Entschuldigung … ist bei meiner Operation eigentlich jemand ausgeschlafen?', eile: 'Schön, dass es Ihnen gut geht. Können wir uns vielleicht auf mich konzentrieren?' });
+  const z = await mischenWahl([
+    { label: 'Dich Frau Kessler zuwenden: „Frau Kessler, wie geht es Ihnen gerade? Wir sind gleich da.“', k: 'zuwenden' },
+    { label: 'Ruhig ansprechen: „Können wir das später besprechen? Wir haben eine Patientin dabei.“', k: 'ansprechen' },
+    { label: 'Mitlachen: „Was war denn am Samstag?“', k: 'lachen' },
+    { label: 'Nichts tun und auf die Anzeige schauen', k: 'nichts' }], 'Was tust du?');
+  F.aufzug = z.k;
+  if (z.k === 'zuwenden') await say('olbrich', 'Stimmt. Entschuldigung, Frau Kessler.');
+  if (z.k === 'ansprechen') await say('jule', 'Oh. Klar, sorry.');
+  if (z.k === 'lachen') await say('jule', 'Frag lieber nicht, was Olli alles …');
+  if (z.k === 'nichts') await sag('Der Aufzug hält. Jule steigt aus und winkt.');
+  if (z.k !== 'nichts') pkt('kommunikation', z.k !== 'lachen', 'Im Aufzug die Patientin einbezogen');
+  F.aufzugStill = z.k === 'nichts';
+  const s = await mischenWahl([
+    { label: 'Jule hat einen anderen Patienten mit Namen und Diagnose genannt, vor einer fremden Person', k: 'schweige' },
+    { label: 'Jule hat über eine private Feier gesprochen', k: 'feier' },
+    { label: 'Nichts, Kolleginnen dürfen untereinander alles besprechen', k: 'nix' }], 'Kurz für dich: Was war in diesem Aufzug außerdem nicht in Ordnung?');
+  pkt('sicherheit', s.k === 'schweige', 'Bruch der Schweigepflicht erkannt');
+}
+
+async function a5() {
+  const room = await goRoom('opschleuse', 0.5, STAND, 0.08);
+  await sag('OP-Schleuse. Edelstahl, kühles Licht, eine rote Linie am Boden. Herr Demir steht hinter der Umbett-Liege.');
+  await say('demir', 'Morgen. Wen bringt ihr mir?');
+  await say('olbrich', '(zu dir) Mach du.');
+  await ownWords('Sag deine Übergabe erst einmal laut, in deinen Worten. Danach wählst du die Bausteine.');
+  const B = [
+    { k: 'id', label: 'Name, Geburtsdatum, Armband kontrolliert', ok: 1 }, { k: 'op', label: 'Geplanter Eingriff laut Akte', ok: 1 },
+    { k: 'trink', label: 'Letzte Mahlzeit gestern Abend, schwarzer Kaffee um 10:00 Uhr, Anästhesie weiß Bescheid', ok: 1 }, { k: 'all', label: 'Allergien laut Akte', ok: 1 },
+    { k: 'wert', label: 'Ehering abgelegt und im Wertfach, Brille kommt jetzt mit zurück auf Station', ok: 1 },
+    { k: 'sed', label: F.sedativ ? 'Beruhigungsmittel um 11:10 Uhr gegeben' : 'Kein Beruhigungsmittel bekommen', ok: 1 },
+    { k: 'schwierig', label: '„Sie ist ein bisschen schwierig heute.“', ok: 0 }, { k: 'beruf', label: '„Sie arbeitet als Steuerberaterin.“', ok: 0 }];
+  const g = await mehrfach('Was gehört in deine Übergabe an Herrn Demir?', mischen(B));
+  const fehlen = B.filter(b => b.ok && !g.has(b.k)).length, zuviel = B.filter(b => !b.ok && g.has(b.k));
+  if (g.has('schwierig')) await say('demir', 'Schwierig? Was heißt das: Hat sie Angst, hat sie Schmerzen, will sie nicht?');
+  else if (fehlen > 1) await say('demir', 'Moment, da fehlt mir noch etwas. Ich frage nach.');
+  else await say('demir', 'Danke, das ist vollständig.');
+  pkt('uebergabe', fehlen <= 1, 'Übergabe an der Schleuse vollständig');
+  pkt('uebergabe', !g.has('schwierig'), 'Beobachtung statt Bewertung');
+  F.schwierig = g.has('schwierig');
+  await say('demir', 'Frau Kessler, sagen Sie mir bitte Ihren Namen und Ihr Geburtsdatum? Und was wird heute bei Ihnen gemacht?');
+  const w = await mischenWahl([
+    { label: 'Jede Stelle prüft selbst, damit eine Verwechslung spätestens hier auffällt', k: 'ok' },
+    { label: 'Er hat dir nicht zugehört', k: 'zu' },
+    { label: 'Er traut der Station nicht', k: 'trau' }], 'Du hast es gerade gesagt. Warum fragt er noch einmal?');
+  pkt('sicherheit', w.k === 'ok', 'Erneute Prüfung an der Schleuse begründet');
+  if (w.k !== 'ok') await sag('Jede Stelle prüft selbst. So fällt eine Verwechslung spätestens hier auf.');
+  if (F.sig === 'selbst') { await say('demir', 'Wer hat denn hier aufgeklärt? Die Unterschrift bei der Narkose ist von heute, ohne Ärztin.'); await sag('Herr Demir ruft die Anästhesie an. Der Abruf verzögert sich um zwanzig Minuten.'); }
+  if (F.kaffee === 'egal' || F.kaffee === 'uebersehen' || F.kaffee === 'angst') { /* in der Kontrolle aufgefallen */ }
+  if (F.aufzug === 'lachen') await say('kessler', 'Hoffentlich sind die im OP ernster bei der Sache.');
+  await erkunden(room, [
+    { id: 'haube', u: 0.90, v: 0.445, label: 'OP-Haube', tun: async () => {
+        const c = await mischenWahl([{ label: 'Haube aufsetzen, alle Haare darunter, auch am Nacken und an den Schläfen', k: 'ok' }, { label: 'Haube locker auflegen, das richtet der OP', k: 'locker' }], 'Die OP-Haube.');
+        F.haube = c.k === 'ok'; await sag(c.k === 'ok' ? 'Die Haube sitzt, kein Haar schaut heraus.' : 'Eine Strähne schaut heraus. Herr Demir schiebt sie wortlos darunter.'); } },
+    { id: 'brille', u: 0.33, v: 0.56, label: 'Brille', tun: async () => {
+        const c = await mischenWahl([{ label: '„Ich nehme jetzt Ihre Brille, Frau Kessler. Sie bekommt Ihren Namen und wartet im Zimmer auf Sie.“', k: 'ok' }, { label: 'Die Brille abnehmen und einstecken', k: 'still' }], 'Die Brille bleibt nicht im OP.');
+        F.brilleAb = c.k; if (c.k === 'ok') await say('kessler', 'Danke. Dann weiß ich, wo sie ist.'); else await say('kessler', 'Oh. Jetzt ist alles verschwommen.'); } },
+    { id: 'decke', u: 0.775, v: 0.52, label: 'Wärmeschrank', tun: async () => { F.decke = true; await sag('Du holst eine warme Decke. Frau Kessler zieht sie bis zum Kinn.'); } },
+    { id: 'hd', u: 0.95, v: 0.47, label: 'Händedesinfektion', tun: haende }],
+    { fertig: 'Frau Kessler wird umgelagert. Verabschieden', hinweis: () => 'Bevor sie auf die Liege wechselt: Was ist hier noch zu tun?' });
+  F.hdSoll++;
+  await sag('Frau Kessler rutscht auf die Liege hinüber.');
+  const ab = await mischenWahl([
+    { label: '„Frau Kessler, Herr Demir übernimmt jetzt. Wir holen Sie nachher im Aufwachraum wieder ab. Ihre Brille habe ich.“', k: 'gut' },
+    { label: '„Alles Gute.“', k: 'kurz' },
+    { label: 'Dich umdrehen und das leere Bett zurückschieben', k: 'weg' }], 'Dein letzter Satz?');
+  if (ab.k !== 'weg') await sayK({ gefasst: 'Danke. Bis später.', nervoes: 'Sie holen mich wirklich wieder ab? Sie selbst?', eile: 'Sagen Sie meinem Mann, er soll nicht in der Kanzlei anrufen. Das mache ich selbst.' });
+  else await sag('Frau Kessler schaut dir nach.');
+  pkt('kommunikation', ab.k === 'gut', 'Verabschiedet und gesagt, wie es weitergeht');
+  await fadeTo(1); await warte(600); await fadeTo(0);
+}
+
+// =====================================================================
+// STATION B · Abholen im Aufwachraum
+// =====================================================================
+async function b0() {
+  $('titel').textContent = 'Station B · Abholen im Aufwachraum';
+  F.mon = Q.has('mon') ? +Q.get('mon') : Math.floor(Math.random() * 3);
+  await goRoom('flur', 0.36, STAND, 0.12);
+  ringPhone(); await sag('Gynäkologie, 15:05 Uhr. Das Telefon am Stützpunkt klingelt. Herr Olbrich nimmt ab.'); stopRing();
+  await say('olbrich', 'Gynäkologie, Olbrich. … Ja. … Gut, wir kommen.');
+  await say('olbrich', 'Frau Kessler aus Zimmer 4 kann aus dem Aufwachraum abgeholt werden. Laparoskopische Gebärmutterentfernung heute Mittag. Du kommst mit. Was nehmen wir mit?');
+  const P = [
+    { k: 'schale', label: 'Nierenschale', ok: 1 }, { k: 'zell', label: 'Zellstoff', ok: 1 }, { k: 'bogen', label: 'Überwachungsbogen der Station', ok: 1 },
+    { k: 'rr', label: 'Blutdruckgerät und Pulsoxymeter', ok: 1 }, { k: 'brille', label: 'Die Brille von Frau Kessler', ok: 1 },
+    { k: 'wasch', label: 'Waschschüssel', ok: 0 }, { k: 'tablett', label: 'Essenstablett', ok: 0 }, { k: 'laptop', label: 'Ihren Laptop aus dem Wertfach', ok: 0 },
+    { k: 'roll', label: 'Rollator', ok: 0 }, { k: 'blumen', label: 'Die Blumen vom Tisch', ok: 0 }];
+  const g = await mehrfach('Packe, was mit in den Aufwachraum muss.', mischen(P));
+  const ok = P.filter(p => p.ok && g.has(p.k)).length, falsch = P.filter(p => !p.ok && g.has(p.k)).length;
+  F.schale = g.has('schale'); F.brilleDabei = g.has('brille');
+  pkt('beobachten', ok >= 4 && falsch === 0, 'Für die Abholung richtig gepackt');
+  const zi = await mehrfach('Und das Zimmer? Was bereitest du vor, bevor ihr losgeht?', mischen([
+    { k: 'inf', label: 'Infusionsständer ans Bett stellen' }, { k: 'kl', label: 'Klingel in Reichweite legen' }, { k: 'platz', label: 'Platz für das Bett frei machen' },
+    { k: 'fenster', label: 'Fenster weit öffnen und offen lassen' }, { k: 'essen', label: 'Abendessen bestellen und ans Bett stellen' }]));
+  pkt('beobachten', ['inf', 'kl', 'platz'].filter(k => zi.has(k)).length >= 2 && !zi.has('essen'), 'Zimmer für die Rückkehr vorbereitet');
+  await say('olbrich', 'Und bevor wir losgehen: Was willst du dort wissen?');
+  await ownWords('Nenne laut drei Dinge, die du im Aufwachraum erfahren willst.');
+}
+
+async function b6() {
+  const room = await goRoom('aufwachraum', 0.5, STAND, 0.1);
+  await sag('Aufwachraum, 15:15 Uhr. Ein geschlossener Raum, Bett an Bett, Monitore piepen leise. Frau Kessler liegt im mittleren Bett, die Augen halb zu.');
+  await say('aksoy', 'Ah, die Gyn. Frau Kessler, laparoskopische Hysterektomie, lief glatt. Kreislauf stabil, wach, Schmerzen im Rahmen. Die Anästhesie hat sie freigegeben. Der Bogen liegt am Fußende. Ich muss zu Bett drei.');
+  const ges = new Set();
+  const MON = F.mon === 2 ? 'Blutdruck 116/72 · Puls 82 · Sättigung 92 % ohne Sauerstoff · Atemfrequenz 11' : 'Blutdruck 118/74 · Puls 76 · Sättigung 97 % ohne Sauerstoff · Atemfrequenz 14';
+  const dinge = [
+    { id: 'hd', u: 0.975, v: 0.49, label: 'Händedesinfektion', tun: haende },
+    { id: 'monitor', u: 0.457, v: 0.375, label: 'Monitor', tun: async () => { ges.add('monitor');
+        const c = await mischenWahl([{ label: 'Unauffällig, ich notiere die Werte', k: 'ok' }, { label: 'Da stimmt ein Wert nicht, ich spreche Frau Aksoy an', k: 'melden' }], `<b>Monitor:</b> ${MON}. Wie beurteilst du das?`);
+        const richtig = F.mon === 2 ? c.k === 'melden' : c.k === 'ok';
+        if (c.k === 'melden') await say('aksoy', F.mon === 2 ? 'Guter Blick. Frau Kessler, zweimal tief durchatmen, bitte. … 96. Sie war eben noch am Dösen. Achtet auf dem Weg darauf.' : 'Die Werte sind in Ordnung. Aber fragen ist besser als raten.');
+        if (F.mon === 2 && c.k === 'ok') await sag('92 % ohne Sauerstoff. Du notierst es.');
+        pkt('beobachten', richtig, 'Monitor beurteilt, nicht nur abgelesen'); } },
+    { id: 'frau', u: 0.49, v: 0.545, label: 'Ansprechen', tun: async () => { ges.add('frau');
+        if (!F.hd) F.hdSpaet = true;
+        const g = await mehrfach('Du sprichst sie an. Womit prüfst du, wie wach sie ist? Wähle drei.', mischen([
+          { k: 'name', label: '„Frau Kessler, sagen Sie mir bitte Ihren Namen?“' }, { k: 'ort', label: '„Wissen Sie, wo Sie gerade sind?“' }, { k: 'nrs', label: '„Wie stark sind Ihre Schmerzen, von null bis zehn?“' },
+          { k: 'schlaf', label: '„Schlafen Sie ruhig weiter.“' }, { k: 'gut', label: '„Alles gut bei Ihnen, oder?“' }]), 3);
+        await say('kessler', 'Ist es schon vorbei?');
+        if (g.has('name') || g.has('ort')) await say('kessler', 'Kessler … Im Krankenhaus. Aufwachraum, hat die Schwester gesagt.');
+        if (g.has('nrs')) { await say('kessler', 'Drei. Vielleicht vier, wenn ich mich bewege.'); F.nrs = true; }
+        pkt('beobachten', ['name', 'ort', 'nrs'].every(k => g.has(k)), 'Wachheit und Schmerz selbst geprüft');
+        await say('kessler', 'Meine Schulter tut weh. Wieso die Schulter?');
+        const s = await mischenWahl([
+          { label: '„Das kommt nach einer Bauchspiegelung häufig vor. Ich gebe es weiter und wir achten darauf. Wie stark ist es, von null bis zehn?“', k: 'ok' },
+          { label: '„Das kann nicht sein, operiert wurde ja der Bauch.“', k: 'nein' },
+          { label: 'Nicht darauf eingehen und weiter nachsehen', k: 'nichts' }], 'Was sagst du?');
+        if (s.k === 'ok') await say('kessler', 'Zwei. Es zieht nur.');
+        if (s.k === 'nein') await say('kessler', 'Aber es tut weh.');
+        F.schulter = s.k === 'ok';
+        pkt('kommunikation', s.k === 'ok', 'Schulterschmerz ernst genommen und weitergegeben');
+        await say('kessler', 'Wo ist meine Brille?');
+        if (F.brilleDabei) { await sag('Du setzt ihr die Brille auf. Sie blinzelt und sieht dich zum ersten Mal richtig an.'); pkt('kommunikation', true, 'Brille zurückgegeben'); }
+        else { await sag('Die Brille liegt noch im Zimmer.'); await say('kessler', 'Ich sehe nur Schatten.'); pkt('kommunikation', false, 'Brille zurückgegeben'); } } },
+    { id: 'infusion', u: 0.538, v: 0.375, label: 'Infusion', tun: async () => { ges.add('infusion'); await sag('Die Infusion läuft. Der Zugang am Handrücken ist ohne Rötung, das Pflaster trocken.'); } },
+    { id: 'bauch', u: 0.49, v: 0.60, label: 'Bauch und Vorlage', tun: async () => { ges.add('bauch'); await sag('Du hebst die Decke an. Drei kleine Pflaster am Bauch, alle trocken. In der Vorlage eine leichte Schmierblutung.'); } },
+    { id: 'schale', u: 0.522, v: 0.615, label: 'Nierenschale', tun: async () => { ges.add('schale'); await sag('Eine Nierenschale liegt auf der Decke, leer.'); } },
+    { id: 'urin', u: 0.455, v: 0.83, label: 'Urinbeutel', tun: async () => { ges.add('urin'); await sag('Der Beutel hängt am Bettrahmen, der Schlauch ist frei, der Urin hell.'); } },
+    { id: 'bogen', u: 0.50, v: 0.69, label: 'Bogen am Fußende', tun: async () => { ges.add('bogen'); F.bogen = true;
+        await info('<b>Überwachungsbogen</b><br>Anordnungen für die Station sind eingetragen: Vitalzeichen in festen Abständen, Schmerzmittel nach Schema.<br>Bei „Mittel gegen Übelkeit“ steht nur: <b>bei Bedarf</b>. Was schon gegeben wurde, steht nicht da.'); } }];
+  await erkunden(room, dinge, { fertig: 'Genug gesehen. Nachfragen und losfahren', hinweis: () => 'Bevor du übernimmst: Sieh selbst nach.' });
+  F.hdSoll++;
+  F.gesehen = ges.size;
+  if (!ges.has('frau')) { pkt('beobachten', false, 'Wachheit und Schmerz selbst geprüft'); }
+  pkt('beobachten', ges.size >= 6, 'Im Aufwachraum selbst nachgesehen');
+  const fr = await mehrfach('Frau Aksoy ist schon auf dem Sprung. Was fragst du noch? Höchstens drei Fragen.', mischen([
+    { k: 'ue', label: '„Was hat sie gegen Übelkeit bekommen, und was darf sie auf Station noch haben?“' },
+    { k: 'schmerz', label: '„Wann war das letzte Schmerzmittel?“' },
+    { k: 'urin', label: '„Wie viel Urin war im Beutel, als sie kam?“' },
+    { k: 'op', label: '„Wie lief die OP?“' }]), 3);
+  if (g_has(fr, 'ue')) await say('aksoy', 'Gute Frage. Im OP gab es die Vorbeugung. Das Bedarfsmittel hat sie hier noch nicht gebraucht, das habt ihr also noch.');
+  if (g_has(fr, 'schmerz')) await say('aksoy', 'Vor einer halben Stunde. Steht im Bogen, zweite Seite.');
+  if (g_has(fr, 'urin')) await say('aksoy', 'Habe ich bei der Aufnahme geleert, die Menge steht im Bogen.');
+  if (g_has(fr, 'op')) await say('aksoy', 'Glatt, wie gesagt.');
+  if (!fr.size) await sag('Ihr fahrt los, ohne etwas zu fragen.');
+  F.ueGefragt = fr.has('ue');
+  if (F.ueGefragt) await say('olbrich', '(leise) Genau das hätte ich auch wissen wollen.');
+  pkt('uebergabe', F.ueGefragt, 'Lücke in der Übergabe erkannt und nachgefragt');
+  const u = await mischenWahl([
+    { label: 'Er bleibt am Bettrahmen: unter Blasenniveau, nicht am Boden, der Schlauch ohne Knick', k: 'ok' },
+    { label: 'Auf die Bettdecke legen, damit er unterwegs nicht schleift', k: 'decke' },
+    { label: 'An den Infusionsständer hängen, da sieht man ihn gut', k: 'staender' }], 'Vor der Abfahrt: Wohin mit dem Urinbeutel?');
+  pkt('sicherheit', u.k === 'ok', 'Urinbeutel für den Transport gesichert');
+  if (u.k !== 'ok') await say('olbrich', 'Der Beutel gehört nach unten, sonst läuft der Urin zurück. Unter Blasenniveau, aber nicht auf den Boden.');
+  await sag('Infusion umgehängt, Monitor abgenommen, Bettgitter hoch' + (F.schale ? ', Nierenschale griffbereit.' : '. Die Nierenschale vom Aufwachraum bleibt dort.'));
+}
+const g_has = (s, k) => s.has(k);
+
+async function b7() {
+  await goRoom('aufzug', 0.5, STAND, 0.12);
+  await sag('Der Aufzug fährt an. Frau Kessler wird blass und schluckt.');
+  await say('kessler', 'Mir wird … mir wird schlecht.');
+  const S = [
+    { label: (F.schale ? 'Nierenschale reichen' : 'Zellstoff reichen (die Schale fehlt)') + ' und ihr helfen, den Kopf zur Seite zu drehen', k: 'schale' },
+    { label: 'Herrn Olbrich ansprechen: „Ihr ist übel.“', k: 'melden' },
+    { label: 'Das Kopfteil flach stellen, damit sie sich ausruhen kann', k: 'flach' },
+    { label: '„Das ist normal nach der Narkose.“ Weiterfahren', k: 'normal' }];
+  const c1 = await mischenWahl(S, 'Was tust du zuerst?');
+  if (c1.k === 'flach') await say('olbrich', 'Nicht flach. Kopfteil hoch lassen, Kopf zur Seite, Schale.');
+  if (c1.k === 'normal') await sag('Frau Kessler würgt. Herr Olbrich greift nach dem Zellstoff.');
+  if (c1.k === 'schale') await sag('Du bist bei ihr. „Ich bin da. Atmen Sie ruhig ein und aus.“ Sie atmet, das Würgen lässt nach.');
+  const c2 = c1.k === 'schale' ? await mischenWahl(S.filter(x => x.k !== 'schale'), 'Und dann?') : { k: c1.k === 'melden' ? 'schale' : 'x' };
+  const ok = (c1.k === 'schale' && c2.k === 'melden') || c1.k === 'melden';
+  pkt('sicherheit', c1.k === 'schale' && c2.k === 'melden', 'Bei Übelkeit zuerst gesichert, dann gemeldet');
+  if (F.ueGefragt) await say('olbrich', 'Gut, dass du nachgefragt hast: Das Bedarfsmittel ist noch offen. Das geben wir ihr gleich auf Station, ich sage der Ärztin Bescheid.');
+  else { await say('olbrich', 'Hat sie schon etwas dagegen bekommen?'); await sag('Du weißt es nicht.'); await say('olbrich', 'Ich auch nicht. Dann rufe ich gleich im Aufwachraum an.'); }
+  await goRoom('flur', 0.69, STAND, 0.08);
+  await sag('Die Aufzugtür öffnet sich. Stationsflur. Ihr schiebt das Bett vor Zimmer 4.');
+  await say('kessler', '(leise) Können Sie meinen Mann anrufen? Er soll wissen, dass ich wach bin.');
+  const m = await mischenWahl([
+    { label: '„Das mache ich gern. Ich sage es Herrn Olbrich und melde mich bei Ihnen, sobald ich ihn erreicht habe.“', k: 'ja' },
+    { label: '„Später, jetzt kommen Sie erst einmal an.“', k: 'spaeter' }], 'Was sagst du?');
+  pkt('kommunikation', m.k === 'ja', 'Wunsch nach dem Anruf aufgenommen');
+  const W = [
+    { k: 'vital', label: 'Wachheit, Atmung und Kreislauf in kurzen Abständen', ok: 1 }, { k: 'schmerz', label: 'Schmerz mit Zahl erfragen', ok: 1 },
+    { k: 'ue', label: 'Übelkeit und Erbrechen', ok: 1 }, { k: 'blut', label: 'Verbände und Vorlage auf Nachblutung', ok: 1 }, { k: 'urin', label: 'Urin: Menge, Farbe, Schlauch frei', ok: 1 },
+    { k: 'haare', label: 'Haare waschen', ok: 0 }, { k: 'entl', label: 'Entlassungsgespräch führen', ok: 0 }, { k: 'laptop', label: 'Den Laptop aus dem Wertfach holen', ok: 0 }];
+  const g = await mehrfach('Gleich seid ihr im Zimmer. Worauf achtest du in den nächsten zwei Stunden? Wähle die vier wichtigsten.', mischen(W), 4);
+  pkt('beobachten', W.filter(x => x.ok && g.has(x.k)).length >= 4, 'Beobachtungsschwerpunkte für die ersten zwei Stunden gewählt');
+  await info('<b>Es ist 15:40 Uhr. Gleich geht es im Zimmer weiter.</b><br><br>Das nimmst du mit in die Simulation: ' + ['Schulterschmerz', 'Übelkeit im Aufzug', F.ueGefragt ? 'Bedarfsmittel gegen Übelkeit ist noch offen' : 'unklar, was sie gegen Übelkeit bekommen hat', 'Wunsch nach dem Anruf beim Ehemann'].join(' · '), 'Zur Auswertung');
+}
+
+// =====================================================================
+// Auswertung
+// =====================================================================
+const BEREICHE = [
+  { k: 'sicherheit', name: 'Sicherheit', tipp: 'Selbst prüfen, Abweichungen sofort mit Uhrzeit melden, nicht allein entscheiden.' },
+  { k: 'kommunikation', name: 'Kommunikation', tipp: 'Sagen, wer du bist und was als Nächstes kommt. Fragen ernst nehmen und weitergeben.' },
+  { k: 'uebergabe', name: 'Übergabe', tipp: 'Beobachtungen statt Bewertungen. Bei Lücken nachfragen, bevor du übernimmst.' },
+  { k: 'beobachten', name: 'Beobachten', tipp: 'Von Kopf bis Fuß selbst nachsehen und Werte beurteilen, nicht nur notieren.' }];
+const MOMENTE = {
+  'Identität aktiv erfragt': { ort: 'Im Patientenzimmer', gut: 'Du hast Frau Kessler ihren Namen und ihr Geburtsdatum selbst sagen lassen.', offen: 'Du hast Namen und Geburtsdatum nicht von ihr selbst sagen lassen.', wirkt: 'Sie nickt, ohne richtig zuzuhören.', warum: 'Vorlesen lädt zum Nicken ein. Wer selbst antworten muss, bei dem fällt eine Verwechslung auf.', frage: 'Warum reicht es nicht, den Namen vorzulesen?' },
+  'Armband ersetzt und abgeglichen': { ort: 'Im Patientenzimmer', gut: 'Du hast das fehlende Armband ersetzt und das richtige gewählt.', offen: 'Das Armband fehlte, oder du hast zum falschen gegriffen.', wirkt: 'Im OP weiß niemand sicher, wer auf der Liege liegt.', warum: 'Verwechslungen entstehen durch Kleinigkeiten wie einen Zahlendreher. Das Armband wird mit der Akte und mit der Patientin abgeglichen.', frage: 'Woran hättest du den Zahlendreher erkannt?' },
+  'Kaffee mit Uhrzeit gemeldet': { ort: 'Im Patientenzimmer', gut: 'Du hast nach dem Kaffee gefragt und ihn sofort mit Uhrzeit gemeldet.', offen: 'Der Kaffee wurde nicht sofort mit Uhrzeit gemeldet, oder du hast selbst entschieden, was er bedeutet.', wirkt: 'Sie ist entweder falsch beruhigt oder unnötig in Angst.', warum: 'Ob es für die Narkose eine Rolle spielt, entscheidet die Anästhesie. Sie braucht von dir: was, wie viel, wann.', frage: 'Wer entscheidet, ob operiert wird, und was braucht diese Person von dir?' },
+  'Fehlende Unterschrift gemeldet': { ort: 'Am Stützpunkt', gut: 'Du hast die fehlende Unterschrift entdeckt und gemeldet.', offen: 'Die fehlende Unterschrift wurde nicht gemeldet, oder du hast sie selbst eingeholt.', wirkt: 'Frau Kessler unterschreibt etwas, das ihr niemand erklärt hat, oder der OP steht.', warum: 'Aufklärung und Unterschrift gehören in ärztliche Hand. Deine Aufgabe ist, die Lücke zu sehen und zu melden.', frage: 'Was genau bestätigt die Patientin mit dieser Unterschrift?' },
+  'Schwierige Frage ernst genommen und weitergegeben': { ort: 'Im Patientenzimmer', gut: 'Du hast ihre Frage ernst genommen, nachgefragt und die Ärztin ins Spiel gebracht.', offen: 'Ihre Frage wurde weggewischt, oder du hast selbst ärztlich geantwortet.', wirkt: 'Sie bleibt mit ihrer Sorge allein oder verlässt sich auf eine Auskunft, die du nicht geben kannst.', warum: 'Zuhören und weitergeben ist deine Aufgabe. Die fachliche Antwort gibt die Ärztin.', frage: 'Was hätte Frau Kessler in diesem Moment von dir gebraucht?' },
+  'Im Aufzug die Patientin einbezogen': { ort: 'Im Aufzug', gut: 'Du hast das Gespräch über ihren Kopf hinweg beendet.', offen: 'Du hast im Aufzug mitgelacht.', wirkt: 'Sie liegt zwischen euch, kann nicht weg und hört alles.', warum: 'Private Gespräche über die Patientin hinweg machen sie zum Gegenstand. Ein Satz an sie reicht oft, um das zu beenden.', frage: 'Wie hat sich das Gespräch für Frau Kessler angefühlt?' },
+  'Bruch der Schweigepflicht erkannt': { ort: 'Im Aufzug', gut: 'Du hast erkannt, dass ein anderer Patient mit Namen und Diagnose genannt wurde.', offen: 'Dir ist nicht aufgefallen, dass ein anderer Patient mit Namen und Diagnose genannt wurde.', wirkt: 'Frau Kessler fragt sich, wer morgen im Aufzug über sie spricht.', warum: 'Die Schweigepflicht gilt auch im Aufzug und auch unter Kolleginnen, sobald Dritte mithören.', frage: 'Wer durfte das hören, wer nicht?' },
+  'Beobachtung statt Bewertung': { ort: 'An der Schleuse', gut: 'Deine Übergabe enthielt Beobachtungen und keine Bewertung.', offen: 'In deiner Übergabe stand: „Sie ist ein bisschen schwierig heute.“', wirkt: 'Der OP empfängt eine „schwierige Patientin“ statt einer Frau mit Angst oder Zeitdruck.', warum: 'Eine Bewertung sagt nichts darüber, was los ist. Eine Beobachtung schon.', frage: 'Wie hättest du dasselbe als Beobachtung gesagt?' },
+  'Übergabe an der Schleuse vollständig': { ort: 'An der Schleuse', gut: 'Deine Übergabe war vollständig.', offen: 'In deiner Übergabe fehlten mehrere wichtige Punkte.', wirkt: 'Herr Demir muss alles noch einmal erfragen.', warum: 'Identität, Eingriff, Essen und Trinken, Allergien, Wertsachen und Medikamente braucht der OP von dir.', frage: 'Welcher Punkt fehlt dir am leichtesten?' },
+  'Lücke in der Übergabe erkannt und nachgefragt': { ort: 'Im Aufwachraum', gut: 'Du hast gefragt, was sie gegen Übelkeit bekommen hat und was noch offen ist.', offen: 'Du hast nicht gefragt, was sie gegen Übelkeit bekommen hat.', wirkt: 'Im Aufzug wird ihr schlecht, und niemand weiß, was sie noch haben darf.', warum: 'Eine knappe Übergabe ist normal. Was fehlt, erfragst du, bevor du übernimmst.', frage: 'Welche Information hat dir im Aufzug geholfen oder gefehlt?' },
+  'Im Aufwachraum selbst nachgesehen': { ort: 'Im Aufwachraum', gut: 'Du hast vor der Übernahme selbst von Kopf bis Fuß nachgesehen.', offen: 'Du hast dich vor allem auf die Übergabe verlassen und wenig selbst angesehen.', wirkt: 'Du übernimmst eine Patientin, die du nicht kennst.', warum: 'Mit der Übernahme bist du mitverantwortlich. Monitor, Wachheit, Zugang, Verbände, Vorlage, Urin: erst sehen, dann fahren.', frage: 'Was hast du gesehen, das in der Übergabe nicht vorkam?' },
+  'Wachheit und Schmerz selbst geprüft': { ort: 'Im Aufwachraum', gut: 'Du hast Wachheit und Schmerz mit eigenen Fragen geprüft.', offen: 'Wachheit und Schmerz hast du nicht selbst geprüft.', wirkt: '„Wach, Schmerzen im Rahmen“ bleibt eine Behauptung.', warum: 'Name, Ort und eine Zahl für den Schmerz dauern zehn Sekunden und sind dein eigener Ausgangswert.', frage: 'Was bedeutet „Schmerzen im Rahmen“ in Zahlen?' },
+  'Bei Übelkeit zuerst gesichert, dann gemeldet': { ort: 'Im Aufzug', gut: 'Du hast ihr zuerst geholfen und dann Herrn Olbrich informiert.', offen: 'Bei der Übelkeit stimmte die Reihenfolge nicht.', wirkt: 'Sie würgt und ist einen Moment allein damit.', warum: 'Erst sichern: Schale, Kopf zur Seite, Oberkörper bleibt erhöht. Dann melden.', frage: 'Warum nicht flach legen?' },
+  'Monitor beurteilt, nicht nur abgelesen': { ort: 'Im Aufwachraum', gut: 'Du hast die Werte am Monitor richtig eingeschätzt.', offen: 'Du hast die Werte am Monitor nicht richtig eingeschätzt.', wirkt: 'Ein auffälliger Wert fährt unbemerkt mit auf Station, oder du bist unsicher bei normalen Werten.', warum: 'Werte ablesen kann jeder. Entscheidend ist, ob du sie einordnest und im Zweifel fragst.', frage: 'Ab wann hättest du jemanden angesprochen?' },
+  'Verabschiedet und gesagt, wie es weitergeht': { ort: 'An der Schleuse', gut: 'Du hast dich verabschiedet und gesagt, wer sie wieder abholt.', offen: 'Dein Abschied an der Schleuse war sehr knapp.', wirkt: 'Sie liegt ohne Brille unter fremden Menschen und weiß nicht, wie es weitergeht.', warum: 'Der letzte Satz vor der Narkose bleibt. Er kostet fünf Sekunden.', frage: 'Welchen Satz hättest du selbst gern gehört?' },
+  'Vitalzeichen eingetragen und Auffälliges gemeldet': { ort: 'Im Patientenzimmer', gut: 'Du hast die Werte eingetragen und richtig eingeschätzt, ob du sie melden musst.', offen: 'Die Werte wurden nicht eingetragen, oder ein auffälliger Wert wurde nicht gemeldet.', wirkt: 'Die Anästhesie erfährt nichts von Puls und Blutdruck.', warum: 'Messen, eintragen, auffällige Werte melden. Ein Wert, der nur in deinem Kopf steht, hilft niemandem.', frage: 'Welcher Wert war heute auffällig, und für wen ist er wichtig?' },
+};
+const RANG = ['sicherheit', 'uebergabe', 'kommunikation', 'beobachten'];
+function schluesselmomente() {
+  const alle = RANG.flatMap(b => punkte[b].map(x => ({ ...x, m: MOMENTE[x.text] }))).filter(x => x.m && (x.ok ? x.m.gut : x.m.offen));
+  const ein = l => l.filter((x, i) => l.findIndex(y => y.text === x.text) === i);
+  const offen = ein(alle.filter(x => !x.ok)), gut = ein(alle.filter(x => x.ok));
+  return [...gut.slice(0, offen.length ? 1 : 2), ...offen.slice(0, 2)];
+}
+const RKEY = () => 'kessler_runden_' + STATION;
+function rundenLaden() { try { return JSON.parse(localStorage.getItem(RKEY()) || '[]').filter(r => Date.now() - r.t < 7200000); } catch { return []; } }
+function abendSatz() {
+  const l = punkte.kommunikation, q = l.length ? l.filter(x => x.ok).length / l.length : 0;
+  if (STATION === 'a') return q >= 0.7 ? 'Die junge Frau heute früh hat mich wenigstens gefragt, was mich beschäftigt.' : q >= 0.4 ? 'Alle waren freundlich. Aber so richtig zugehört hat mir keiner.' : 'Ich hatte das Gefühl, ich bin ein Vorgang, der pünktlich abgeliefert werden muss.';
+  return F.ueGefragt && q >= 0.6 ? 'Als ich aufgewacht bin, war gleich jemand da, der wusste, was los ist.' : 'Im Aufzug war mir so schlecht, und keiner wusste, ob ich schon etwas bekommen hatte.';
+}
+async function ende() {
+  hotspots = []; setMarkers(current, []);
+  const bew = BEREICHE.map(b => { const l = punkte[b.k], n = l.filter(x => x.ok).length, q = l.length ? n / l.length : 1; return { ...b, n, ges: l.length, q, zeichen: q >= 0.75 ? '🟢' : q >= 0.4 ? '🟡' : '🔴' }; }).filter(b => b.ges);
+  const schwach = bew.slice().sort((a, b) => a.q - b.q)[0];
+  const satz = abendSatz();
+  const hd = `Händedesinfektion: ${F.hd}-mal gemacht, Gelegenheiten gab es mindestens ${F.hdSoll}`;
+  const auswertung = '<b>Deine Lernziele</b><br>' + bew.map(b => `${b.zeichen} <b>${b.name}</b> (${b.n} von ${b.ges})`).join('<br>') + `<br>${hd}<br><br><b>Dein nächster Schritt:</b> ${schwach.name}. ${schwach.tipp}`;
+  renderer.domElement.style.filter = 'brightness(0.35) blur(2px)';
+  const kopf = STATION === 'a' ? `Station A · Frau Kessler war ${TF[mood]}` : 'Station B · Abholen im Aufwachraum';
+  const ergebnis = `<b>Dein Ergebnis · ${kopf}</b> <span style="opacity:.75">(${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr)</span><br><br><b>Frau Kessler am Abend zu ihrem Mann:</b><br>„${satz}“<br><br>` + auswertung;
+  sub((PAAR ? 'Nimm die Brille ab. Zeigt euch das Ergebnis und fotografiert es für die Nachbesprechung.<br><br>' : '<b>Ende.</b><br><br>') + ergebnis);
+  const mom = schluesselmomente();
+  const kurz = l => [...new Set(l.map(x => x.text))];
+  let runden = rundenLaden();
+  try { runden = [...runden, { t: Date.now(), mood, satz, ampel: bew.map(b => b.zeichen).join(''), gut: kurz(RANG.flatMap(b => punkte[b]).filter(x => x.ok)), offen: kurz(RANG.flatMap(b => punkte[b]).filter(x => !x.ok)) }].slice(-2); localStorage.setItem(RKEY(), JSON.stringify(runden)); } catch {}
+  for (;;) {
+    const c = await choose([...(mom.length ? [{ label: `Schlüsselmomente ansehen (${mom.length})`, k: 'mom' }] : []), ...(runden.length > 1 ? [{ label: 'Vergleich der zwei Runden', k: 'vgl' }] : []), { label: 'Details: was gelungen ist und was offen blieb', k: 'det' }, { label: PAAR ? 'Nächste Runde: Rollen tauschen' : 'Noch einmal von vorn (andere Tagesform)', k: 'neu' }, { label: 'Zur anderen Station', k: 'andere' }]);
+    if (c.k === 'neu' || c.k === 'andere') { const andere = MOODS.filter(m => m !== mood);
+      location.search = (PAAR ? 'paar=1&' : '') + 'station=' + (c.k === 'andere' ? (STATION === 'a' ? 'b' : 'a') : STATION) + '&tagesform=' + andere[Math.floor(Math.random() * andere.length)]; return; }
+    if (c.k === 'mom') {
+      for (let i = 0; i < mom.length; i++) { const x = mom[i], m = x.m;
+        sub(`<b>Schlüsselmoment ${i + 1} von ${mom.length} · ${m.ort}</b><br><br>` + (x.ok
+          ? `🟢 <b>Das ist dir gelungen:</b> ${m.gut}<br><br><b>Warum das zählt:</b> ${m.warum}<br><br><i>Sag laut: ${m.frage}</i>`
+          : `🟡 <b>Das war los:</b> ${m.offen}<br><br><b>So wirkt es:</b> ${m.wirkt}<br><br><b>Warum das zählt:</b> ${m.warum}<br><br><i>Sag laut: ${m.frage}</i>`));
+        await choose([{ label: i < mom.length - 1 ? 'Gesagt. Nächster Moment ›' : 'Gesagt. Zurück zum Ergebnis' }]); }
+      sub(ergebnis); continue;
+    }
+    if (c.k === 'vgl') {
+      const zeile = (r, i) => `<b>Runde ${i + 1}${STATION === 'a' ? ' · Frau Kessler war ' + (TF[r.mood] || r.mood) : ''}</b> ${r.ampel}<br>Am Abend: „${r.satz}“<br>` + (r.offen.length ? `Offen blieb: ${r.offen.slice(0, 3).join(' · ')}` : 'Nichts Wichtiges blieb offen.');
+      const neu = runden[1].gut.filter(t => runden[0].offen.includes(t)).slice(0, 3);
+      sub(`<b>Vergleich der zwei Runden</b><br><br>${runden.map(zeile).join('<br><br>')}` + (neu.length ? `<br><br><b>In Runde 2 neu gelungen:</b> ${neu.join(' · ')}` : '') +
+        `<br><br><b>Besprecht zu zweit:</b><br>1. Was habt ihr in der zweiten Runde anders gemacht?<br>2. Was hat bei beiden Runden funktioniert?<br>3. Was nehmt ihr in die Simulation mit?`);
+      await choose([{ label: '‹ Zurück zum Ergebnis' }]); sub(ergebnis); continue;
+    }
+    const alle = RANG.flatMap(b => punkte[b]); const ein = l => l.filter((x, i) => l.findIndex(y => y.text === x.text) === i);
+    sub('<b>Gelungen</b><br>' + (ein(alle.filter(x => x.ok)).map(x => '✔ ' + x.text).join('<br>') || '–') + '<br><br><b>Offen geblieben</b><br>' + (ein(alle.filter(x => !x.ok)).map(x => '○ ' + x.text).join('<br>') || '–') + (STATION === 'a' ? '<br><br>' + checkText() : ''));
+    await choose([{ label: '‹ Zurück zum Ergebnis' }]); sub(ergebnis);
+  }
+}
+
+async function los(station) {
+  STATION = station; $('start').remove(); tonAn();
+  const ab = +(Q.get('szene') || 0);
+  const ablauf = station === 'a' ? [a1, a2, a3, a4, a5, ende] : [b0, b6, b7, ende];
+  try { for (const f of ablauf.slice(ab)) await f(); }
+  catch (e) { sub('Fehler: ' + e.message); console.error(e); }
+}
+$('startA').onclick = () => los('a');
+$('startB').onclick = () => los('b');
+window.__los = los; window.__F = F; window.__punkte = punkte;
+if (Q.get('station') === 'a' || Q.get('station') === 'b') { const s = Q.get('station'); $('start').querySelector('#start' + s.toUpperCase()).style.outline = '3px solid #ffd27a'; }
+window.__t = { marker: () => markers.filter(m => m.obj.visible).map(m => m.go), tap: id => { const m = markers.find(x => x.go === id); if (!m) return false; const r = markerResolve; markerResolve = null; setMarkers(current, []); r?.(m.go); return true; } };
+
+</script>
+</body>
+</html>
