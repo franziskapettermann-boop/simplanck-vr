@@ -518,7 +518,7 @@ function bogenBild() {
 // Frau Kessler als eigene Figur vor dem Raumbild: atmen, Kopf leicht bewegen, blinzeln
 // Textur: Farbe | Maske nebeneinander, Ausschnitt 1024 x 1024 aus dem Panorama (u, v, Blickwinkel hfov)
 // =====================================================================
-const KFS = `uniform sampler2D map; uniform float t, atem, amp, sway, blink, ew, mund; uniform vec4 ep; uniform vec3 fc, mp; varying vec2 vUv;
+const KFS = `uniform sampler2D map; uniform float t, atem, amp, sway, blink, ew, mund, bart; uniform vec4 ep; uniform vec3 fc, mp; varying vec2 vUv;
 vec3 farbe(vec2 p){ return texture2D(map, vec2(p.x / 2048.0, 1.0 - p.y / 1024.0)).rgb; }
 float maske(vec2 p){ return texture2D(map, vec2(0.5 + p.x / 2048.0, 1.0 - p.y / 1024.0)).r; }
 void main(){
@@ -529,15 +529,15 @@ void main(){
   d.y -= amp * r * 0.030 * (0.5 + 0.5 * sin(t * atem)) * max(cz, hz * 0.7);
   d.x += sway * r * (0.045 * sin(t * 0.55) + 0.022 * sin(t * 1.27 + 0.6)) * hz;
   d.y += sway * r * 0.020 * sin(t * 0.41 + 1.3) * hz;
-  float auf = mund * mp.z * 0.40;
-  if (mp.z > 0.0 && auf > 0.0) { vec2 mq = (p - mp.xy) / vec2(mp.z * 1.8, mp.z * 2.6);
-    d.y += auf * (1.0 - smoothstep(0.45, 1.0, length(mq))) * smoothstep(mp.y - mp.z * 0.25, mp.y + mp.z * 0.05, p.y); }
+  float auf = mund * mp.z * mix(0.40, 0.22, bart);
+  if (mp.z > 0.0 && auf > 0.0) { vec2 mq = (p - mp.xy) / vec2(mp.z * 1.85, mp.z * 2.7);
+    d.y += auf * (1.0 - smoothstep(0.47, 1.0, length(mq))) * smoothstep(mp.y - mp.z * mix(0.25, 0.0, bart), mp.y + mp.z * mix(0.05, 0.3, bart), p.y); }
   vec2 q = p - d;
   float a = smoothstep(0.15, 0.85, maske(q)); if (a < 0.01) discard;
   vec3 c = farbe(q);
   if (mp.z > 0.0 && auf > 0.3) { vec2 mo = vec2(mp.x, mp.y + auf * 0.5);
-    float l = length((p - mo) / vec2(mp.z * 0.72, auf * 0.5 + 0.8)); float innen = (1.0 - smoothstep(0.35, 1.0, l)) * clamp(mund * 2.0, 0.0, 1.0);
-    c = mix(c, c * vec3(0.32, 0.18, 0.17), innen * 0.9); }
+    float l = length((p - mo) / vec2(mp.z * mix(0.72, 0.6, bart), auf * 0.5 + 0.8)); float innen = (1.0 - smoothstep(0.35, 1.0, l)) * clamp(mund * 2.0, 0.0, 1.0);
+    c = mix(c, c * mix(vec3(0.32, 0.18, 0.17), vec3(0.45), bart), innen * mix(0.9, 0.45, bart)); }
   if (ew > 0.0 && blink > 0.0) { float eh = ew * 0.45; vec3 lid = farbe(q - vec2(0.0, eh * 2.0)) * 0.94;
     for (int i = 0; i < 2; i++) { vec2 o = i == 0 ? ep.xy : ep.zw, rr = (q - o) / vec2(ew, eh);
       float m = clamp((1.0 - dot(rr, rr)) * 4.0, 0.0, 1.0) * blink;
@@ -551,11 +551,11 @@ function setGesicht(mat, g) {
   mat.uniforms.ew.value = e[4]; mat.uniforms.ep.value.set(e[0], e[1], e[2], e[3]);
   mat.uniforms.mp.value.set(m[0], m[1], m[2]); mat.uniforms.fc.value.set(f[0], f[1], f[2]);
 }
-function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = null, face = null, wer = null, atem = 1.45, amp = 1, sway = 1, blinzelTakt = 3.5 }) {
+function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = null, face = null, wer = null, bart = false, atem = 1.45, amp = 1, sway = 1, blinzelTakt = 3.5 }) {
   const lade = s => { const tx = new THREE.TextureLoader().load(s); tx.colorSpace = THREE.NoColorSpace; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; return tx; };
   const D = room.point(tu ?? u, tv ?? v, 0).length() * 0.92, w = 2 * D * Math.tan(hfov * Math.PI / 360);
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: {
-    map: { value: lade(src) }, t: { value: 0 }, atem: { value: atem }, amp: { value: amp }, sway: { value: sway }, blink: { value: 0 }, mund: { value: 0 },
+    map: { value: lade(src) }, t: { value: 0 }, atem: { value: atem }, amp: { value: amp }, sway: { value: sway }, blink: { value: 0 }, mund: { value: 0 }, bart: { value: bart ? 1 : 0 },
     ew: { value: 0 }, ep: { value: new THREE.Vector4() }, mp: { value: new THREE.Vector3() }, fc: { value: new THREE.Vector3() } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: KFS });
   setGesicht(mat, { augen, mund, face });
@@ -579,15 +579,15 @@ function figurenTick(now) {
 }
 // Figuren auf dem Weg: je Raum (Ausschnitt u, v, Blickwinkel; Augen, Mund, Gesicht in Pixeln des Ausschnitts 1024)
 const WEGFIG = {
-  flurk: [{ wer: 'olbrich', u: 0.487, v: 0.50, hfov: 40, src: 'figur/f_o_flur.jpg', augen: [512, 174, 571, 186, 14], mund: [534, 241, 31], face: [539, 222, 66] }],
-  gangk: [{ wer: 'olbrich', u: 0.2276, v: 0.52, hfov: 34, src: 'figur/f_o_gang.jpg', augen: [554, 224, 578, 220, 8], mund: [554, 250, 13], face: [552, 228, 45] },
+  flurk: [{ wer: 'olbrich', bart: true, u: 0.487, v: 0.50, hfov: 40, src: 'figur/f_o_flur.jpg', augen: [512, 174, 571, 186, 14], mund: [534, 241, 31], face: [539, 222, 66] }],
+  gangk: [{ wer: 'olbrich', bart: true, u: 0.2276, v: 0.52, hfov: 34, src: 'figur/f_o_gang.jpg', augen: [554, 224, 578, 220, 8], mund: [554, 250, 13], face: [552, 228, 45] },
     { wer: 'kessler', u: 0.2515, v: 0.535, hfov: 24, src: 'figur/f_k_gang.jpg', augen: [459, 290, 508, 275, 12], mund: [510, 325, 23], face: [497, 311, 57], atem: 1.8, sway: 0.6 }],
-  aufzugk_a: [{ wer: 'olbrich', u: 0.4316, v: 0.46, hfov: 40, src: 'figur/f_o_aufa.jpg', augen: [675, 269, 712, 262, 11], mund: [670, 327, 18], face: [682, 292, 72] },
+  aufzugk_a: [{ wer: 'olbrich', bart: true, u: 0.4316, v: 0.46, hfov: 40, src: 'figur/f_o_aufa.jpg', augen: [675, 269, 712, 262, 11], mund: [670, 327, 18], face: [682, 292, 72] },
     { wer: 'kessler', u: 0.4949, v: 0.515, hfov: 40, src: 'figur/f_k_aufa.jpg', augen: [434, 280, 497, 269, 15], mund: [492, 329, 22], face: [470, 300, 70], atem: 2.0, sway: 0.6 },
     { wer: 'jule', u: 0.5642, v: 0.50, hfov: 40, src: 'figur/f_j_aufa.jpg', augen: [375, 125, 375, 125, 9], mund: [377, 192, 12], face: [400, 150, 60], sway: 1.3 }],
   opschleusek: [{ wer: 'kessler', u: 0.2683, v: 0.56, hfov: 42, src: 'figur/f_k_schl.jpg', augen: [530, 418, 584, 432, 12], mund: [554, 486, 22], face: [561, 462, 62], atem: 2.0, sway: 0.6, takt: 2.2 },
-    { wer: 'demir', u: 0.4526, v: 0.50, hfov: 46, src: 'figur/f_d_schl.jpg', augen: [315, 326, 364, 321, 12], mund: [350, 382, 23], face: [342, 363, 55] }],
-  aufzugk_b: [{ wer: 'olbrich', u: 0.4356, v: 0.48, hfov: 44, src: 'figur/f_o_aufb.jpg', augen: [640, 237, 667, 235, 11], mund: [617, 292, 15], face: [632, 252, 72] },
+    { wer: 'demir', bart: true, u: 0.4526, v: 0.50, hfov: 46, src: 'figur/f_d_schl.jpg', augen: [315, 326, 364, 321, 12], mund: [350, 382, 23], face: [342, 363, 55] }],
+  aufzugk_b: [{ wer: 'olbrich', bart: true, u: 0.4356, v: 0.48, hfov: 44, src: 'figur/f_o_aufb.jpg', augen: [640, 237, 667, 235, 11], mund: [617, 292, 15], face: [632, 252, 72] },
     { wer: 'kessler', u: 0.497, v: 0.50, hfov: 40, src: 'figur/f_k_aufb.jpg', augen: [385, 369, 449, 347, 16], mund: [434, 418, 28], face: [419, 394, 76], atem: 1.3, amp: 1.3, sway: 0.35, takt: 5 }],
   aufwachraumk2: [{ wer: 'aksoy', u: 0.5722, v: 0.50, hfov: 40, src: 'figur/f_a_awr.jpg', augen: [435, 251, 480, 242, 11], mund: [467, 306, 22], face: [457, 282, 52] }],
 };
