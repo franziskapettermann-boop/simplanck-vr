@@ -82,7 +82,7 @@ const loadImg = src => new Promise((r, f) => { const i = new Image(); i.crossOri
 const rooms = {};
 async function buildRoom(name) {
   if (rooms[name]) return rooms[name];
-  const BILD_V = { zimmerk: 5 }, TIEFE = { zimmerk_nervoes: 'zimmerk', zimmerk_eile: 'zimmerk', aufwachraumk: 'aufwachraum' };
+  const BILD_V = { zimmerk: 5 }, TIEFE = { zimmerk_nervoes: 'zimmerk', zimmerk_eile: 'zimmerk', aufwachraumk: 'aufwachraum', gangk: 'gang', aufzugk_a: 'aufzug', aufzugk_b: 'aufzug', opschleusek: 'opschleuse', flurk: 'flur', aufwachraumk2: 'aufwachraum' };
   const [photo, depth] = await Promise.all([loadImg(name + '360.jpg?v=' + (BILD_V[name] || 1)), loadImg((TIEFE[name] || name) + '360_tiefe.png')]);
   const dc = document.createElement('canvas'); dc.width = depth.width; dc.height = depth.height;
   const dx = dc.getContext('2d'); dx.drawImage(depth, 0, 0); const dd = dx.getImageData(0, 0, dc.width, dc.height).data;
@@ -337,7 +337,8 @@ async function gleiten(rein) {
   const a = camera.fov, b = rein ? 55 : 80;
   for (let t = 0; t <= 1; t += 0.1) { camera.fov = a + (b - a) * t; camera.updateProjectionMatrix(); await sleep(16); }
 }
-const FLICKEN = {"k_g_hl": [1695, 747], "k_n_hl": [1710, 651], "k_n_l": [1710, 651], "k_e_hl": [1710, 651], "k_e_l": [1710, 651]};
+const DA = new Set(["gang", "aufwachraumk", "zimmerk_eile", "flur", "aufzug", "zimmerk_nervoes", "aufwachraum", "opschleuse", "zimmerk", "zimmer"]), R = (n, alt) => DA.has(n) ? n : alt;
+const FLICKEN = {"k_g_hl": [1710, 651], "k_n_hl": [1710, 651], "k_n_l": [1710, 651], "k_e_hl": [1710, 651], "k_e_l": [1710, 651], "k_g_l": [1710, 651], "stuhl_hemd_weg": [3255, 1171], "stuhl_str_weg": [3432, 1205], "stuhl_beide_weg": [3246, 1166]};
 
 // =====================================================================
 // Nahansicht: Blatt, Foto oder Monitor groß zeigen (flach: über dem Bild; Brille: Fläche vor dem Kopf)
@@ -679,7 +680,7 @@ async function akte() {
 }
 async function a1() {
   $('titel').textContent = 'Station A · Vor der OP';
-  await goRoom('flur', 0.47, STAND, 0.12);
+  await goRoom(R('flurk', 'flur'), 0.47, STAND, 0.12);
   await sag('Gynäkologie, 10:30 Uhr. Du stehst am Pflegestützpunkt. Die Akte von Frau Kessler liegt auf dem Tresen.');
   await say('olbrich', 'Morgen. Frau Kessler in Zimmer 4 ist heute die Dritte im OP, Abruf so gegen halb zwölf. Machst du sie fertig? Die Checkliste liegt in der Akte. Ich komme danach zur Kontrolle.');
   await erkunden(rooms.flur, [
@@ -849,7 +850,7 @@ async function a2() {
     { id: 'hd', u: 0.355, v: 0.47, label: 'Händedesinfektion', tun: haende }];
   const zwischen = async () => {
     erledigt = dinge.filter(d => d.weg && !['tuer', 'hd'].includes(d.id)).length;
-    if (mood === 'eile' && erledigt >= 2 && !telefon) {
+    if (mood === 'eile' && erledigt >= 2 && !telefon && !F.laptopWeg) {
       telefon = true; ringPhone(); await sag('Ihr Handy klingelt. Auf dem Display: „Kanzlei · Dr. Brandt“.'); await warte(1200); stopRing();
       const c = await mischenWahl([
         { label: '„Ich brauche Sie jetzt fünf Minuten, dann können Sie zurückrufen.“', k: 'grenze' },
@@ -918,7 +919,7 @@ async function a4() {
   if (!ok) await sag(f.indexOf('stecker') > f.indexOf('bremse') ? 'Das Bett rollt einen halben Meter, dann spannt das Kabel. Der Stecker steckt noch.' : 'Das Bett rollt schon, während du noch hantierst. Herr Olbrich hält es fest.');
   else await sag('Alles frei. Herr Olbrich geht ans Kopfende, du ans Fußende.');
   pkt('sicherheit', ok, 'Bett in sinnvoller Reihenfolge fahrbereit gemacht');
-  await goRoom('gang', 0.42, STAND, 0.06);
+  await goRoom(R('gangk', 'gang'), 0.36, STAND, 0.06);
   await sag('Ein langer Verbindungsgang. Das Bett rollt, Frau Kessler schaut an die Decke.');
   await sayK({ gefasst: 'Komisch, man sieht ein Krankenhaus sonst nie von unten.', nervoes: 'Wie weit ist es denn noch? Mir ist ganz flau.', eile: 'Hätte ich das gewusst, hätte ich die Mail noch abgeschickt.' });
   const c = await mischenWahl([
@@ -928,7 +929,7 @@ async function a4() {
   if (c.k === 'sagen') await sayK({ gefasst: 'Danke. Dann weiß ich, woran ich bin.', nervoes: 'Gut. Gut, dass Sie es sagen.', eile: 'Na gut.' });
   if (c.k === 'plan') await say('olbrich', 'Später. Jetzt sind wir bei Frau Kessler.');
   pkt('kommunikation', c.k === 'sagen', 'Auf dem Weg gesagt, was als Nächstes kommt');
-  await goRoom('aufzug', 0.5, STAND, 0.1);
+  await goRoom(R('aufzugk_a', 'aufzug'), 0.5, STAND, 0.1);
   await sag('Bettenaufzug. Die Tür geht noch einmal auf. Jule steigt zu, Kasack einer anderen Station.');
   await say('jule', 'Olli! Na, wieder fit? Du warst am Samstag ja ordentlich dabei.');
   await say('olbrich', '(lacht kurz) Frag nicht.');
@@ -956,7 +957,7 @@ async function a4() {
 }
 
 async function a5() {
-  const room = await goRoom('opschleuse', 0.5, STAND, 0.08);
+  const room = await goRoom(R('opschleusek', 'opschleuse'), 0.42, STAND, 0.08);
   await sag('OP-Schleuse. Edelstahl, kühles Licht, eine rote Linie am Boden. Herr Demir steht hinter der Umbett-Liege.');
   await say('demir', 'Morgen. Wen bringt ihr mir?');
   await say('olbrich', '(zu dir) Mach du.');
@@ -1012,7 +1013,7 @@ async function a5() {
 // =====================================================================
 async function b0() {
   $('titel').textContent = 'Station B · Abholen im Aufwachraum';
-  await goRoom('flur', 0.36, STAND, 0.12);
+  await goRoom(R('flurk', 'flur'), 0.4, STAND, 0.12);
   ringPhone(); await sag('Gynäkologie, 15:05 Uhr. Das Telefon am Stützpunkt klingelt. Herr Olbrich nimmt ab.'); stopRing();
   await say('olbrich', 'Gynäkologie, Olbrich. … Ja. … Gut, wir kommen.');
   await say('olbrich', 'Frau Kessler aus Zimmer 4 kann aus dem Aufwachraum abgeholt werden. Laparoskopische Gebärmutterentfernung heute Mittag. Du kommst mit. Was nehmen wir mit?');
@@ -1106,7 +1107,7 @@ async function b6() {
 const g_has = (s, k) => s.has(k);
 
 async function b7() {
-  await goRoom('aufzug', 0.5, STAND, 0.12);
+  await goRoom(R('aufzugk_b', 'aufzug'), 0.5, STAND, 0.12);
   await sag('Der Aufzug fährt an. Frau Kessler wird blass und schluckt.');
   await say('kessler', 'Mir wird … mir wird schlecht.');
   const S = [
