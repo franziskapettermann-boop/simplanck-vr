@@ -339,7 +339,7 @@ async function gleiten(rein) {
   for (let t = 0; t <= 1; t += 0.1) { camera.fov = a + (b - a) * t; camera.updateProjectionMatrix(); await sleep(16); }
 }
 const DA = new Set(["gang", "aufwachraumk", "opschleusek", "zimmerk_eile", "aufzugk_a", "flur", "aufzugk_b", "aufwachraumk2", "gangk", "aufzug", "zimmerk_nervoes", "aufwachraum", "opschleuse", "zimmerk", "zimmer", "flurk"]), R = (n, alt) => DA.has(n) ? n : alt;
-const FLICKEN = {"k_g_hl": [1710, 651], "k_n_hl": [1710, 651], "k_n_l": [1710, 651], "k_e_hl": [1710, 651], "k_e_l": [1710, 651], "k_g_l": [1710, 651], "stuhl_hemd_weg": [3255, 1171], "stuhl_str_weg": [3432, 1205], "stuhl_beide_weg": [3246, 1166]};
+const FLICKEN = {"k_g_hl": [1710, 651], "k_n_hl": [1710, 651], "k_n_l": [1710, 651], "k_e_hl": [1710, 651], "k_e_l": [1710, 651], "k_g_l": [1710, 651], "stuhl_hemd_weg": [3255, 1171], "stuhl_str_weg": [3432, 1205], "stuhl_beide_weg": [3246, 1166], "tuer_zu": [715, 608]};
 
 // =====================================================================
 // Nahansicht: Blatt, Foto oder Monitor groß zeigen (flach: über dem Bild; Brille: Fläche vor dem Kopf)
@@ -817,7 +817,8 @@ async function wertsachen() {
         pkt('sicherheit', c.k === 'fach', 'Wertsachen eingeschlossen und protokolliert');
         F.laptopWeg = true; await zeigeZustand();
 }
-async function tuerSchliessen() { F.tuerZu = true; klick(); await sag('Du schließt die Tür zum Flur.'); if (!F.intimGewertet) { F.intimGewertet = true; pkt('kommunikation', true, 'Intimsphäre geschützt'); } }
+async function tuerZuBild() { const r = rooms[ZIMMER[mood]], p = FLICKEN.tuer_zu; if (r && p && !r.f_tuer) { r.f_tuer = 1; await einsetzen(r, 'figur/tuer_zu.webp?v=2', p[0], p[1]); } }
+async function tuerSchliessen() { F.tuerZu = true; klick(); tuerZuBild(); await sag('Du schließt die Tür zum Flur.'); if (!F.intimGewertet) { F.intimGewertet = true; pkt('kommunikation', true, 'Intimsphäre geschützt'); } }
 async function zeitAbsprechen() {
   const c = await mischenWahl([
     { label: '„Machen Sie das in Ruhe fertig. Ich messe solange und komme in fünf Minuten zum Umziehen wieder. Passt das?“', k: 'ok' },
@@ -840,7 +841,7 @@ async function tuerZuerst() {
   if (F.tuerZu) return;
   await sag('Die Tür zum Flur steht noch offen. Draußen schiebt jemand einen Wagen vorbei und schaut herein.');
   await sayK({ gefasst: 'Könnten Sie bitte die Tür zumachen?', nervoes: 'Die Tür … die ist noch auf!', eile: 'Muss das ganze Haus zusehen? Tür zu, bitte.' });
-  F.tuerZu = true; klick(); await sag('Du schließt die Tür.');
+  F.tuerZu = true; klick(); tuerZuBild(); await sag('Du schließt die Tür.');
   if (!F.intimGewertet) { F.intimGewertet = true; pkt('kommunikation', false, 'Intimsphäre geschützt'); }
 }
 // Sichtbare Folgen im Zimmer: Flicken ins Raumbild malen, Figur austauschen
