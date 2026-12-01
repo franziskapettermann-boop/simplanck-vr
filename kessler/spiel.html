@@ -83,7 +83,7 @@ const loadImg = src => new Promise((r, f) => { const i = new Image(); i.crossOri
 const rooms = {};
 async function buildRoom(name) {
   if (rooms[name]) return rooms[name];
-  const BILD_V = { zimmerk: 5 }, TIEFE = { zimmerk_nervoes: 'zimmerk', zimmerk_eile: 'zimmerk', aufwachraumk: 'aufwachraum', gangk: 'gang', aufzugk_a: 'aufzug', aufzugk_b: 'aufzug', opschleusek: 'opschleuse', flurk: 'flur', aufwachraumk2: 'aufwachraum' };
+  const BILD_V = { zimmerk: 5, aufwachraumk2: 2 }, TIEFE = { zimmerk_nervoes: 'zimmerk', zimmerk_eile: 'zimmerk', aufwachraumk: 'aufwachraum', gangk: 'gang', aufzugk_a: 'aufzug', aufzugk_b: 'aufzug', opschleusek: 'opschleuse', flurk: 'flur', aufwachraumk2: 'aufwachraum' };
   const [photo, depth] = await Promise.all([loadImg(name + '360.jpg?v=' + (BILD_V[name] || 1)), loadImg((TIEFE[name] || name) + '360_tiefe.png')]);
   const dc = document.createElement('canvas'); dc.width = depth.width; dc.height = depth.height;
   const dx = dc.getContext('2d'); dx.drawImage(depth, 0, 0); const dd = dx.getImageData(0, 0, dc.width, dc.height).data;
@@ -582,12 +582,13 @@ function figurenTick(now) {
     const spricht = Q.has('mundtest') || (sprecher && f.wer === sprecher);
     const x = now * 1.0 + f.phase, ziel = spricht ? Math.max(0, 0.55 * Math.sin(x * 11.0) + 0.35 * Math.sin(x * 6.3 + 1.0) + 0.25 * Math.sin(x * 17.0) + 0.15) : 0;
     f.mundW += (Math.min(1, ziel) - f.mundW) * 0.35;
-    if (f.vid) { const v = f.vid, an = spricht && f.vidAn, rest = (v.duration || 5) - v.currentTime;
-      if (an && (v.paused || v.ended)) { if (v.ended || f.vmix < 0.05) v.currentTime = 0; v.play().catch(() => { f.vidAn = false; f.vmix = 0; }); }
-      let soll = an ? 1 : 0;
-      if (!an && !v.paused && !v.ended && rest < 1.3) soll = 1;   // Satz zu Ende sprechen lassen: Video endet im Standbild
-      if (v.ended && !an) { f.vmix = 0; soll = 0; }
-      f.vmix += (soll - f.vmix) * (soll ? 0.2 : 0.25); if (!soll && f.vmix < 0.02) { f.vmix = 0; if (!v.paused) v.pause(); }
+    if (f.vid) { const v = f.vid, an = spricht && f.vidAn, dur = v.duration || 5;
+      if (an) {
+        if (v.paused || v.ended) { if (v.ended || f.vmix < 0.05) v.currentTime = 0.15; v.play().catch(() => { f.vidAn = false; f.vmix = 0; }); }
+        else if (v.currentTime > dur - 0.8) v.currentTime = 0.7;   // solange gesprochen wird: im Sprechteil bleiben
+      }
+      f.vmix += ((an ? 1 : 0) - f.vmix) * (an ? 0.25 : 0.3);
+      if (!an && f.vmix < 0.02) { f.vmix = 0; if (!v.paused) { v.pause(); v.currentTime = 0; } }
       f.mat.uniforms.vmix.value = f.vmix; if (f.vmix > 0.02) f.mundW = 0; }
     f.mat.uniforms.t.value = now + f.phase; f.mat.uniforms.mund.value = f.mundW;
     f.mat.uniforms.blink.value = Q.has('blinktest') ? 1 : Math.min(1, b * 1.6);
@@ -612,6 +613,7 @@ function belebe(room, name) {
   for (const g of WEGFIG[name]) addStandfigur(room, { ...g, blinzelTakt: g.takt ?? 3.3 });
 }
 // Gesichtsdaten der Zimmerbilder von Frau Kessler (je Textur)
+const KGES2 = {};
 const KGES = {
   kfig_g: { augen: [291, 264, 357, 253, 16], mund: [336, 330, 35], face: [333, 306, 76] }, kfig_g_hl: { augen: [295, 258, 366, 248, 17], mund: [341, 327, 37], face: [340, 300, 78] }, kfig_g_l: { augen: [296, 259, 365, 248, 17], mund: [341, 328, 36], face: [341, 302, 78] },
   kfig_n: { augen: [395, 295, 469, 291, 18], mund: [435, 384, 30], face: [439, 350, 84] }, kfig_n_hl: { augen: [394, 295, 468, 291, 18], mund: [435, 384, 30], face: [439, 350, 85] }, kfig_n_l: { augen: [394, 295, 469, 290, 17], mund: [436, 384, 30], face: [440, 350, 85] },
@@ -670,7 +672,8 @@ async function spieleTon(k) { const c = tonAn(); if (!c) return 0; const buf = a
 function tonVorladen() { if (SCHNELL) return; let i = 0; const ks = [...TON]; const n = () => { if (i < ks.length) ladeTon(ks[i++]).finally(() => setTimeout(n, 50)); }; n(); n(); }
 async function say(who, text) { sub(`<b>${NAMES[who]}:</b> ${text}`); log.push(NAMES[who] + ': ' + text); sprecher = who; schauZu(who);
   try { const k = fnv(text); let d = 0; if (!SCHNELL && TON.has(k)) d = await spieleTon(k);
-    await warte(d > 0 ? Math.max(1400, d * 1000 + 500) : lesezeit(text)); } finally { if (sprecher === who) sprecher = null; } }
+    if (d > 0) { await warte(d * 1000 - 80); if (sprecher === who) sprecher = null; await warte(Math.max(500, 1400 - d * 1000)); }
+    else await warte(lesezeit(text)); } finally { if (sprecher === who) sprecher = null; } }
 function schauZu(who) {
   if (renderer.xr.isPresenting || innerWidth >= innerHeight || drag) return;
   const f = figuren.find(x => x.wer === who && x.room === current); if (!f) return;
@@ -679,6 +682,10 @@ function schauZu(who) {
   const y0 = yaw, t0 = performance.now();
   const schritt = now => { const k = Math.min(1, (now - t0) / 700); yaw = y0 + d * (k * k * (3 - 2 * k)); if (k < 1 && !drag) requestAnimationFrame(schritt); };
   requestAnimationFrame(schritt);
+}
+function kesslerBild(name) { // Frau Kessler im aktuellen Raum auf anderes Bild/Video umstellen (z. B. Brille auf/ab)
+  const f = figuren.find(x => x.wer === 'kessler' && x.room === current); if (!f) return;
+  const g = KGES2[name]; if (!g) return; f.setSrc('figur/' + name + '.jpg?v=1', g, 'figur/kvid_' + name.replace(/^kfig_|^f_/, '') + '.mp4?v=1');
 }
 const _goRoom = goRoom; goRoom = async function (n, ...a) { const r = await _goRoom(n, ...a); belebe(r, n); return r; };
 async function sag(text) { note(text); await warte(lesezeit(text)); }
@@ -722,7 +729,7 @@ async function erkunden(room, dinge, { fertig, extras = [], hinweis, zwischen } 
 }
 
 // ---------- Stand der Runde ----------
-const TON = new Set(["01a6f4a7", "05d3cd16", "06d3f40e", "07ca7ab4", "09819203", "0ab75683", "0fa19fd3", "14ceb18d", "18eb11d4", "1a5aa5f2", "1b5b51d6", "1baac0a1", "1de47438", "20fdbcf4", "2274de74", "23206408", "25cc6f10", "2917d569", "292db8f7", "2cca7d07", "307a74f1", "30b3a3c7", "31b5089a", "326ed075", "34367ca4", "34728502", "3801fcc5", "3db5d94f", "430fa243", "43615c5a", "47bf00d0", "4e3d6ce5", "50e554ad", "5226808e", "5256f343", "5258eed1", "528939fb", "53b83585", "5763ff6d", "57b83cda", "57dc09dc", "5bd2434a", "5e4849fe", "5e97587a", "5f571617", "68c8c9f1", "6a5a4fd8", "6fe520ec", "6ff18e4e", "6ffbab46", "728ca42e", "7341eb6d", "73883fb3", "73cab2a2", "75f9d3ee", "79b77abc", "7a2b856f", "7c53957c", "7f1f1627", "81f51496", "835b1d1a", "862b58c4", "873b69eb", "8b52fec0", "8ba63d38", "903810da", "9155b181", "929aa8ba", "951b03d3", "9780d13b", "97e162e0", "98d55a01", "9908a451", "9d554218", "a1466482", "a4de5159", "a65adae1", "a6b21879", "a7cea180", "a8db8ecf", "aefcb22a", "af33d575", "af92be48", "b41a31b6", "b59d05d7", "b90beef6", "b93798cf", "bd8b31d4", "bdf8b54e", "c540c8d7", "c63201ce", "c664399c", "caec550d", "cb14642d", "cb29ad0c", "cb3985d2", "cba220b7", "cce2a8c1", "cfe537d0", "d10efa09", "d149aa24", "d86dc65d", "daf6526e", "de52d477", "deee2641", "dffc013b", "e997d54c", "ea126462", "eaaa231f", "ebf75284", "ecd08eef", "edc0ff8e", "eddd4cb4", "f0f3c163", "f13447e3", "f4b1ee61", "f5d058dd", "f5d081c7", "fc62b416", "fff45318"]);
+const TON = new Set(["01a6f4a7", "05d3cd16", "06d3f40e", "07ca7ab4", "087de665", "09819203", "0ab75683", "0fa19fd3", "14ceb18d", "18eb11d4", "1a5aa5f2", "1b5b51d6", "1baac0a1", "1d63f3ca", "1de47438", "20fdbcf4", "2274de74", "23206408", "25cc6f10", "2917d569", "292db8f7", "2cca7d07", "307a74f1", "30b3a3c7", "31b5089a", "326ed075", "34367ca4", "34728502", "3801fcc5", "3db5d94f", "430fa243", "43615c5a", "47bf00d0", "4e3d6ce5", "50e554ad", "5226808e", "5256f343", "5258eed1", "528939fb", "53b83585", "5763ff6d", "57b83cda", "57dc09dc", "5bd2434a", "5e4849fe", "5e97587a", "5f571617", "68c8c9f1", "6a5a4fd8", "6fe520ec", "6ff18e4e", "6ffbab46", "728ca42e", "7341eb6d", "73883fb3", "73cab2a2", "75f9d3ee", "78945e79", "79b77abc", "7a2b856f", "7c53957c", "7f1f1627", "81f51496", "835b1d1a", "862b58c4", "873b69eb", "8b52fec0", "8ba63d38", "903810da", "9155b181", "929aa8ba", "951b03d3", "9780d13b", "97e162e0", "98d55a01", "9908a451", "9d554218", "a1466482", "a20d7fd0", "a3ee577f", "a4de5159", "a627ebf0", "a65adae1", "a6b21879", "a7cea180", "a8db8ecf", "abdfc35a", "aefcb22a", "af33d575", "af92be48", "b41a31b6", "b59d05d7", "b70ec5de", "b90beef6", "b93798cf", "bd8b31d4", "bdf8b54e", "c540c8d7", "c63201ce", "c664399c", "caec550d", "cb14642d", "cb29ad0c", "cb3985d2", "cba220b7", "cce2a8c1", "cfe537d0", "d10efa09", "d149aa24", "d86dc65d", "daf6526e", "de52d477", "deee2641", "dffc013b", "e997d54c", "ea126462", "eaaa231f", "ebf75284", "ecd08eef", "edc0ff8e", "eddd4cb4", "f0f3c163", "f13447e3", "f4b1ee61", "f5d058dd", "f5d081c7", "fc62b416", "fff45318"]);
 const PAT = { name: 'Kessler', vor: 'Sabine', geb: '12.03.1982' }; // Vorname und Geburtsdatum noch mit der Akte der Simulation abgleichen
 const MOODS = ['gefasst', 'nervoes', 'eile'];
 const TF = { gefasst: 'gefasst', nervoes: 'sehr nervös', eile: 'gereizt und in Eile' };
@@ -982,6 +989,19 @@ async function a3() {
   if (!F.check.vital) { offen++; await say('olbrich', 'In der Kurve fehlen die Werte von heute. Die messen wir jetzt zusammen.'); haken('vital'); }
   if (F.sig === 'unbemerkt' || F.sig === 'stumm') { offen++; await say('olbrich', 'In der Akte fehlt die Unterschrift für die Narkose. Ich habe die Anästhesie angerufen, die Ärztin kommt gleich.'); }
   if (F.sig === 'selbst') { await sag('Du legst Frau Kessler den Bogen hin. Sie unterschreibt, ohne zu lesen.'); F.unterschrieben = true; }
+  if (!F.hemdAn) { offen++; await say('olbrich', 'Frau Kessler hat ja noch den Schlafanzug an. Ohne OP-Hemd geht sie nicht in den OP.'); }
+  if (!F.strumpfWeg) { offen++; await say('olbrich', 'Und die Thrombosestrümpfe fehlen. Die gehören vor der OP an, nach Maß.'); }
+  if (!F.hemdAn || !F.strumpfWeg) {
+    F.zuSpaet = true; F.hastig = true;
+    ringPhone(); await sag('Das Telefon am Stützpunkt klingelt. Der OP ruft schon an: Frau Kessler ist dran.'); await warte(1200); stopRing();
+    await say('olbrich', 'Jetzt wird es knapp. Wir ziehen sie zu zweit um, schnell.');
+    await sayK({ gefasst: 'Jetzt auf einmal so eilig?', nervoes: 'Warum hat mir das niemand vorher gesagt?', eile: 'Na wunderbar. Erst warten, dann hetzen.' });
+    if (!F.hemdAn) { F.hemdAn = true; haken('hemd'); }
+    if (!F.strumpfWeg) { F.strumpfWeg = true; haken('struempfe'); }
+    await zeigeZustand();
+    await sag('Im Laufschritt: Die Strümpfe sind ohne Maßband angezogen, das Hemd hinten nur halb gebunden. Der OP wartet.');
+    pkt('sicherheit', false, 'OP-Hemd und Thrombosestrümpfe rechtzeitig vor der Kontrolle');
+  }
   if (!offen) await say('olbrich', 'Sauber. So kann sie fahren.');
   F.kontrolleOffen = offen;
   pkt('sicherheit', offen <= 1, 'Checkliste geprüft abgearbeitet');
@@ -999,7 +1019,7 @@ async function a3() {
     F.sedativ = true;
   } else if (F.sig !== 'selbst') await sag('Die Anästhesistin kommt kurz ins Zimmer. Frau Kessler unterschreibt nach einem Gespräch mit ihr.');
   haken('unterlagen'); F.unterschrieben = true;
-  ringPhone(); await sag('Das Telefon am Stützpunkt klingelt: Abruf aus dem OP.'); await warte(1500); stopRing();
+  if (!F.zuSpaet) { ringPhone(); await sag('Das Telefon am Stützpunkt klingelt: Abruf aus dem OP.'); await warte(1500); stopRing(); }
 }
 
 async function a4() {
@@ -1050,7 +1070,8 @@ async function a4() {
 async function a5() {
   const room = await goRoom(R('opschleusek', 'opschleuse'), 0.36, STAND, 0.08);
   await sag('OP-Schleuse. Edelstahl, kühles Licht, eine rote Linie am Boden. Herr Demir steht hinter der Umbett-Liege.');
-  await say('demir', 'Morgen. Wen bringt ihr mir?');
+  if (F.zuSpaet) await say('demir', 'Da seid ihr ja. Der Saal hat auf euch gewartet.');
+  else await say('demir', 'Morgen. Wen bringt ihr mir?');
   await say('olbrich', '(zu dir) Mach du.');
   await ownWords('Sag deine Übergabe erst einmal laut, in deinen Worten. Danach wählst du die Bausteine.');
   const B = [
@@ -1076,14 +1097,15 @@ async function a5() {
   if (w.k !== 'ok') await sag('Jede Stelle prüft selbst. So fällt eine Verwechslung spätestens hier auf.');
   if (F.sig === 'selbst') { await say('demir', 'Wer hat denn hier aufgeklärt? Die Unterschrift bei der Narkose ist von heute, ohne Ärztin.'); await sag('Herr Demir ruft die Anästhesie an. Der Abruf verzögert sich um zwanzig Minuten.'); }
   if (F.kaffee === 'egal' || F.kaffee === 'uebersehen' || F.kaffee === 'angst') { /* in der Kontrolle aufgefallen */ }
-  if (F.aufzug === 'lachen') await say('kessler', 'Hoffentlich sind die im OP ernster bei der Sache.');
+  if (F.hastig) { await say('demir', 'Die Strümpfe schlagen Falten, und hinten ist das Hemd offen. Das richte ich noch, das kostet wieder Zeit.'); pkt('sicherheit', false, 'Patientin vollständig vorbereitet übergeben'); }
+    if (F.aufzug === 'lachen') await say('kessler', 'Hoffentlich sind die im OP ernster bei der Sache.');
   await erkunden(room, [
     { id: 'haube', u: 0.90, v: 0.445, label: 'OP-Haube', tun: async () => {
         const c = await mischenWahl([{ label: 'Haube aufsetzen, alle Haare darunter, auch am Nacken und an den Schläfen', k: 'ok' }, { label: 'Haube locker auflegen, das richtet der OP', k: 'locker' }], 'Die OP-Haube.');
         F.haube = c.k === 'ok'; await sag(c.k === 'ok' ? 'Die Haube sitzt, kein Haar schaut heraus.' : 'Eine Strähne schaut heraus. Herr Demir schiebt sie wortlos darunter.'); } },
     { id: 'brille', u: 0.33, v: 0.56, label: 'Brille', tun: async () => {
         const c = await mischenWahl([{ label: '„Ich nehme Ihre Brille jetzt mit, sie wartet im Zimmer.“', k: 'ok' }, { label: 'Die Brille auflassen, damit sie bis zur Narkose alles sieht. Herr Demir nimmt sie dann ab', k: 'still' }], 'Die Brille bleibt nicht im OP.');
-        F.brilleAb = c.k; if (c.k === 'ok') await say('kessler', 'Danke. Dann weiß ich, wo sie ist.'); else { await say('demir', 'Die Brille nehmt ihr bitte mit zurück. Im OP geht so etwas leicht verloren.'); await say('kessler', 'Oh. Jetzt ist alles verschwommen.'); } } },
+        F.brilleAb = c.k; kesslerBild('f_k_schl_ob'); if (c.k === 'ok') await say('kessler', 'Danke. Dann weiß ich, wo sie ist.'); else { await say('demir', 'Die Brille nehmt ihr bitte mit zurück. Im OP geht so etwas leicht verloren.'); await say('kessler', 'Oh. Jetzt ist alles verschwommen.'); } } },
     { id: 'decke', u: 0.775, v: 0.52, label: 'Wärmeschrank', tun: async () => { F.decke = true; await sag('Du holst eine warme Decke. Frau Kessler zieht sie bis zum Kinn.'); } },
     { id: 'hd', u: 0.95, v: 0.47, label: 'Händedesinfektion', tun: haende }],
     { fertig: 'Frau Kessler wird umgelagert. Verabschieden', hinweis: () => 'Bevor sie auf die Liege wechselt: Was ist hier noch zu tun?' });
@@ -1161,7 +1183,7 @@ async function b6() {
         F.schulter = s.k === 'ok';
         pkt('kommunikation', s.k === 'ok', 'Schulterschmerz ernst genommen und weitergegeben');
         await say('kessler', 'Wo ist meine Brille?');
-        if (F.brilleDabei) { await sag('Du setzt ihr die Brille auf. Sie blinzelt und sieht dich zum ersten Mal richtig an.'); pkt('kommunikation', true, 'Brille zurückgegeben'); }
+        if (F.brilleDabei) { kesslerBild('kfig_awr_b'); F.brilleAuf = true; await sag('Du setzt ihr die Brille auf. Sie blinzelt und sieht dich zum ersten Mal richtig an.'); pkt('kommunikation', true, 'Brille zurückgegeben'); }
         else { await sag('Die Brille liegt noch im Zimmer.'); await say('kessler', 'Ich sehe nur Schatten.'); pkt('kommunikation', false, 'Brille zurückgegeben'); } } },
     { id: 'infusion', u: 0.538, v: 0.375, label: 'Infusion', tun: async () => { ges.add('infusion'); await sag('Die Infusion läuft. Der Zugang am Unterarm ist ohne Rötung, das Pflaster trocken.'); } },
     { id: 'bauch', u: 0.492, v: 0.635, label: 'Bauch und Vorlage', tun: async () => { ges.add('bauch'); await sag('Du hebst die Decke an. Drei kleine Pflaster am Bauch, alle trocken. In der Vorlage eine leichte Schmierblutung.'); } },
@@ -1199,6 +1221,7 @@ const g_has = (s, k) => s.has(k);
 
 async function b7() {
   await goRoom(R('aufzugk_b', 'aufzug'), 0.5, STAND, 0.12);
+  if (F.brilleAuf) kesslerBild('f_k_aufb_b');
   await sag('Der Aufzug fährt an. Frau Kessler wird blass und schluckt.');
   await say('kessler', 'Mir wird … mir wird schlecht.');
   const S = [
