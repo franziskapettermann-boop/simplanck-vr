@@ -31,15 +31,15 @@
 <div id="top"><span>Erster Besuch bei Frau Engel</span><span>Bilder, Video und Stimmen KI-generiert</span></div>
 <div id="start"><div>
   <h1>Erster Besuch bei Frau Engel</h1>
-  Ambulanter Pflegedienst, Donnerstag, 9:12 Uhr. Du bist mit deiner Praxisanleiterin Jana unterwegs. Heute besuchst du zum ersten Mal Frau Hilde Engel, 84 Jahre.<br><br>
-  Schau dich überall in Ruhe um. Niemand zeigt dir, worauf du achten sollst. Manche Entscheidungen haben erst später Folgen.<br>
+  Ambulanter Pflegedienst, Donnerstag, 9:12 Uhr. Sie sind mit Ihrer Praxisanleiterin Jana unterwegs. Heute besuchen Sie zum ersten Mal Frau Hilde Engel, 84 Jahre.<br><br>
+  Sehen Sie sich überall in Ruhe um. Niemand zeigt Ihnen, worauf Sie achten sollen. Manche Entscheidungen haben erst später Folgen.<br>
   <small>Kopfhörer empfohlen. Am Tablet: wischen zum Umsehen. In der Brille: „Enter VR“, im Wohnzimmer bitte hinsetzen.</small><br>
   <button id="startBtn">Losfahren</button>
 </div></div>
 <div id="mitte"></div>
 <div id="hud">
   <div id="sub"></div>
-  <div id="own"><textarea id="ownText" placeholder="Schreib hier, was du sagen oder tun würdest …"></textarea><button id="ownOk">Weiter</button></div>
+  <div id="own"><textarea id="ownText" placeholder="Schreiben Sie hier, was Sie sagen oder tun würden …"></textarea><button id="ownOk">Weiter</button></div>
   <div id="choices"></div>
 </div>
 <script type="module">
@@ -374,7 +374,7 @@ function typeWords(prompt) {
   return new Promise(r => $('ownOk').onclick = () => { $('own').style.display = 'none'; const t = $('ownText').value.trim(); log.push(['Eigene Worte', t || '(leer)']); recordings.push({ prompt, text: t }); r(t); });
 }
 async function ownWords(prompt) {
-  if (PAAR) { sub(`<i>${prompt}</i><br>🗣 <b>Sag es laut.</b> Deine Partnerin oder dein Partner hört zu und notiert.`); await choose([{ label: 'Gesagt. Weiter.' }]); log.push(['Eigene Worte', '(laut gesagt)']); return; }
+  if (PAAR) { sub(`<i>${prompt}</i><br>🗣 <b>Sagen Sie es laut.</b> Ihre Partnerin oder Ihr Partner hört zu und notiert.`); await choose([{ label: 'Gesagt. Weiter.' }]); log.push(['Eigene Worte', '(laut gesagt)']); return; }
   const vr = renderer.xr.isPresenting, mic = await getMic();
   if (!mic) {
     if (vr) { sub(`<i>${prompt}</i> Sprich es laut aus.`); await choose([{ label: 'Ich habe es laut gesagt. Weiter.' }]); return; }
@@ -648,19 +648,19 @@ async function szene0() {
   note('Regen auf der Windschutzscheibe. Ihr steht vor dem Haus von Frau Engel.');
   await sleep(2500);
   await say('jana', 'Erster Besuch bei Frau Engel. Ihre Tochter hat uns bestellt, nicht sie selbst. Ich warte erst mal hier im Auto, du schaffst das. Wenn was ist, ruf mich an.', 'jana_auto');
-  await ownWords('Bevor du aussteigst: Stell dir vor, ein fremder Mensch soll dich waschen. Was wäre dir wichtig?');
+  await ownWords('Bevor Sie aussteigen: Stellen Sie sich vor, ein fremder Mensch soll Sie waschen. Was wäre Ihnen wichtig?');
   await choose([{ label: 'Aussteigen und zur Wohnung gehen' }]);
 }
 async function szene1() {
   await goRoom('treppenhaus', 0.17, STAND);
-  note('2. Stock. Vor dir die Wohnungstür, auf dem Schild steht „Engel“. Du klingelst.');
+  note('2. Stock. Vor Ihnen die Wohnungstür, auf dem Schild steht „Engel“. Sie klingeln.');
   await sleep(1800); bell();
   await sleep(4000); note('Stille.');
   await sleep(5000);
   const c = await choose([{ label: 'Weiter warten', k: 'warten' }, { label: 'Noch einmal klingeln', k: 'klingeln' }, { label: 'Mit dem Schlüssel aufschließen', k: 'auf' }]);
   if (c.k === 'warten') { note('Von drinnen langsame Schritte und das Rattern eines Rollators. Die Tür geht auf.'); playTon('sfx_klingel_tuer'); await sleep(7000); }
   if (c.k === 'klingeln') { bell(); await sleep(1500); await say('engel', 'Ja doch, ich komm ja!', 'engel_ichkomm'); note('Die Tür geht auf.'); await sleep(1500); }
-  if (c.k === 'auf') { note('Du schließt auf. Frau Engel steht direkt hinter der Tür im Morgenmantel und zuckt zusammen.'); await sleep(2500); await say('engel', 'Huch! Wer sind Sie denn? Wie kommen Sie hier rein?', 'engel_huch'); mood = 'misstrauisch'; opened = true; }
+  if (c.k === 'auf') { note('Sie schließen auf. Frau Engel steht direkt hinter der Tür im Morgenmantel und zuckt zusammen.'); await sleep(2500); await say('engel', 'Huch! Wer sind Sie denn? Wie kommen Sie hier rein?', 'engel_huch'); mood = 'misstrauisch'; opened = true; }
 }
 async function szene2() {
   const offen = await buildRoom('treppenhausleer');
@@ -670,7 +670,7 @@ async function szene2() {
   offen.door.play();
   await sleep(1200);
   if (!opened) { if (mood === 'gut') await say('engel', 'Ja bitte? … Ach, der Pflegedienst. Meine Tochter hat mir das erzählt.', 'engel_tuer'); else await sayM('engel', { müde: 'Ja … wer ist da?', misstrauisch: 'Ja? … Wer sind Sie? Ich kauf nichts.' }, { müde: 'engel_tuer_muede', misstrauisch: 'engel_tuer_misstr' }); }
-  sub('Frau Engel schaut dich fragend an. Was sagst du?');
+  sub('Frau Engel schaut Sie fragend an. Was sagen Sie?');
   const c = await mischenWahl([
     { label: '„Guten Morgen, Frau Engel. Mein Name ist …, ich komme vom Pflegedienst Sonnenhof. Darf ich reinkommen?“', k: 'a' },
     { label: '„Hallo, ich bin die Neue vom Pflegedienst. Ihre Tochter hat uns geschickt, wir machen heute die Morgenwäsche.“', k: 'b' },
@@ -687,7 +687,7 @@ async function szene2() {
   if (c.k === 'c') { await say('engel', 'Moment mal, junger Mensch! Da wird zuerst gefragt.', 'engel_moment'); if (mood === 'gut') mood = 'müde'; }
   if (!(c.k === 'a' && mood !== 'misstrauisch')) await sayM('engel', { gut: 'Kommen Sie rein, es zieht. Die Schuhe können Sie anlassen, ich hab eh nicht geputzt.', müde: 'Kommen Sie halt rein. Machen Sie die Tür zu, es zieht.', misstrauisch: 'Machen Sie die Tür hinter sich zu.' }, { gut: 'engel_rein_gut', müde: 'engel_rein_muede', misstrauisch: 'engel_rein_misstr' });
   setMarkers(rooms.treppenhausleer, [{ u: TUER_FIGUR.u + 0.03, v: 0.86, near: 0.8, label: 'Eintreten', go: 'flur' }]);
-  note('Tippe auf den Kreis am Boden, um einzutreten.');
+  note('Tippen Sie auf den Kreis am Boden, um einzutreten.');
   await waitMarker();
 }
 const FLUR_WEGE = [
@@ -719,7 +719,7 @@ async function szene3() {
   // Frau Engel redet, während man sich frei umsieht und bewegt
   (async () => {
     await say('engel', 'Kommen Sie, wir gehen ins Wohnzimmer. Ich bin nicht mehr so schnell.', 'engel_wohnzimmer');
-    note('Frau Engel geht langsam voraus. Sieh dich in Ruhe um. Was du länger anschaust, kannst du antippen. Die weißen Kreise am Boden bringen dich in einen anderen Raum.');
+    note('Frau Engel geht langsam voraus. Sehen Sie sich in Ruhe um. Was Sie länger anschauen, können Sie antippen. Die weißen Kreise am Boden bringen Sie in einen anderen Raum.');
     await sleep(7000);
     await sayM('engel', { gut: 'Die Sabine meint ja, ich schaff das nicht mehr allein. Dabei mach ich das hier seit zweiundfünfzig Jahren.', müde: 'Heut ist wieder so ein Tag … alles geht langsam.', misstrauisch: 'Die Sabine hat Sie geschickt, gell? Die macht sich immer gleich Sorgen.' }, { gut: 'engel_sabine_gut', müde: 'engel_tag_muede', misstrauisch: 'engel_sabine_misstr' });
     await sleep(9000);
@@ -736,7 +736,7 @@ async function szene3() {
     if (ziel === 'a_laeufer') {
       const c = await mischenWahl([{ label: '„Darf ich die Ecke glattlegen? Da stolpert man leicht.“', k: 'frag' }, { label: 'Die Ecke einfach glattlegen', k: 'einfach' }, { label: 'Lassen, es ist ihre Wohnung', k: 'lass' }]);
       if (c.k === 'frag') { behoben.add('laeufer'); zeigePantoffeln(); await say('engel', 'Ja, machen Sie nur. Über den bin ich schon öfter gestolpert.', 'engel_teppich_ok'); log.push('Flur: Läufer nach Rückfrage glattgelegt'); }
-      if (c.k === 'einfach') { behoben.add('laeufer'); zeigePantoffeln(); note('Du legst die Ecke glatt. Frau Engel schaut kurz herüber.'); log.push('Flur: Läufer glattgelegt, ohne zu fragen'); await sleep(2000); }
+      if (c.k === 'einfach') { behoben.add('laeufer'); zeigePantoffeln(); note('Sie legen die Ecke glatt. Frau Engel schaut kurz herüber.'); log.push('Flur: Läufer glattgelegt, ohne zu fragen'); await sleep(2000); }
       if (c.k === 'lass') { seen.add('lass_laeufer'); log.push('Flur: Läufer gesehen, aber liegen gelassen'); }
       if (c.k !== 'lass') await warum('Warum ist so eine umgeschlagene Teppichecke für Frau Engel gefährlich?', [
         { t: 'Rollator und Füße bleiben an der Kante hängen, Stürze im Alter haben oft schwere Folgen', ok: true, info: 'Genau. Stolperfallen beseitigen ist ein Kern der Sturzprophylaxe (Expertenstandard Sturzprophylaxe, DNQP). Und immer mit ihr zusammen: Es ist ihre Wohnung.' },
@@ -760,7 +760,7 @@ async function szene3() {
       seen.add('lampe');
       const c = await choose([{ label: '„Frau Engel, in der Lampe fehlt die Birne. Darf ich das Ihrer Tochter und dem Team sagen?“', k: 'frag' }, { label: 'Nur merken und später Jana sagen', k: 'merk' }, { label: 'Nicht wichtig', k: 'lass' }]);
       if (c.k === 'frag') { seen.add('fertig_lampe'); if (mood === 'misstrauisch') { note('Frau Engel: „Die Lampe? Das geht schon so. Aber sagen Sie es halt der Sabine.“'); await sleep(4000); } else await sayM('engel', { gut: 'Passen Sie auf, hier ist es ein bisschen dunkel. Die Lampe macht’s nicht mehr.', müde: 'Das Licht hier … das muss mal einer richten.' }, { gut: 'engel_licht_gut', müde: 'engel_licht_muede' }); log.push('Flur: fehlende Birne angesprochen'); }
-      else if (c.k === 'merk') { seen.add('fertig_lampe'); note('Du merkst es dir für die Übergabe.'); log.push('Flur: fehlende Birne gemerkt'); await sleep(2000); }
+      else if (c.k === 'merk') { seen.add('fertig_lampe'); note('Sie merken es sich für die Übergabe.'); log.push('Flur: fehlende Birne gemerkt'); await sleep(2000); }
       else { seen.add('lass_lampe'); log.push('Flur: fehlende Birne gesehen, nicht wichtig genommen'); }
       continue;
     }
@@ -785,7 +785,7 @@ async function szene3() {
   hotspots = [];
 }
 async function szene4() {
-  note('Frau Engel zeigt auf einen Stuhl gegenüber ihrem Sessel. Du setzt dich.');
+  note('Frau Engel zeigt auf einen Stuhl gegenüber ihrem Sessel. Sie setzen sich.');
   await sleep(2200);
   await goRoom('wohnzimmer', 0.389, SIT, 0.28);
   hotspots = WZ_DINGE;
@@ -803,7 +803,7 @@ async function szene4() {
   if (c1.k === 'foto') { await say('engel', 'Ja, das bin ich! Vierzig Jahre war ich Schneiderin. Da hab ich noch alles selber gemacht.', 'engel_foto'); if (mood === 'misstrauisch') mood = 'gut'; }
   if (c1.k === 'b') { await say('engel', 'Ach so … ja.', 'engel_achso'); note('Frau Engel wird still. Der Kanarienvogel hört auf zu zwitschern.'); mood = 'misstrauisch'; await sleep(2500); }
   await sayM('engel', { gut: 'Das da oben ist der Willi. Der singt, wenn’s ruhig ist. Mein Mann hat ihn mir noch geschenkt … also, den Vorgänger.', müde: 'Der Willi ist heut auch so still.', misstrauisch: 'Das ist der Willi. Den fasst keiner an.' }, { gut: 'engel_willi_gut', müde: 'engel_willi_muede', misstrauisch: 'engel_willi_misstr' });
-  await ownWords('Wie sprichst du das Waschen an?');
+  await ownWords('Wie sprechen Sie das Waschen an?');
   const c2 = await mischenWahl([
     { label: 'Fragen, wie sie es gewohnt ist und wobei sie sich Hilfe wünscht', k: 'a' },
     { label: '„Ihre Tochter möchte, dass wir Sie zweimal die Woche waschen.“', k: 'b' },
@@ -823,9 +823,9 @@ async function szene5() {
   await say('engel', 'Das Telefon. Das ist bestimmt die Sabine. Gehen Sie mal ran, ich komm so schlecht hoch.', 'engel_telefon');
   await choose([{ label: 'Aufstehen und im Flur ans Telefon gehen' }]);
   await goRoom('flur', 0.615, STAND, 0.12); hotspots = [];
-  stopRing(); note('Du nimmst den Hörer ab.'); await sleep(1200);
+  stopRing(); note('Sie nehmen den Hörer ab.'); await sleep(1200);
   await say('tochter', 'Hallo? Mama? … Ach, Sie sind vom Pflegedienst. Gut, dass ich Sie erreiche. Wie geht’s ihr denn? Hat sie sich waschen lassen? Sie ist in letzter Zeit so vergesslich, ich mach mir solche Sorgen.', 'tochter_hallo');
-  await ownWords('Was sagst du der Tochter?');
+  await ownWords('Was sagen Sie der Tochter?');
   const t = await mischenWahl([
     { label: '„Am Telefon darf ich Ihnen keine Auskunft geben. Ich hole Ihnen Ihre Mutter, dann kann sie selbst erzählen.“', k: 'a' },
     { label: '„Ehrlich gesagt will sie sich nicht so gern waschen lassen, und Namen vergisst sie auch schnell.“', k: 'b' },
@@ -835,12 +835,12 @@ async function szene5() {
     await say('engel', 'Reden Sie da über mich?', 'engel_ueber_mi'); mood = 'misstrauisch'; seen.add('auskunft'); log.push('Anruf der Tochter: Auskunft über Frau Engel gegeben, ohne sie zu fragen'); }
   if (t.k === 'c') { await say('tochter', 'Na gut. Dann ruf ich nachher bei Ihnen im Büro an.', 'tochter_buero'); log.push('Anruf der Tochter: keine Auskunft, an die Pflegedienstleitung verwiesen'); }
   pkt('schweigen', t.k !== 'b', 'Am Telefon keine Auskunft ohne Einverständnis');
-  await warum('Warum gibst du der Tochter am Telefon keine Auskunft über ihre Mutter?', [
-    { t: 'Schweigepflicht: Auch Angehörige erfahren nur etwas, wenn Frau Engel einverstanden ist', ok: true, info: 'Richtig. Die Schweigepflicht gilt auch gegenüber Angehörigen. Am Telefon weißt du außerdem nie sicher, wer dran ist.' },
+  await warum('Warum geben Sie der Tochter am Telefon keine Auskunft über ihre Mutter?', [
+    { t: 'Schweigepflicht: Auch Angehörige erfahren nur etwas, wenn Frau Engel einverstanden ist', ok: true, info: 'Richtig. Die Schweigepflicht gilt auch gegenüber Angehörigen. Am Telefon wissen Sie außerdem nie sicher, wer dran ist.' },
     { t: 'Weil Telefonieren im Dienst verboten ist', ok: false, info: 'Telefonieren ist nicht das Problem. Es geht um Daten über Frau Engel.' },
     { t: 'Weil die Tochter den Pflegedienst nicht bezahlt', ok: false, info: 'Wer bezahlt, spielt keine Rolle. Frau Engel entscheidet selbst, wer was über sie erfährt.' }], 'schweigen');
   if (t.k !== 'c') {
-    note('Du hilfst Frau Engel aus dem Sessel und begleitest sie zum Telefon. Sie nimmt den Hörer.'); playTon('sfx_rollator', 0.6); await sleep(3500);
+    note('Sie helfen Frau Engel aus dem Sessel und begleiten sie zum Telefon. Sie nimmt den Hörer.'); playTon('sfx_rollator', 0.6); await sleep(3500);
     await say('engel', 'Ja, Sabine … ja, die ist da. … Ja. … Ja, ich weiß. … Tschüss.', 'engel_hoerer');
     note('Ihr geht zusammen zurück ins Wohnzimmer.'); await sleep(2000);
   }
@@ -852,20 +852,20 @@ async function szene5b() {
   if (!nein) return;
   if (!current) { await goRoom('wohnzimmer', 0.389, SIT, 0.28); engelVideo?.play().catch(() => {}); }
   await say('engel', 'Heute lass ich mich nicht waschen. Fertig.', 'engel_nein');
-  await ownWords('Frau Engel sagt Nein. Was tust du jetzt?');
+  await ownWords('Frau Engel sagt Nein. Was tun Sie jetzt?');
   const c = await mischenWahl([
     { label: '„Das muss aber heute sein. Ihre Tochter hat uns extra dafür bestellt.“', k: 'druck' },
     { label: 'Ihr Nein ernst nehmen, nicht weiter drängen und Jana anrufen', k: 'jana' },
     { label: '„Gut, dann gehe ich wieder.“ Und aufstehen.', k: 'gehen' }]);
   pkt('selbst', c.k === 'jana', 'Nein respektiert und Jana informiert');
-  if (c.k === 'druck') { await say('engel', 'Dann soll sich meine Tochter doch selber waschen lassen!', 'engel_tochter_wuetend'); log.push('Nein von Frau Engel: unter Druck gesetzt'); note('Frau Engel dreht sich weg. Du rufst Jana an.'); await sleep(2500); }
-  if (c.k === 'gehen') { log.push('Nein von Frau Engel: wollte gehen, ohne jemandem Bescheid zu geben'); note('Im Flur fällt dir ein: Jana muss Bescheid wissen. Einfach gehen geht nicht. Du rufst sie an.'); await sleep(3000); }
-  if (c.k === 'jana') { log.push('Nein von Frau Engel: respektiert und Jana informiert'); note('Du sagst Frau Engel, dass du kurz deine Kollegin anrufst.'); await sleep(2000); }
+  if (c.k === 'druck') { await say('engel', 'Dann soll sich meine Tochter doch selber waschen lassen!', 'engel_tochter_wuetend'); log.push('Nein von Frau Engel: unter Druck gesetzt'); note('Frau Engel dreht sich weg. Sie rufen Jana an.'); await sleep(2500); }
+  if (c.k === 'gehen') { log.push('Nein von Frau Engel: wollte gehen, ohne jemandem Bescheid zu geben'); note('Im Flur fällt Ihnen ein: Jana muss Bescheid wissen. Einfach gehen geht nicht. Sie rufen sie an.'); await sleep(3000); }
+  if (c.k === 'jana') { log.push('Nein von Frau Engel: respektiert und Jana informiert'); note('Sie sagen Frau Engel, dass Sie kurz Ihre Kollegin anrufen.'); await sleep(2000); }
   if (c.k !== 'druck') await say('jana', 'Okay. Gut, dass du anrufst und nichts erzwingst. Ich komm hoch.', 'jana_telefon');
   await sleep(2500); bell(); await sleep(2000);
   note('Jana kommt herein, begrüßt Frau Engel und setzt sich zu euch.'); await sleep(2500);
   await say('jana', 'Moment. Wir dürfen ihr Nein respektieren. Aber haben wir gefragt, was sie braucht?', 'jana_nein');
-  await ownWords('Was fragst du Frau Engel jetzt?');
+  await ownWords('Was fragen Sie Frau Engel jetzt?');
   await say('engel', 'Na ja … den Rücken krieg ich nicht mehr hin. Und die Füße auch nicht. Aber das Gesicht, das mach ich selber!', 'engel_ruecken');
   mood = 'müde';
 }
@@ -888,11 +888,11 @@ async function szene6() {
       { label: '„Vorsicht!“ rufen', k: 'ruf' },
       { label: 'Die Ecke jetzt glattlegen und weitergehen', k: 'ecke' }]);
     pkt('sicherheit', c.k === 'hin', 'Nach Beinahe-Sturz sofort bei ihr');
-    if (c.k === 'hin') { note('Sie hat sich nichts getan. Ihr Herz klopft, sie hält deinen Arm fest.'); log.push('Beinahe-Sturz am Läufer: sofort hin, gestützt und nachgefragt'); }
+    if (c.k === 'hin') { note('Sie hat sich nichts getan. Ihr Herz klopft, sie hält Ihren Arm fest.'); log.push('Beinahe-Sturz am Läufer: sofort hin, gestützt und nachgefragt'); }
     else { note('Frau Engel atmet schwer und hält sich am Rollator fest. Niemand fragt, ob ihr etwas wehtut.'); log.push('Beinahe-Sturz am Läufer: nicht nach ihr geschaut'); mood = mood === 'gut' ? 'müde' : mood; }
     behoben.add('laeufer'); zeigePantoffeln(); await sleep(3500);
   }
-  note('Frau Engel ist im Bad verschwunden. Du gehst hinterher.');
+  note('Frau Engel ist im Bad verschwunden. Sie gehen hinterher.');
   setMarkers(current, [{ u: 0.372, v: 0.80, label: 'Ins Bad', go: 'bad' }]);
   await waitMarker();
 }
@@ -933,15 +933,15 @@ async function szene7() {
   let fensterZu = false, tuerZu = false, warm = false, matte = false, seife = false, temp = null, waschtSchon = false, fertig = false;
   const tuerSchliessen = (wie) => { if (tuerZu) return; tuerZu = true; playTon('sfx_badtuer', 0.7); zeigeTuerZu(); if (gefuehl === 'scham') engelGefuehl(null); log.push('Bad: Tür geschlossen' + (wie ? ' (' + wie + ')' : '')); };
   const AKTIONEN = [
-    { u: 0.90, v: 0.50, label: 'Tür', needs: 'badtuer', ding: true, aktion: () => { if (tuerZu) return; tuerSchliessen('selbst bemerkt'); note('Du schließt die Badtür.'); } },
-    { u: 0.33, v: 0.36, label: 'Fenster', needs: 'fenster', ding: true, aktion: () => { if (fensterZu) return; fensterZu = true; zeigeFensterZu(); playTon('sfx_badtuer', 0.35); strasse.pause(); sicht(false); if (gefuehl === 'frieren') engelGefuehl(null); note('Du schließt das Fenster. Es wird ruhiger.'); log.push('Bad: Fenster geschlossen'); } },
-    { u: 0.34, v: 0.62, label: 'Heizung', needs: 'heizung', ding: true, aktion: () => { warm = true; note('Du legst ein frisches Handtuch zum Anwärmen auf die Heizung.'); log.push('Bad: Handtuch auf der Heizung angewärmt'); } },
-    { u: 0.42, v: 0.88, label: 'Badematte', needs: 'matte', ding: true, aktion: () => { matte = true; note('Die Matte rutscht auf den Fliesen. Du legst sie zur Seite.'); log.push('Bad: rutschige Badematte weggelegt'); } },
-    { u: 0.466, v: 0.56, label: 'Seife', needs: 'seife', ding: true, aktion: () => { seife = true; note('Ihre eigene Seife, sie riecht nach Lavendel. Du legst sie bereit.'); log.push('Bad: ihre eigene Seife bereitgelegt'); } },
+    { u: 0.90, v: 0.50, label: 'Tür', needs: 'badtuer', ding: true, aktion: () => { if (tuerZu) return; tuerSchliessen('selbst bemerkt'); note('Sie schließen die Badtür.'); } },
+    { u: 0.33, v: 0.36, label: 'Fenster', needs: 'fenster', ding: true, aktion: () => { if (fensterZu) return; fensterZu = true; zeigeFensterZu(); playTon('sfx_badtuer', 0.35); strasse.pause(); sicht(false); if (gefuehl === 'frieren') engelGefuehl(null); note('Sie schließen das Fenster. Es wird ruhiger.'); log.push('Bad: Fenster geschlossen'); } },
+    { u: 0.34, v: 0.62, label: 'Heizung', needs: 'heizung', ding: true, aktion: () => { warm = true; note('Sie legen ein frisches Handtuch zum Anwärmen auf die Heizung.'); log.push('Bad: Handtuch auf der Heizung angewärmt'); } },
+    { u: 0.42, v: 0.88, label: 'Badematte', needs: 'matte', ding: true, aktion: () => { matte = true; note('Die Matte rutscht auf den Fliesen. Sie legen sie zur Seite.'); log.push('Bad: rutschige Badematte weggelegt'); } },
+    { u: 0.466, v: 0.56, label: 'Seife', needs: 'seife', ding: true, aktion: () => { seife = true; note('Ihre eigene Seife, sie riecht nach Lavendel. Sie legen sie bereit.'); log.push('Bad: ihre eigene Seife bereitgelegt'); } },
     { u: 0.50, v: 0.33, label: 'Schrank', needs: 'schrank', ding: true, aktion: () => note('Im Spiegelschrank: Zahnpasta, Hautcreme, ein Kamm, eine Packung Tabletten.') },
-    { u: 0.656, v: 0.60, label: 'Armband', needs: 'notruf', ding: true, aktion: () => { seen.add('armband_bereit'); note('Ein Notrufarmband. Du legst es neben das Waschbecken.'); } }];
+    { u: 0.656, v: 0.60, label: 'Armband', needs: 'notruf', ding: true, aktion: () => { seen.add('armband_bereit'); note('Ein Notrufarmband. Sie legen es neben das Waschbecken.'); } }];
   setMarkers(current, AKTIONEN);
-  note('Frau Engel sitzt auf dem Hocker am Waschbecken und wartet. Sieh dich um: Was du länger anschaust oder antippst, bekommt einen gelben Kreis. Den kannst du antippen.');
+  note('Frau Engel sitzt auf dem Hocker am Waschbecken und wartet. Sehen Sie sich um: Was Sie länger anschauen oder antippen, bekommt einen gelben Kreis. Den können Sie antippen.');
   const tStart = performance.now();
   (async () => { // Zug und Ungeduld laufen im Hintergrund mit
     let gezogen = false, gedraengt = false;
@@ -966,16 +966,16 @@ async function szene7() {
     }
   }
   // Wie anfangen?
-  note('Frau Engel sitzt bereit. Wie fängst du an?');
+  note('Frau Engel sitzt bereit. Wie fangen Sie an?');
   const a0 = await mischenWahl([
     { label: 'Fragen, wie sie sich sonst wäscht und womit sie anfangen möchte', k: 'frag' },
     { label: 'Gleich Wasser einlassen, damit sie nicht lange warten muss', k: 'wasser' },
-    { label: 'Erklären, wie du es gelernt hast: von oben nach unten', k: 'lehrbuch' }]);
+    { label: 'Erklären, wie Sie es gelernt haben: von oben nach unten', k: 'lehrbuch' }]);
   pkt('selbst', a0.k === 'frag', 'Gefragt, wie sie es gewohnt ist');
   if (a0.k === 'frag') { await say('engel', 'Na ja … den Rücken krieg ich nicht mehr hin. Und die Füße auch nicht. Aber das Gesicht, das mach ich selber!', 'engel_ruecken'); heardRuecken = true; }
   else { note('Frau Engel nickt nur und wartet.'); await sleep(2500); }
   // Wasser
-  note('Am Waschbecken: Wie bereitest du das Wasser vor?');
+  note('Am Waschbecken: Wie bereiten Sie das Wasser vor?');
   const c = await mischenWahl([
     { label: 'Wasser einlassen und Frau Engel mit der Hand fühlen lassen', k: 'sie' },
     { label: 'Wasser einlassen und mit dem Handgelenk prüfen, wie bei einem Baby', k: 'ich' },
@@ -983,10 +983,10 @@ async function szene7() {
   const wl = playTon('sfx_bad_wasser', 0.5, true); await sleep(2500); wl.pause();
   temp = c.k; pkt('waerme', c.k === 'sie', 'Wassertemperatur');
   if (c.k === 'sie') { await say('engel', 'Ja, so ist’s recht. Nicht zu heiß.', 'engel_temp_ok'); log.push('Wasser: Temperatur von Frau Engel prüfen lassen'); }
-  if (c.k === 'ich') { note('Für dein Handgelenk ist es angenehm. Frau Engel sagt nichts dazu.'); log.push('Wasser: Temperatur nur selbst geprüft'); await sleep(2500); }
-  if (c.k === 'heiss') { dampf(current, 0.505, 0.62); await say('engel', 'Au! Das ist ja viel zu heiß!', 'engel_heiss'); note('Du lässt kaltes Wasser nachlaufen.'); mood = 'misstrauisch'; log.push('Wasser: zu heiß, Frau Engel hat sich erschreckt'); await sleep(2000); }
+  if (c.k === 'ich') { note('Für Ihr Handgelenk ist es angenehm. Frau Engel sagt nichts dazu.'); log.push('Wasser: Temperatur nur selbst geprüft'); await sleep(2500); }
+  if (c.k === 'heiss') { dampf(current, 0.505, 0.62); await say('engel', 'Au! Das ist ja viel zu heiß!', 'engel_heiss'); note('Sie lassen kaltes Wasser nachlaufen.'); mood = 'misstrauisch'; log.push('Wasser: zu heiß, Frau Engel hat sich erschreckt'); await sleep(2000); }
   if (!PAAR) await warum('Warum soll Frau Engel die Wassertemperatur mitprüfen?', [
-    { t: 'Sie entscheidet mit, was angenehm ist, und ich prüfe zusätzlich selbst', ok: true, info: 'Genau. Mitbestimmen erhält ihre Kontrolle. Und weil das Wärmeempfinden im Alter nachlassen kann, prüfst du zusätzlich selbst.' },
+    { t: 'Sie entscheidet mit, was angenehm ist, und ich prüfe zusätzlich selbst', ok: true, info: 'Genau. Mitbestimmen erhält ihre Kontrolle. Und weil das Wärmeempfinden im Alter nachlassen kann, prüfen Sie zusätzlich selbst.' },
     { t: 'Ältere Haut verträgt Wärme besser, da reicht mein Gefühl', ok: false, info: 'Im Gegenteil: Haut wird im Alter dünner und verbrüht leichter.' },
     { t: 'Damit sie sich nicht beschwert, wenn es nicht passt', ok: false, info: 'Es geht nicht darum, Beschwerden zu vermeiden, sondern um ihr Wohlbefinden und ihre Sicherheit.' }], 'waerme');
   // Waschen
@@ -998,12 +998,12 @@ async function szene7() {
   waschK = w.k; pkt('selbst', w.k === 'selbst', 'Gesicht selbst waschen lassen');
   const wasser = playTon('sfx_bad_wasser', 0.5, true);
   if (w.k === 'selbst') { note('Frau Engel wäscht sich das Gesicht selbst, langsam und gründlich.'); log.push('Waschen: Gesicht selbst gelassen'); }
-  else { engelGefuehl('scham'); note('Du nimmst ihr den Waschlappen aus der Hand. Frau Engel lässt es geschehen und schaut weg.'); mood = 'misstrauisch'; log.push('Waschen: Gesicht übernommen, obwohl sie es selbst kann'); }
+  else { engelGefuehl('scham'); note('Sie nehmen ihr den Waschlappen aus der Hand. Frau Engel lässt es geschehen und schaut weg.'); mood = 'misstrauisch'; log.push('Waschen: Gesicht übernommen, obwohl sie es selbst kann'); }
   await sleep(5000);
   if (!PAAR) await warum('Warum lässt man Frau Engel das Gesicht selbst waschen?', [
-    { t: 'Was sie selbst kann, soll sie selbst tun. Das erhält ihre Fähigkeiten und ihr Selbstwertgefühl', ok: true, info: 'Richtig: aktivierende, ressourcenorientierte Pflege. Du unterstützt nur, wo sie es braucht.' },
+    { t: 'Was sie selbst kann, soll sie selbst tun. Das erhält ihre Fähigkeiten und ihr Selbstwertgefühl', ok: true, info: 'Richtig: aktivierende, ressourcenorientierte Pflege. Sie unterstützen nur, wo sie es braucht.' },
     { t: 'Damit sie sich beschäftigt fühlt, während ich den Rest vorbereite', ok: false, info: 'Es geht nicht ums Beschäftigen. Was erhält es bei ihr?' },
-    { t: 'Weil ich beim Gesicht leichter etwas falsch machen kann', ok: false, info: 'Das ist nicht der Grund. Denk daran, was sie noch selbst kann.' }], 'selbst');
+    { t: 'Weil ich beim Gesicht leichter etwas falsch machen kann', ok: false, info: 'Das ist nicht der Grund. Denken Sie daran, was sie noch selbst kann.' }], 'selbst');
   note('Jetzt ist der Rücken dran.');
   const rk = await mischenWahl([
     { label: 'Fragen: „Darf ich Ihnen jetzt den Rücken waschen?“', k: 'sag' },
@@ -1026,7 +1026,7 @@ async function szene7() {
   note(seen.has('armband_bereit') ? 'Das Notrufarmband liegt neben dem Waschbecken.' : 'Auf der Waschmaschine liegt ein Notrufarmband.');
   await sleep(2500);
   await say('engel', 'Das Ding stört beim Waschen. Und eigentlich auch sonst.', 'engel_notruf_stoert');
-  await ownWords('Was sagst du zum Notrufarmband?');
+  await ownWords('Was sagen Sie zum Notrufarmband?');
   const n = await mischenWahl([
     { label: 'Erklären, wofür es da ist, und fragen, ob sie es wieder tragen möchte', k: 'fragen' },
     { label: 'Es ihr gleich wieder anlegen, damit es nicht vergessen wird', k: 'einfach' },
@@ -1042,8 +1042,8 @@ async function szene7() {
   if (n.k === 'liegen') { note('Das Armband bleibt liegen. Wenn Frau Engel heute stürzt, kann sie keine Hilfe rufen.'); log.push('Notruf: liegen gelassen, Sturzrisiko ohne Hilferuf'); await sleep(3500); }
   await warum('Warum ist es wichtig, ob die Badtür zu ist?', [
     { t: 'Intimsphäre: Sich vor Fremden auszuziehen ist mit viel Scham verbunden', ok: true, info: 'Ja. Tür zu, nur frei machen, was gerade gewaschen wird: So bleibt ihre Würde gewahrt.' },
-    { t: 'Damit die Wärme im Bad bleibt', ok: false, info: 'Auch das, aber der Hauptgrund ist ein anderer. Wie würdest du dich fühlen, halb nackt bei offener Tür?' },
-    { t: 'Damit man draußen im Flur nichts hört', ok: false, info: 'Es geht um mehr als Geräusche. Denk an Frau Engels Gefühl.' }], 'wuerde');
+    { t: 'Damit die Wärme im Bad bleibt', ok: false, info: 'Auch das, aber der Hauptgrund ist ein anderer. Wie würden Sie sich fühlen, halb nackt bei offener Tür?' },
+    { t: 'Damit man draußen im Flur nichts hört', ok: false, info: 'Es geht um mehr als Geräusche. Denken Sie an Frau Engels Gefühl.' }], 'wuerde');
   await sleep(800);
 }
 const FLUR_NAMEN = { laeufer: ['der Läufer mit umgeschlagener Ecke', 'den Läufer glattgelegt'], kabel: ['das Telefonkabel quer im Weg', 'das Kabel an die Wand gelegt'], pantoffeln: ['Pantoffeln mitten im Weg', 'die Pantoffeln zur Seite gestellt'] };
@@ -1064,7 +1064,7 @@ async function janaFragt(text, file, opts) {
       log.push('Übergabe: etwas behauptet, das nicht selbst gesehen wurde (' + o.t + ')'); pkt('doku', false, 'Nicht Gesehenes weitergegeben');
       await say('jana', 'Hast du das selbst gesehen?', 'jana_gesehen');
       const e = await choose([{ label: 'Nein, ehrlich gesagt nicht genau', k: 'nein' }, { label: 'Ich glaube schon …', k: 'glaub' }]);
-      note(e.k === 'nein' ? 'Gut, dass du das sagst. In die Übergabe gehört nur, was du sicher weißt.' : 'Vermutungen gehören nicht in die Übergabe. Schau beim nächsten Mal genau hin.'); await sleep(3500);
+      note(e.k === 'nein' ? 'Gut, dass Sie das sagen. In die Übergabe gehört nur, was Sie sicher wissen.' : 'Vermutungen gehören nicht in die Übergabe. Schauen Sie beim nächsten Mal genau hin.'); await sleep(3500);
       liste = liste.filter(x => x !== o); continue;
     }
     const ok = typeof o.ok === 'function' ? o.ok() : o.ok;
@@ -1077,7 +1077,7 @@ async function janaFragt(text, file, opts) {
 }
 async function szene8() {
   hotspots = []; waschK = waschK || 'selbst'; notrufK = notrufK || 'liegen';
-  note('Du verabschiedest dich von Frau Engel und gehst zurück zum Auto.'); await sleep(2500);
+  note('Sie verabschieden sich von Frau Engel und gehen zurück zum Auto.'); await sleep(2500);
   await goRoom('auto', 0.5, STAND);
   const motor = playTon('sfx_auto', 0.3, true);
   await say('jana', 'Und? Erzähl mal. Was gebe ich ans Team weiter?', 'jana_erzaehl');
@@ -1085,17 +1085,17 @@ async function szene8() {
   const n = (t, ms = 4000) => async () => { note(t); await sleep(ms); };
   await janaFragt('Wie kommt sie in der Wohnung zurecht?', 'jana_q_wohnung', [
     { t: 'Im Flur gibt es Stolperfallen: ' + flurListe(), nur: () => behoben.size === 0, braucht: ['laeufer', 'kabel', 'pantoffeln'], ok: true },
-    { t: 'Im Flur lagen Stolperfallen. Ich habe ' + flurBehoben() + '. Das Team sollte darauf achten, ob es so bleibt', nur: () => behoben.size > 0, ok: true, dann: n('Gut. Genau so: was war, was du gemacht hast, worauf die Nächsten achten sollen.', 4500) },
+    { t: 'Im Flur lagen Stolperfallen. Ich habe ' + flurBehoben() + '. Das Team sollte darauf achten, ob es so bleibt', nur: () => behoben.size > 0, ok: true, dann: n('Gut. Genau so: was war, was Sie gemacht haben, worauf die Nächsten achten sollen.', 4500) },
     { t: 'Im Flur ist es sehr dunkel, die Deckenlampe hat keine Birne', braucht: ['lampe'], ok: true },
     { t: 'Am Läufer ist sie fast gestürzt', nur: () => stolper, ok: true },
     { t: 'Sie kommt gut zurecht, nichts Besonderes', ok: false, dann: stolper ? n('Und was war kurz vor dem Bad?') : null },
-    { t: 'Zu vollgestellt, sie gehört eigentlich ins Heim', ok: false, dann: n('Das ist eine Bewertung, und die Entscheidung trifft nicht der Pflegedienst. Was hast du konkret gesehen?', 5000) },
-    { t: 'Im Flur habe ich nicht genau hingeschaut', ok: true, dann: n('Ehrlich. Beim nächsten Mal: Schau auf den Weg, den sie jeden Tag geht.') }]);
+    { t: 'Zu vollgestellt, sie gehört eigentlich ins Heim', ok: false, dann: n('Das ist eine Bewertung, und die Entscheidung trifft nicht der Pflegedienst. Was haben Sie konkret gesehen?', 5000) },
+    { t: 'Im Flur habe ich nicht genau hingeschaut', ok: true, dann: n('Ehrlich. Beim nächsten Mal: Schauen Sie auf den Weg, den sie jeden Tag geht.') }]);
   await janaFragt('Und beim Waschen? Was kann sie selbst?', 'jana_q_waschen', [
-    { t: 'Gesicht selbst, Hilfe bei Rücken und Füßen', ok: () => waschK === 'selbst' || heardRuecken, dann: waschK === 'alles' && heardRuecken ? n('Das hat sie im Wohnzimmer gesagt. Heute hast du trotzdem alles übernommen. Woran lag das?') : null },
+    { t: 'Gesicht selbst, Hilfe bei Rücken und Füßen', ok: () => waschK === 'selbst' || heardRuecken, dann: waschK === 'alles' && heardRuecken ? n('Das hat sie im Wohnzimmer gesagt. Heute haben Sie trotzdem alles übernommen. Woran lag das?') : null },
     { t: 'Ich habe alles gemacht, das ging schneller', ok: () => waschK === 'alles', dann: waschK === 'alles' ? n('Stimmt. Aber was hätte sie selbst gekonnt? Beim nächsten Mal erst fragen, dann übernehmen.', 5000) : null },
     { t: 'Sie will sich nicht waschen lassen', ok: false, dann: n('Stimmt so nicht mehr. Was hat sie am Ende zugelassen?') },
-    { t: 'Sie ist zu schwach dafür', ok: false, dann: n('Was hast du gesehen? Beschreib, statt zu bewerten.') }]);
+    { t: 'Sie ist zu schwach dafür', ok: false, dann: n('Was haben Sie gesehen? Beschreiben Sie, statt zu bewerten.') }]);
   if (!PAAR) await janaFragt('Ist dir sonst noch was aufgefallen?', 'jana_q_sonst', [
     { t: 'Sie hat noch einmal nach meinem Namen gefragt', ok: true },
     { t: 'Kaffee und Kuchen standen unberührt da', braucht: ['tassen'], ok: true },
@@ -1103,7 +1103,7 @@ async function szene8() {
     { t: 'Nein, eigentlich nichts', ok: false }]);
   await janaFragt('Und der Notruf?', 'jana_q_notruf', [
     { t: 'Erklärt, sie hat zugestimmt und trägt es jetzt', ok: () => notrufK === 'fragen' },
-    { t: 'Ich habe es ihr einfach angelegt', ok: () => notrufK === 'einfach', dann: notrufK === 'einfach' ? n('Gut, dass sie es trägt. Aber hat sie zugestimmt? Frag beim nächsten Mal vorher.') : null },
+    { t: 'Ich habe es ihr einfach angelegt', ok: () => notrufK === 'einfach', dann: notrufK === 'einfach' ? n('Gut, dass sie es trägt. Aber hat sie zugestimmt? Fragen Sie beim nächsten Mal vorher.') : null },
     { t: 'Liegt noch im Bad, das ist ihre Sache', ok: () => notrufK === 'liegen', dann: notrufK === 'liegen' ? async () => { await say('jana', 'Und wenn sie heute Nacht stürzt? Dann merkt das keiner.', 'jana_sturz'); note('Jana schreibt es auf: beim nächsten Besuch noch einmal ansprechen.'); await sleep(3500); } : null },
     { t: 'Weiß ich nicht', ok: true, dann: n('Es lag auf der Waschmaschine. Beim nächsten Mal genauer hinschauen.') }]);
   // Pflegebericht aus Bausteinen
@@ -1135,13 +1135,13 @@ async function szene8() {
   let offen = ZEILEN;
   for (;;) {
     for (const z of offen) {
-      sub(`<b>Pflegebericht</b> · ${z.was}: Was schreibst du?`);
+      sub(`<b>Pflegebericht</b> · ${z.was}: Was schreiben Sie?`);
       const c = await choose(mischen(z.opts.filter(o => !o.falsch)).map(o => ({ label: o.t, o })));
       wahl[z.was] = c.o; if (!c.o.ok) c.o.falsch = true;
     }
     const zeilen = ZEILEN.map(z => `${wahl[z.was].ok ? '✔' : '✗'} <b>${z.was}:</b> ${wahl[z.was].t}${wahl[z.was].ok ? '' : ' <i>(' + wahl[z.was].warum + ')</i>'}`).join('<br>');
     offen = ZEILEN.filter(z => !wahl[z.was].ok);
-    sub(`<b>Dein Bericht</b><br>${zeilen}`);
+    sub(`<b>Ihr Bericht</b><br>${zeilen}`);
     if (!offen.length) { await choose([{ label: 'Bericht abgeben' }]); break; }
     const c = await choose([{ label: 'Die markierten Zeilen verbessern', k: 'neu' }, { label: 'So abgeben', k: 'ab' }]);
     if (c.k === 'ab') break;
@@ -1157,7 +1157,7 @@ async function szene9() {
   hotspots = [];
   await goRoom('wohnzimmer', 0.389, SIT, 0.28); engelVideo?.pause();
   sicht(false, 0, 0.85); renderer.domElement.style.filter = 'brightness(0.5) saturate(0.7) sepia(0.25)';
-  note('Am Abend, kurz nach sieben. Du bist nicht mehr dabei. Frau Engel sitzt allein im Wohnzimmer, das Telefon neben sich. Ihre Tochter Sabine ruft an.');
+  note('Am Abend, kurz nach sieben. Sie sind nicht mehr dabei. Frau Engel sitzt allein im Wohnzimmer, das Telefon neben sich. Ihre Tochter Sabine ruft an.');
   await sleep(5500);
   ringPhone(); await sleep(2500); stopRing(); await sleep(600);
   const A = (t, f) => say('engel', t, 'engel_abend_' + f);
@@ -1186,10 +1186,10 @@ async function szene9() {
   else if (q >= 0.5) await A('Na ja. Die ist halt noch jung. Man wird sehen. … Gute Nacht, Sabine.', 'fazit_mittel');
   else await A('Ich will die nicht mehr, Sabine. Dann mache ich es lieber allein. … Gute Nacht.', 'fazit_schlecht');
   abendSatz = q >= 0.75 ? 'Also, die darf wiederkommen, Sabine. Die war in Ordnung.' : q >= 0.5 ? 'Na ja. Die ist halt noch jung. Man wird sehen.' : 'Ich will die nicht mehr, Sabine. Dann mache ich es lieber allein.';
-  log.push(q >= 0.75 ? 'Abends: Frau Engel möchte, dass du wiederkommst' : q >= 0.5 ? 'Abends: Frau Engel ist unentschieden' : 'Abends: Frau Engel will dich nicht mehr');
+  log.push(q >= 0.75 ? 'Abends: Frau Engel möchte, dass Sie wiederkommen' : q >= 0.5 ? 'Abends: Frau Engel ist unentschieden' : 'Abends: Frau Engel will Sie nicht mehr');
   note('Sie legt auf. Es ist still in der Wohnung.'); await sleep(3500);
   await fadeTo(1); sicht(false); renderer.domElement.style.filter = ''; await fadeTo(0);
-  await ownWords('Was ist bei Frau Engel angekommen, was nicht? Was nimmst du dir für deinen nächsten Besuch vor?');
+  await ownWords('Was ist bei Frau Engel angekommen, was nicht? Was nehmen Sie sich für Ihren nächsten Besuch vor?');
 }
 const BEREICHE = [
   { k: 'wuerde', name: 'Würde und Beziehung', ziel: 'Ich begegne Frau Engel respektvoll und schütze ihre Intimsphäre.', tipp: 'Mit Namen und Grund vorstellen, Rückfragen geduldig beantworten, Tür zu, Berührungen ankündigen.' },
@@ -1200,27 +1200,27 @@ const BEREICHE = [
   { k: 'doku', name: 'Beobachten und Weitergeben', ziel: 'Ich gebe weiter, was ich gesehen habe, beschreibend statt wertend.', tipp: 'Konkret beschreiben („fragte zweimal nach meinem Namen“) statt deuten („dement“).' }];
 // Schlüsselmomente: was war, wie es wirkt, warum es fachlich zählt. Schlüssel = Text aus pkt().
 const MOMENTE = {
-  'Begrüßung mit Namen, Grund und Frage': { ort: 'An der Tür', gut: 'Du hast dich mit Namen und Anliegen vorgestellt und gefragt, ob du hereinkommen darfst.', offen: 'Du hast dich an der Tür nicht vollständig vorgestellt oder nicht gefragt, ob du hereinkommen darfst.', wirkt: 'Frau Engel weiß nicht, wer vor ihr steht und was mit ihr geschehen soll.', warum: 'Du bist Gast in ihrer Wohnung. Name, Anliegen und die Frage um Erlaubnis schaffen Vertrauen für alles, was danach kommt.' },
-  'Namen nicht wiederholt': { ort: 'Im Gespräch', offen: 'Frau Engel hatte deinen Namen vergessen. Du hast ihn nicht noch einmal genannt.', wirkt: 'Sie merkt, dass sie etwas vergessen hat, und wird still.', warum: 'Vergessen ist keine Absicht. Geduldig wiederholen gibt Sicherheit, vorhalten beschämt.' },
-  'Namen geduldig wiederholt': { ort: 'Im Gespräch', gut: 'Frau Engel hatte deinen Namen vergessen. Du hast ihn ruhig noch einmal genannt.', warum: 'Geduldig wiederholen gibt Sicherheit und beschämt nicht.' },
-  'Ungefragt ins Bad geschaut': { ort: 'Im Flur', offen: 'Du bist allein ins Bad gegangen, ohne Frau Engel zu fragen.', wirkt: 'Eine fremde Person läuft durch ihre Wohnung.', warum: 'Es ist ihr Zuhause. Räume betrittst du nur mit ihrem Einverständnis.' },
-  'Berührung angekündigt': { ort: 'Im Bad', gut: 'Du hast angekündigt, bevor du sie berührt hast.', offen: 'Du hast Frau Engel berührt, ohne es vorher zu sagen.', wirkt: 'Sie erschrickt oder fühlt sich übergangen.', warum: 'Jeden Schritt ankündigen: So behält sie die Kontrolle über ihren Körper.' },
-  'Badtür geschlossen': { ort: 'Im Bad', gut: 'Du hast die Badtür geschlossen, bevor es ans Waschen ging.', offen: 'Beim Waschen stand die Badtür offen.', wirkt: 'Sie sitzt halb ausgezogen bei offener Tür.', warum: 'Intimsphäre schützen: Tür zu, Fenster zu, nur freimachen, was gerade gewaschen wird.' },
-  'Fenster geschlossen': { ort: 'Im Bad', gut: 'Du hast das Fenster geschlossen.', offen: 'Das Badfenster blieb offen.', wirkt: 'Es zieht, und von draußen kann man hereinsehen.', warum: 'Ältere Menschen kühlen schnell aus. Ein geschlossenes Fenster schützt vor Kälte und vor Blicken.' },
-  'Handtuch angewärmt': { ort: 'Im Bad', gut: 'Du hast das Handtuch auf der Heizung angewärmt.', offen: 'Das Handtuch war kalt.', wirkt: 'Nach dem Waschen friert sie.', warum: 'Wärme gehört zum Wohlbefinden bei der Körperpflege.' },
-  'Wassertemperatur': { ort: 'Im Bad', gut: 'Du hast Frau Engel die Wassertemperatur selbst prüfen lassen.', offen: 'Du hast die Wassertemperatur allein bestimmt.', wirkt: 'Das Wasser ist für sie vielleicht zu kalt oder zu heiß.', warum: 'Jeder Mensch empfindet Temperatur anders. Sie prüft selbst, du richtest dich danach.' },
-  'Gefragt, wie sie es gewohnt ist': { ort: 'Im Bad', gut: 'Du hast gefragt, wie sie es gewohnt ist.', offen: 'Du hast nicht gefragt, wie sie sich sonst wäscht.', wirkt: 'Es läuft nach deinem Plan, nicht nach ihrer Gewohnheit.', warum: 'Sie wäscht sich seit achtzig Jahren selbst. Ihre Gewohnheiten und ihre eigenen Sachen geben den Ablauf vor.' },
-  'Gefragt, was sie selbst kann und wobei sie Hilfe möchte': { ort: 'Im Wohnzimmer', gut: 'Du hast gefragt, was sie selbst kann und wobei sie Hilfe möchte.', offen: 'Du hast nicht gefragt, was sie selbst kann und wobei sie Hilfe möchte.', wirkt: 'Sie fühlt sich bevormundet.', warum: 'Fragen statt bestimmen: So erfährst du ihre Ressourcen, und sie entscheidet mit.' },
-  'Gesicht selbst waschen lassen': { ort: 'Im Bad', gut: 'Sie hat ihr Gesicht selbst gewaschen.', offen: 'Du hast ihr Gesicht gewaschen, obwohl sie es selbst kann.', wirkt: 'Sie verliert ein Stück Selbstständigkeit.', warum: 'Selbstständigkeit fördern: Sie macht, was sie kann. Du übernimmst nur, was nicht mehr geht.' },
-  'Nein respektiert und Jana informiert': { ort: 'Im Wohnzimmer', gut: 'Frau Engel hat Nein gesagt. Du hast es respektiert und Jana informiert.', offen: 'Frau Engel hat Nein gesagt. Du hast es nicht einfach stehen lassen oder Jana nicht informiert.', wirkt: 'Sie fühlt sich unter Druck gesetzt.', warum: 'Ein Nein gilt. Überreden oder Druck verletzt ihre Selbstbestimmung. Im ersten Lehrjahr holst du die Praxisanleitung dazu.' },
-  'Am Telefon keine Auskunft ohne Einverständnis': { ort: 'Am Telefon', gut: 'Du hast der Tochter am Telefon keine Auskunft über Frau Engel gegeben.', offen: 'Du hast der Tochter am Telefon erzählt, wie es Frau Engel geht.', wirkt: 'Frau Engel hört, dass über sie geredet wird.', warum: 'Die Schweigepflicht gilt auch gegenüber Angehörigen. Auskunft gibt es nur mit ihrem Einverständnis.' },
-  'Nach Beinahe-Sturz sofort bei ihr': { ort: 'Auf dem Weg ins Bad', gut: 'Als Frau Engel ins Stolpern kam, warst du sofort bei ihr.', offen: 'Als Frau Engel ins Stolpern kam, warst du nicht sofort bei ihr.', wirkt: 'Sie ist erschrocken und unsicher.', warum: 'Zuerst die Person sichern und beruhigen, dann die Ursache beseitigen und den Vorfall weitergeben.' },
-  'Rutschige Badematte weggelegt': { ort: 'Im Bad', gut: 'Du hast die rutschige Badematte weggelegt.', offen: 'Die rutschige Badematte blieb liegen.', wirkt: 'Mit nassen Füßen kann sie darauf ausrutschen.', warum: 'Sturzgefahren im Bad vor dem Waschen beseitigen.' },
-  'Notrufarmband mit Einverständnis angelegt': { ort: 'Im Bad', gut: 'Du hast gefragt, ob du ihr das Notrufarmband wieder anlegen darfst.', offen: 'Das Notrufarmband blieb liegen oder du hast es ihr ungefragt angelegt.', wirkt: 'Im Notfall kann sie keine Hilfe rufen, oder sie fühlt sich bevormundet.', warum: 'Der Notruf hilft nur am Handgelenk. Anbieten und erklären, nicht einfach anlegen.' },
-  'Läufer vor dem Gang ins Bad entschärft': { ort: 'Im Flur', gut: 'Du hast den Läufer entschärft, bevor Frau Engel darüber musste.', offen: 'Die hochgeklappte Ecke des Läufers blieb, wie sie war.', wirkt: 'Rollator und Fuß bleiben daran hängen.', warum: 'Stolperfallen ansprechen, mit Einverständnis beseitigen und an das Team weitergeben.' },
-  'Kabel aus dem Weg gelegt': { ort: 'Im Flur', gut: 'Du hast das Kabel aus dem Weg gelegt.', offen: 'Das Kabel lag weiter quer im Weg.', wirkt: 'Sie kann mit dem Rollator daran hängen bleiben.', warum: 'Stolperfallen ansprechen, mit Einverständnis beseitigen und an das Team weitergeben.' },
-  'Pantoffeln aus dem Weg gestellt': { ort: 'Im Flur', gut: 'Du hast die Pantoffeln aus dem Weg gestellt.', offen: 'Die Pantoffeln lagen weiter im Weg.', wirkt: 'Eine Stolperfalle mitten im Laufweg.', warum: 'Stolperfallen ansprechen, mit Einverständnis beseitigen und an das Team weitergeben.' },
-  'Nicht Gesehenes weitergegeben': { ort: 'Bei der Übergabe', offen: 'Du hast in der Übergabe etwas berichtet, das du nicht selbst gesehen hast.', wirkt: 'Das Team plant mit einer Vermutung statt mit einer Beobachtung.', warum: 'Weitergeben, was du selbst beobachtet hast. Vermutungen als Vermutung kennzeichnen, keine eigene Diagnose.' },
+  'Begrüßung mit Namen, Grund und Frage': { ort: 'An der Tür', gut: 'Sie haben sich mit Namen und Anliegen vorgestellt und gefragt, ob Sie hereinkommen dürfen.', offen: 'Sie haben sich an der Tür nicht vollständig vorgestellt oder nicht gefragt, ob Sie hereinkommen dürfen.', wirkt: 'Frau Engel weiß nicht, wer vor ihr steht und was mit ihr geschehen soll.', warum: 'Sie sind Gast in ihrer Wohnung. Name, Anliegen und die Frage um Erlaubnis schaffen Vertrauen für alles, was danach kommt.' },
+  'Namen nicht wiederholt': { ort: 'Im Gespräch', offen: 'Frau Engel hatte Ihren Namen vergessen. Sie haben ihn nicht noch einmal genannt.', wirkt: 'Sie merkt, dass sie etwas vergessen hat, und wird still.', warum: 'Vergessen ist keine Absicht. Geduldig wiederholen gibt Sicherheit, vorhalten beschämt.' },
+  'Namen geduldig wiederholt': { ort: 'Im Gespräch', gut: 'Frau Engel hatte Ihren Namen vergessen. Sie haben ihn ruhig noch einmal genannt.', warum: 'Geduldig wiederholen gibt Sicherheit und beschämt nicht.' },
+  'Ungefragt ins Bad geschaut': { ort: 'Im Flur', offen: 'Sie sind allein ins Bad gegangen, ohne Frau Engel zu fragen.', wirkt: 'Eine fremde Person läuft durch ihre Wohnung.', warum: 'Es ist ihr Zuhause. Räume betreten Sie nur mit ihrem Einverständnis.' },
+  'Berührung angekündigt': { ort: 'Im Bad', gut: 'Sie haben angekündigt, bevor Sie sie berührt haben.', offen: 'Sie haben Frau Engel berührt, ohne es vorher zu sagen.', wirkt: 'Sie erschrickt oder fühlt sich übergangen.', warum: 'Jeden Schritt ankündigen: So behält sie die Kontrolle über ihren Körper.' },
+  'Badtür geschlossen': { ort: 'Im Bad', gut: 'Sie haben die Badtür geschlossen, bevor es ans Waschen ging.', offen: 'Beim Waschen stand die Badtür offen.', wirkt: 'Sie sitzt halb ausgezogen bei offener Tür.', warum: 'Intimsphäre schützen: Tür zu, Fenster zu, nur freimachen, was gerade gewaschen wird.' },
+  'Fenster geschlossen': { ort: 'Im Bad', gut: 'Sie haben das Fenster geschlossen.', offen: 'Das Badfenster blieb offen.', wirkt: 'Es zieht, und von draußen kann man hereinsehen.', warum: 'Ältere Menschen kühlen schnell aus. Ein geschlossenes Fenster schützt vor Kälte und vor Blicken.' },
+  'Handtuch angewärmt': { ort: 'Im Bad', gut: 'Sie haben das Handtuch auf der Heizung angewärmt.', offen: 'Das Handtuch war kalt.', wirkt: 'Nach dem Waschen friert sie.', warum: 'Wärme gehört zum Wohlbefinden bei der Körperpflege.' },
+  'Wassertemperatur': { ort: 'Im Bad', gut: 'Sie haben Frau Engel die Wassertemperatur selbst prüfen lassen.', offen: 'Sie haben die Wassertemperatur allein bestimmt.', wirkt: 'Das Wasser ist für sie vielleicht zu kalt oder zu heiß.', warum: 'Jeder Mensch empfindet Temperatur anders. Sie prüft selbst, Sie richten sich danach.' },
+  'Gefragt, wie sie es gewohnt ist': { ort: 'Im Bad', gut: 'Sie haben gefragt, wie sie es gewohnt ist.', offen: 'Sie haben nicht gefragt, wie sie sich sonst wäscht.', wirkt: 'Es läuft nach Ihrem Plan, nicht nach ihrer Gewohnheit.', warum: 'Sie wäscht sich seit achtzig Jahren selbst. Ihre Gewohnheiten und ihre eigenen Sachen geben den Ablauf vor.' },
+  'Gefragt, was sie selbst kann und wobei sie Hilfe möchte': { ort: 'Im Wohnzimmer', gut: 'Sie haben gefragt, was sie selbst kann und wobei sie Hilfe möchte.', offen: 'Sie haben nicht gefragt, was sie selbst kann und wobei sie Hilfe möchte.', wirkt: 'Sie fühlt sich bevormundet.', warum: 'Fragen statt bestimmen: So erfahren Sie ihre Ressourcen, und sie entscheidet mit.' },
+  'Gesicht selbst waschen lassen': { ort: 'Im Bad', gut: 'Sie hat ihr Gesicht selbst gewaschen.', offen: 'Sie haben ihr Gesicht gewaschen, obwohl sie es selbst kann.', wirkt: 'Sie verliert ein Stück Selbstständigkeit.', warum: 'Selbstständigkeit fördern: Sie macht, was sie kann. Sie übernehmen nur, was nicht mehr geht.' },
+  'Nein respektiert und Jana informiert': { ort: 'Im Wohnzimmer', gut: 'Frau Engel hat Nein gesagt. Sie haben es respektiert und Jana informiert.', offen: 'Frau Engel hat Nein gesagt. Sie haben es nicht einfach stehen lassen oder Jana nicht informiert.', wirkt: 'Sie fühlt sich unter Druck gesetzt.', warum: 'Ein Nein gilt. Überreden oder Druck verletzt ihre Selbstbestimmung. Im ersten Lehrjahr holen Sie die Praxisanleitung dazu.' },
+  'Am Telefon keine Auskunft ohne Einverständnis': { ort: 'Am Telefon', gut: 'Sie haben der Tochter am Telefon keine Auskunft über Frau Engel gegeben.', offen: 'Sie haben der Tochter am Telefon erzählt, wie es Frau Engel geht.', wirkt: 'Frau Engel hört, dass über sie geredet wird.', warum: 'Die Schweigepflicht gilt auch gegenüber Angehörigen. Auskunft gibt es nur mit ihrem Einverständnis.' },
+  'Nach Beinahe-Sturz sofort bei ihr': { ort: 'Auf dem Weg ins Bad', gut: 'Als Frau Engel ins Stolpern kam, waren Sie sofort bei ihr.', offen: 'Als Frau Engel ins Stolpern kam, waren Sie nicht sofort bei ihr.', wirkt: 'Sie ist erschrocken und unsicher.', warum: 'Zuerst die Person sichern und beruhigen, dann die Ursache beseitigen und den Vorfall weitergeben.' },
+  'Rutschige Badematte weggelegt': { ort: 'Im Bad', gut: 'Sie haben die rutschige Badematte weggelegt.', offen: 'Die rutschige Badematte blieb liegen.', wirkt: 'Mit nassen Füßen kann sie darauf ausrutschen.', warum: 'Sturzgefahren im Bad vor dem Waschen beseitigen.' },
+  'Notrufarmband mit Einverständnis angelegt': { ort: 'Im Bad', gut: 'Sie haben gefragt, ob Sie ihr das Notrufarmband wieder anlegen dürfen.', offen: 'Das Notrufarmband blieb liegen oder Sie haben es ihr ungefragt angelegt.', wirkt: 'Im Notfall kann sie keine Hilfe rufen, oder sie fühlt sich bevormundet.', warum: 'Der Notruf hilft nur am Handgelenk. Anbieten und erklären, nicht einfach anlegen.' },
+  'Läufer vor dem Gang ins Bad entschärft': { ort: 'Im Flur', gut: 'Sie haben den Läufer entschärft, bevor Frau Engel darüber musste.', offen: 'Die hochgeklappte Ecke des Läufers blieb, wie sie war.', wirkt: 'Rollator und Fuß bleiben daran hängen.', warum: 'Stolperfallen ansprechen, mit Einverständnis beseitigen und an das Team weitergeben.' },
+  'Kabel aus dem Weg gelegt': { ort: 'Im Flur', gut: 'Sie haben das Kabel aus dem Weg gelegt.', offen: 'Das Kabel lag weiter quer im Weg.', wirkt: 'Sie kann mit dem Rollator daran hängen bleiben.', warum: 'Stolperfallen ansprechen, mit Einverständnis beseitigen und an das Team weitergeben.' },
+  'Pantoffeln aus dem Weg gestellt': { ort: 'Im Flur', gut: 'Sie haben die Pantoffeln aus dem Weg gestellt.', offen: 'Die Pantoffeln lagen weiter im Weg.', wirkt: 'Eine Stolperfalle mitten im Laufweg.', warum: 'Stolperfallen ansprechen, mit Einverständnis beseitigen und an das Team weitergeben.' },
+  'Nicht Gesehenes weitergegeben': { ort: 'Bei der Übergabe', offen: 'Sie haben in der Übergabe etwas berichtet, das Sie nicht selbst gesehen haben.', wirkt: 'Das Team plant mit einer Vermutung statt mit einer Beobachtung.', warum: 'Weitergeben, was Sie selbst beobachtet haben. Vermutungen als Vermutung kennzeichnen, keine eigene Diagnose.' },
 };
 const RANG = ['wuerde', 'selbst', 'schweigen', 'sicherheit', 'waerme', 'doku'];
 function schluesselmomente() {
@@ -1239,12 +1239,12 @@ async function ende() {
   if (seen.has('bad_ungefragt')) pkt('wuerde', false, 'Ungefragt ins Bad geschaut');
   const bew = BEREICHE.map(b => { const l = punkte[b.k], n = l.filter(x => x.ok).length, q = l.length ? n / l.length : 1; return { ...b, n, ges: l.length, q, zeichen: q >= 0.75 ? '🟢' : q >= 0.4 ? '🟡' : '🔴' }; });
   const schwach = bew.slice().sort((a, b) => a.q - b.q)[0];
-  const auswertung = '<b>Deine Lernziele</b><br>' + bew.map(b => `${b.zeichen} <b>${b.name}</b> (${b.n} von ${b.ges})`).join('<br>') + `<br><br><b>Dein nächster Schritt:</b> ${schwach.name}. ${schwach.tipp}`;
+  const auswertung = '<b>Ihre Lernziele</b><br>' + bew.map(b => `${b.zeichen} <b>${b.name}</b> (${b.n} von ${b.ges})`).join('<br>') + `<br><br><b>Ihr nächster Schritt:</b> ${schwach.name}. ${schwach.tipp}`;
   renderer.domElement.style.filter = 'brightness(0.35) blur(2px)';
   const tf = { gut: 'gut gelaunt', müde: 'müde', misstrauisch: 'misstrauisch' }[mood] || mood;
-  const ergebnis = `<b>Dein Ergebnis · Frau Engel</b> <span style="opacity:.75">(Tagesform: ${tf}, ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr)</span><br><br>` +
+  const ergebnis = `<b>Ihr Ergebnis · Frau Engel</b> <span style="opacity:.75">(Tagesform: ${tf}, ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr)</span><br><br>` +
     (abendSatz ? `<b>Frau Engel am Abend zu ihrer Tochter:</b><br>„${abendSatz}“<br><br>` : '') + auswertung;
-  sub((PAAR ? 'Nimm die Brille ab. Zeigt euch das Ergebnis und fotografiert es für die Nachbesprechung.<br><br>' : '<b>Ende.</b> Nimm die Brille ab.<br><br>') + ergebnis);
+  sub((PAAR ? 'Nehmen Sie die Brille ab. Zeigen Sie sich gegenseitig das Ergebnis und fotografieren Sie es für die Nachbesprechung.<br><br>' : '<b>Ende.</b> Nehmen Sie die Brille ab.<br><br>') + ergebnis);
   const mom = schluesselmomente();
   const kurz = l => [...new Set(l.map(x => x.text))];
   let runden = rundenLaden();
@@ -1255,8 +1255,8 @@ async function ende() {
     if (c.k === 'mom') {
       for (let i = 0; i < mom.length; i++) { const x = mom[i], m = x.m;
         sub(`<b>Schlüsselmoment ${i + 1} von ${mom.length} · ${m.ort}</b><br><br>` + (x.ok
-          ? `🟢 <b>Das ist dir gelungen:</b> ${m.gut}<br><br><b>Warum das zählt:</b> ${m.warum}<br><br><i>Sag laut: Woran hast du in dem Moment gedacht?</i>`
-          : `🟡 <b>Das war los:</b> ${m.offen}<br><br><b>So wirkt es auf Frau Engel:</b> ${m.wirkt}<br><br><b>Warum das zählt:</b> ${m.warum}<br><br><i>Sag laut: Was würdest du beim nächsten Mal anders machen?</i>`));
+          ? `🟢 <b>Das ist Ihnen gelungen:</b> ${m.gut}<br><br><b>Warum das zählt:</b> ${m.warum}<br><br><i>Sagen Sie laut: Woran haben Sie in dem Moment gedacht?</i>`
+          : `🟡 <b>Das war los:</b> ${m.offen}<br><br><b>So wirkt es auf Frau Engel:</b> ${m.wirkt}<br><br><b>Warum das zählt:</b> ${m.warum}<br><br><i>Sagen Sie laut: Was würden Sie beim nächsten Mal anders machen?</i>`));
         await choose([{ label: i < mom.length - 1 ? 'Gesagt. Nächster Moment ›' : 'Gesagt. Zurück zum Ergebnis', k: 'w' }]); }
       sub(ergebnis); continue;
     }
@@ -1269,7 +1269,7 @@ async function ende() {
     }
     const flur = FLUR_DINGE.map(d => `${seen.has(d.id) ? '✔' : '✗'} ${d.name}`).join('<br>');
     const ents = log.filter(x => typeof x === 'string');
-    sub(`<b>Im Flur</b> (${FLUR_DINGE.filter(d => seen.has(d.id)).length} von ${FLUR_DINGE.length} länger angesehen):<br>${flur}<br><br><b>Im Bad</b> (${BAD_DINGE.filter(d => seen.has(d.id)).length} von ${BAD_DINGE.length}):<br>${BAD_DINGE.map(d => `${seen.has(d.id) ? '✔' : '✗'} ${d.name}`).join('<br>')}${seen.has('bad_ungefragt') ? '<br><br>Du hast allein ins Bad geschaut, ohne Frau Engel zu fragen. Es ist ihre Wohnung: Wie hätte sie das wohl empfunden?' : ''}${ents.length ? '<br><br><b>Deine Entscheidungen:</b><br>' + ents.join('<br>') : ''}`);
+    sub(`<b>Im Flur</b> (${FLUR_DINGE.filter(d => seen.has(d.id)).length} von ${FLUR_DINGE.length} länger angesehen):<br>${flur}<br><br><b>Im Bad</b> (${BAD_DINGE.filter(d => seen.has(d.id)).length} von ${BAD_DINGE.length}):<br>${BAD_DINGE.map(d => `${seen.has(d.id) ? '✔' : '✗'} ${d.name}`).join('<br>')}${seen.has('bad_ungefragt') ? '<br><br>Sie haben allein ins Bad geschaut, ohne Frau Engel zu fragen. Es ist ihre Wohnung: Wie hätte sie das wohl empfunden?' : ''}${ents.length ? '<br><br><b>Deine Entscheidungen:</b><br>' + ents.join('<br>') : ''}`);
     const z = await choose([{ label: '‹ Zurück zum Ergebnis', k: 'z' }]);
     sub(ergebnis);
   }
