@@ -653,7 +653,17 @@ const SCHNELL = Q.has('schnell');
 const NAMES = { olbrich: 'Herr Olbrich', kessler: 'Frau Kessler', jule: 'Jule', demir: 'Herr Demir', aksoy: 'Frau Aksoy' };
 const warte = ms => sleep(SCHNELL ? 30 : ms);
 const lesezeit = t => Math.min(10000, 1600 + t.replace(/<[^>]+>/g, '').length * 62);
-async function say(who, text) { sub(`<b>${NAMES[who]}:</b> ${text}`); log.push(NAMES[who] + ': ' + text); sprecher = who; schauZu(who); try { await warte(lesezeit(text)); } finally { if (sprecher === who) sprecher = null; } }
+// Stimmen: ton/<fnv>.mp3, Schlüssel aus dem angezeigten Text (TON wird beim Bauen eingefügt)
+const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+const tonCache = {};
+addEventListener('pointerdown', tonAn, { passive: true });
+function ladeTon(k) { if (!tonCache[k]) tonCache[k] = fetch('ton/' + k + '.mp3?v=1').then(r => r.arrayBuffer()).then(b => tonAn().decodeAudioData(b)).catch(() => null); return tonCache[k]; }
+async function spieleTon(k) { const c = tonAn(); if (!c) return 0; const buf = await Promise.race([ladeTon(k), sleep(4000).then(() => null)]); if (!buf) return 0;
+  const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.start(); return buf.duration; }
+function tonVorladen() { if (SCHNELL) return; let i = 0; const ks = [...TON]; const n = () => { if (i < ks.length) ladeTon(ks[i++]).finally(() => setTimeout(n, 50)); }; n(); n(); }
+async function say(who, text) { sub(`<b>${NAMES[who]}:</b> ${text}`); log.push(NAMES[who] + ': ' + text); sprecher = who; schauZu(who);
+  try { const k = fnv(text); let d = 0; if (!SCHNELL && TON.has(k)) d = await spieleTon(k);
+    await warte(d > 0 ? Math.max(1400, d * 1000 + 500) : lesezeit(text)); } finally { if (sprecher === who) sprecher = null; } }
 function schauZu(who) {
   if (renderer.xr.isPresenting || innerWidth >= innerHeight || drag) return;
   const f = figuren.find(x => x.wer === who && x.room === current); if (!f) return;
@@ -705,6 +715,7 @@ async function erkunden(room, dinge, { fertig, extras = [], hinweis, zwischen } 
 }
 
 // ---------- Stand der Runde ----------
+const TON = new Set([]);
 const PAT = { name: 'Kessler', vor: 'Sabine', geb: '12.03.1982' }; // Vorname und Geburtsdatum noch mit der Akte der Simulation abgleichen
 const MOODS = ['gefasst', 'nervoes', 'eile'];
 const TF = { gefasst: 'gefasst', nervoes: 'sehr nervös', eile: 'gereizt und in Eile' };
@@ -1300,8 +1311,8 @@ async function los(station) {
   try { for (const f of ablauf.slice(ab)) await f(); }
   catch (e) { sub('Fehler: ' + e.message); console.error(e); }
 }
-$('startA').onclick = () => los('a');
-$('startB').onclick = () => los('b');
+$('startA').onclick = () => { tonAn(); tonVorladen(); los('a'); };
+$('startB').onclick = () => { tonAn(); tonVorladen(); los('b'); };
 window.__los = los; window.__F = F; window.__punkte = punkte;
 if (Q.get('station') === 'a' || Q.get('station') === 'b') { const s = Q.get('station'); $('start').querySelector('#start' + s.toUpperCase()).style.outline = '3px solid #ffd27a'; }
 window.__t = { marker: () => markers.filter(m => m.obj.visible).map(m => m.go), tap: id => { const m = markers.find(x => x.go === id); if (!m) return false; const r = markerResolve; markerResolve = null; setMarkers(current, []); r?.(m.go); return true; } };
