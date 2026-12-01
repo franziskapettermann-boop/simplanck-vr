@@ -598,9 +598,9 @@ function figurenTick(now) {
 const WEGFIG = {
   flurk: [{ wer: 'olbrich', bart: true, u: 0.487, v: 0.50, hfov: 40, src: 'figur/f_o_flur.jpg', video: 'figur/kvid_o_flur.mp4?v=1', augen: [512, 174, 571, 186, 14], mund: [534, 241, 31], face: [539, 222, 66] }],
   gangk: [{ wer: 'olbrich', bart: true, u: 0.2276, v: 0.52, hfov: 34, src: 'figur/f_o_gang.jpg', video: 'figur/kvid_o_gang.mp4?v=1', augen: [554, 224, 578, 220, 8], mund: [554, 250, 13], face: [552, 228, 45] },
-    { wer: 'kessler', u: 0.2515, v: 0.535, hfov: 24, src: 'figur/f_k_gang.jpg', augen: [459, 290, 508, 275, 12], mund: [510, 325, 23], face: [497, 311, 57], atem: 1.8, sway: 0.6 }],
+    { wer: 'kessler', u: 0.2515, v: 0.535, hfov: 24, src: 'figur/f_k_gang.jpg', video: 'figur/kvid_k_gang.mp4?v=1', augen: [459, 290, 508, 275, 12], mund: [510, 325, 23], face: [497, 311, 57], atem: 1.8, sway: 0.6 }],
   aufzugk_a: [{ wer: 'olbrich', bart: true, u: 0.4316, v: 0.46, hfov: 40, src: 'figur/f_o_aufa.jpg', video: 'figur/kvid_o_aufa.mp4?v=1', augen: [675, 269, 712, 262, 11], mund: [670, 327, 18], face: [682, 292, 72] },
-    { wer: 'kessler', u: 0.4949, v: 0.515, hfov: 40, src: 'figur/f_k_aufa.jpg', augen: [434, 280, 497, 269, 15], mund: [492, 329, 22], face: [470, 300, 70], atem: 2.0, sway: 0.6 },
+    { wer: 'kessler', u: 0.4949, v: 0.515, hfov: 40, src: 'figur/f_k_aufa.jpg', video: 'figur/kvid_k_aufa.mp4?v=1', augen: [434, 280, 497, 269, 15], mund: [492, 329, 22], face: [470, 300, 70], atem: 2.0, sway: 0.6 },
     { wer: 'jule', u: 0.5642, v: 0.50, hfov: 40, src: 'figur/f_j_aufa.jpg', video: 'figur/kvid_j_aufa.mp4?v=1', augen: [375, 125, 375, 125, 9], mund: [377, 192, 12], face: [400, 150, 60], sway: 1.3 }],
   opschleusek: [{ wer: 'kessler', u: 0.2683, v: 0.56, hfov: 42, src: 'figur/f_k_schl.jpg', video: 'figur/kvid_k_schl.mp4?v=1', augen: [530, 418, 584, 432, 12], mund: [554, 486, 22], face: [561, 462, 62], atem: 2.0, sway: 0.6, takt: 2.2 },
     { wer: 'demir', bart: true, u: 0.4526, v: 0.50, hfov: 46, src: 'figur/f_d_schl.jpg', video: 'figur/kvid_d_schl.mp4?v=1', augen: [315, 326, 364, 321, 12], mund: [350, 382, 23], face: [342, 363, 55] }],
@@ -613,7 +613,10 @@ function belebe(room, name) {
   for (const g of WEGFIG[name]) addStandfigur(room, { ...g, blinzelTakt: g.takt ?? 3.3 });
 }
 // Gesichtsdaten der Zimmerbilder von Frau Kessler (je Textur)
-const KGES2 = {};
+const KGES2 = {
+  f_k_schl_ob: { augen: [530, 418, 584, 432, 12], mund: [554, 486, 22], face: [561, 462, 62] },
+  f_k_aufb_b: { augen: [385, 369, 449, 347, 16], mund: [434, 418, 28], face: [419, 394, 76] },
+  kfig_awr_b: { augen: [474, 396, 537, 371, 16], mund: [530, 443, 29], face: [513, 413, 74] } };
 const KGES = {
   kfig_g: { augen: [291, 264, 357, 253, 16], mund: [336, 330, 35], face: [333, 306, 76] }, kfig_g_hl: { augen: [295, 258, 366, 248, 17], mund: [341, 327, 37], face: [340, 300, 78] }, kfig_g_l: { augen: [296, 259, 365, 248, 17], mund: [341, 328, 36], face: [341, 302, 78] },
   kfig_n: { augen: [395, 295, 469, 291, 18], mund: [435, 384, 30], face: [439, 350, 84] }, kfig_n_hl: { augen: [394, 295, 468, 291, 18], mund: [435, 384, 30], face: [439, 350, 85] }, kfig_n_l: { augen: [394, 295, 469, 290, 17], mund: [436, 384, 30], face: [440, 350, 85] },
@@ -1105,7 +1108,7 @@ async function a5() {
         F.haube = c.k === 'ok'; await sag(c.k === 'ok' ? 'Die Haube sitzt, kein Haar schaut heraus.' : 'Eine Strähne schaut heraus. Herr Demir schiebt sie wortlos darunter.'); } },
     { id: 'brille', u: 0.33, v: 0.56, label: 'Brille', tun: async () => {
         const c = await mischenWahl([{ label: '„Ich nehme Ihre Brille jetzt mit, sie wartet im Zimmer.“', k: 'ok' }, { label: 'Die Brille auflassen, damit sie bis zur Narkose alles sieht. Herr Demir nimmt sie dann ab', k: 'still' }], 'Die Brille bleibt nicht im OP.');
-        F.brilleAb = c.k; kesslerBild('f_k_schl_ob'); if (c.k === 'ok') await say('kessler', 'Danke. Dann weiß ich, wo sie ist.'); else { await say('demir', 'Die Brille nehmt ihr bitte mit zurück. Im OP geht so etwas leicht verloren.'); await say('kessler', 'Oh. Jetzt ist alles verschwommen.'); } } },
+        F.brilleAb = c.k; if (c.k === 'ok') kesslerBild('f_k_schl_ob'); if (c.k === 'ok') await say('kessler', 'Danke. Dann weiß ich, wo sie ist.'); else { await say('demir', 'Die Brille nehmt ihr bitte mit zurück. Im OP geht so etwas leicht verloren.'); await sag('Du nimmst ihr die Brille ab.'); kesslerBild('f_k_schl_ob'); await say('kessler', 'Oh. Jetzt ist alles verschwommen.'); } } },
     { id: 'decke', u: 0.775, v: 0.52, label: 'Wärmeschrank', tun: async () => { F.decke = true; await sag('Du holst eine warme Decke. Frau Kessler zieht sie bis zum Kinn.'); } },
     { id: 'hd', u: 0.95, v: 0.47, label: 'Händedesinfektion', tun: haende }],
     { fertig: 'Frau Kessler wird umgelagert. Verabschieden', hinweis: () => 'Bevor sie auf die Liege wechselt: Was ist hier noch zu tun?' });
@@ -1346,7 +1349,7 @@ $('startB').onclick = () => { tonFreischalten(); tonVorladen(); los('b'); };
 window.__los = los; window.__F = F; window.__punkte = punkte;
 if (Q.get('station') === 'a' || Q.get('station') === 'b') { const s = Q.get('station'); $('start').querySelector('#start' + s.toUpperCase()).style.outline = '3px solid #ffd27a'; }
 window.__t = { marker: () => markers.filter(m => m.obj.visible).map(m => m.go), tap: id => { const m = markers.find(x => x.go === id); if (!m) return false; const r = markerResolve; markerResolve = null; setMarkers(current, []); r?.(m.go); return true; } };
-window.__figuren = figuren; window.__geh = (n, u, ld = 0.1) => goRoom(n, u, STAND, ld); window.__sprich = w => { sprecher = w; };
+window.__figuren = figuren; window.__kb = n => kesslerBild(n); window.__geh = (n, u, ld = 0.1) => goRoom(n, u, STAND, ld); window.__sprich = w => { sprecher = w; };
 window.__zeige = zeigeZustand; window.__F2 = F;
 
 </script>
