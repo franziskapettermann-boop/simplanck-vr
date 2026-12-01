@@ -83,7 +83,7 @@ const loadImg = src => new Promise((r, f) => { const i = new Image(); i.crossOri
 const rooms = {};
 async function buildRoom(name) {
   if (rooms[name]) return rooms[name];
-  const BILD_V = { zimmerk: 5, aufwachraumk2: 2 }, TIEFE = { zimmerk_nervoes: 'zimmerk', zimmerk_eile: 'zimmerk', aufwachraumk: 'aufwachraum', gangk: 'gang', aufzugk_a: 'aufzug', aufzugk_b: 'aufzug', opschleusek: 'opschleuse', flurk: 'flur', aufwachraumk2: 'aufwachraum' };
+  const BILD_V = { zimmerk: 6, zimmerk_nervoes: 2, zimmerk_eile: 2, aufwachraumk2: 2 }, TIEFE = { zimmerk_nervoes: 'zimmerk', zimmerk_eile: 'zimmerk', aufwachraumk: 'aufwachraum', gangk: 'gang', aufzugk_a: 'aufzug', aufzugk_b: 'aufzug', opschleusek: 'opschleuse', flurk: 'flur', aufwachraumk2: 'aufwachraum' };
   const [photo, depth] = await Promise.all([loadImg(name + '360.jpg?v=' + (BILD_V[name] || 1)), loadImg((TIEFE[name] || name) + '360_tiefe.png')]);
   const dc = document.createElement('canvas'); dc.width = depth.width; dc.height = depth.height;
   const dx = dc.getContext('2d'); dx.drawImage(depth, 0, 0); const dd = dx.getImageData(0, 0, dc.width, dc.height).data;
@@ -921,9 +921,9 @@ async function a2() {
         if (c.k === 'nichts') await sag('Die Brille bleibt liegen. Ob sie Linsen trägt, weißt du nicht.');
         pkt('kommunikation', c.k === 'fragen', 'Brille bis zur Schleuse gelassen');
       } },
-    { kt: 1, id: 'vital', u: 0.665, v: 0.60, label: 'Vitalzeichen', tun: async () => {
+    { kt: 1, id: 'vital', u: 0.369, v: 0.566, label: 'Vitalzeichen-Gerät', tun: async () => {
         const w = M({ gefasst: 'Blutdruck 124/78 · Puls 72 · Sättigung 98 % · Temperatur 36,6', nervoes: 'Blutdruck 152/92 · Puls 108 · Sättigung 98 % · Temperatur 36,7', eile: 'Blutdruck 138/86 · Puls 88 · Sättigung 98 % · Temperatur 36,6' });
-        await sag('Du legst die Manschette an und steckst das Pulsoxymeter auf.');
+        await sag('Du rollst das Messgerät ans Bett, legst die Manschette an, steckst den Fingerclip auf und misst im Ohr die Temperatur.');
         const c = await mischenWahl([
           { label: 'In die Kurve eintragen', k: 'ein' },
           { label: 'Eintragen und Herrn Olbrich Bescheid sagen', k: 'melden' },
@@ -1394,7 +1394,7 @@ const NUR = Q.has('nur') && (Q.get('station') === 'a' || Q.get('station') === 'b
 if (NUR) { const s = Q.get('station'); $('start' + (s === 'a' ? 'B' : 'A')).remove(); }
 if (Q.get('station') === 'a' || Q.get('station') === 'b') { const s = Q.get('station'); $('start').querySelector('#start' + s.toUpperCase()).style.outline = '3px solid #ffd27a'; }
 window.__t = { marker: () => markers.filter(m => m.obj.visible).map(m => m.go), tap: id => { const m = markers.find(x => x.go === id); if (!m) return false; const r = markerResolve; markerResolve = null; setMarkers(current, []); r?.(m.go); return true; } };
-window.__figuren = figuren; window.__F = F; window.__kb = n => kesslerBild(n); window.__geh = (n, u, ld = 0.1) => goRoom(n, u, STAND, ld); window.__sprich = w => { sprecher = w; };
+window.__figuren = figuren; window.__F = F; window.__blick = (u, ld = 0.1) => { yaw = (u - 0.5) * 2 * Math.PI; pitch = ld; }; window.__kb = n => kesslerBild(n); window.__geh = (n, u, ld = 0.1) => goRoom(n, u, STAND, ld); window.__sprich = w => { sprecher = w; };
 window.__zeige = zeigeZustand; window.__F2 = F;
 
 </script>
