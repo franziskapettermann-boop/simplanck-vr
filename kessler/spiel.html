@@ -583,7 +583,7 @@ function figurenTick(now) {
     const x = now * 1.0 + f.phase, ziel = spricht ? Math.max(0, 0.55 * Math.sin(x * 11.0) + 0.35 * Math.sin(x * 6.3 + 1.0) + 0.25 * Math.sin(x * 17.0) + 0.15) : 0;
     f.mundW += (Math.min(1, ziel) - f.mundW) * 0.35;
     if (f.vid) { const v = f.vid, an = spricht && f.vidAn, rest = (v.duration || 5) - v.currentTime;
-      if (an && (v.paused || v.ended)) { if (v.ended || f.vmix < 0.05) v.currentTime = 0; v.play().catch(() => { f.vidAn = false; }); }
+      if (an && (v.paused || v.ended)) { if (v.ended || f.vmix < 0.05) v.currentTime = 0; v.play().catch(() => { f.vidAn = false; f.vmix = 0; }); }
       let soll = an ? 1 : 0;
       if (!an && !v.paused && !v.ended && rest < 1.3) soll = 1;   // Satz zu Ende sprechen lassen: Video endet im Standbild
       if (v.ended && !an) { f.vmix = 0; soll = 0; }
@@ -656,7 +656,14 @@ const lesezeit = t => Math.min(10000, 1600 + t.replace(/<[^>]+>/g, '').length * 
 // Stimmen: ton/<fnv>.mp3, Schlüssel aus dem angezeigten Text (TON wird beim Bauen eingefügt)
 const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
 const tonCache = {};
-addEventListener('pointerdown', tonAn, { passive: true });
+let tonFrei = false;
+function tonFreischalten() { // Handy: Stummschalter ignorieren (iOS) und Audio mit stillem Klang entsperren; Videos erneut starten
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  const c = tonAn(); if (!c) return;
+  if (!tonFrei) { try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); tonFrei = true; } catch (e) {} }
+  for (const f of figuren) if (f.vid && !f.vidAn && f.vid.readyState > 0) f.vidAn = true;
+}
+addEventListener('pointerdown', tonFreischalten, { passive: true }); addEventListener('touchend', tonFreischalten, { passive: true });
 function ladeTon(k) { if (!tonCache[k]) tonCache[k] = fetch('ton/' + k + '.mp3?v=1').then(r => r.arrayBuffer()).then(b => tonAn().decodeAudioData(b)).catch(() => null); return tonCache[k]; }
 async function spieleTon(k) { const c = tonAn(); if (!c) return 0; const buf = await Promise.race([ladeTon(k), sleep(4000).then(() => null)]); if (!buf) return 0;
   const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.start(); return buf.duration; }
@@ -1311,8 +1318,8 @@ async function los(station) {
   try { for (const f of ablauf.slice(ab)) await f(); }
   catch (e) { sub('Fehler: ' + e.message); console.error(e); }
 }
-$('startA').onclick = () => { tonAn(); tonVorladen(); los('a'); };
-$('startB').onclick = () => { tonAn(); tonVorladen(); los('b'); };
+$('startA').onclick = () => { tonFreischalten(); tonVorladen(); los('a'); };
+$('startB').onclick = () => { tonFreischalten(); tonVorladen(); los('b'); };
 window.__los = los; window.__F = F; window.__punkte = punkte;
 if (Q.get('station') === 'a' || Q.get('station') === 'b') { const s = Q.get('station'); $('start').querySelector('#start' + s.toUpperCase()).style.outline = '3px solid #ffd27a'; }
 window.__t = { marker: () => markers.filter(m => m.obj.visible).map(m => m.go), tap: id => { const m = markers.find(x => x.go === id); if (!m) return false; const r = markerResolve; markerResolve = null; setMarkers(current, []); r?.(m.go); return true; } };
