@@ -569,7 +569,7 @@ function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = nul
   plane.position.copy(dirOf(u, v).multiplyScalar(D)); plane.lookAt(0, 0, 0); plane.renderOrder = 2;
   room.group.add(plane);
   let vid = null;
-  if (video) { vid = document.createElement('video'); Object.assign(vid, { src: video, muted: true, loop: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' }); vid.setAttribute('playsinline', ''); vid.load();
+  if (video) { vid = document.createElement('video'); Object.assign(vid, { src: video, muted: true, loop: false, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' }); vid.setAttribute('playsinline', ''); vid.load();
     const vt = new THREE.VideoTexture(vid); vt.colorSpace = THREE.NoColorSpace; vt.minFilter = THREE.LinearFilter; vt.generateMipmaps = false; mat.uniforms.vmap.value = vt; }
   const fig = { mat, plane, wer, room, u, vid, vidAn: !!vid, vmix: 0, phase: Math.random() * 9, mundW: 0, blinkAb: 1 + Math.random() * 2, blinkBis: 0, takt: blinzelTakt,
     setSrc: (s, g) => { fig.vidAn = false; const alt = mat.uniforms.map.value; mat.uniforms.map.value = lade(s); if (g) setGesicht(mat, g); setTimeout(() => alt.dispose(), 3000); } };
@@ -582,9 +582,12 @@ function figurenTick(now) {
     const spricht = Q.has('mundtest') || (sprecher && f.wer === sprecher);
     const x = now * 1.0 + f.phase, ziel = spricht ? Math.max(0, 0.55 * Math.sin(x * 11.0) + 0.35 * Math.sin(x * 6.3 + 1.0) + 0.25 * Math.sin(x * 17.0) + 0.15) : 0;
     f.mundW += (Math.min(1, ziel) - f.mundW) * 0.35;
-    if (f.vid) { const soll = spricht && f.vidAn ? 1 : 0;
-      if (soll && f.vid.paused) { if (f.vmix < 0.05) f.vid.currentTime = 0; f.vid.play().catch(() => { f.vidAn = false; }); }
-      f.vmix += (soll - f.vmix) * 0.12; if (!soll && f.vmix < 0.02) { f.vmix = 0; if (!f.vid.paused) f.vid.pause(); }
+    if (f.vid) { const v = f.vid, an = spricht && f.vidAn, rest = (v.duration || 5) - v.currentTime;
+      if (an && (v.paused || v.ended)) { if (v.ended || f.vmix < 0.05) v.currentTime = 0; v.play().catch(() => { f.vidAn = false; }); }
+      let soll = an ? 1 : 0;
+      if (!an && !v.paused && !v.ended && rest < 1.3) soll = 1;   // Satz zu Ende sprechen lassen: Video endet im Standbild
+      if (v.ended && !an) { f.vmix = 0; soll = 0; }
+      f.vmix += (soll - f.vmix) * (soll ? 0.2 : 0.25); if (!soll && f.vmix < 0.02) { f.vmix = 0; if (!v.paused) v.pause(); }
       f.mat.uniforms.vmix.value = f.vmix; if (f.vmix > 0.02) f.mundW = 0; }
     f.mat.uniforms.t.value = now + f.phase; f.mat.uniforms.mund.value = f.mundW;
     f.mat.uniforms.blink.value = Q.has('blinktest') ? 1 : Math.min(1, b * 1.6);
@@ -795,7 +798,7 @@ async function zeigeZustand() {
 }
 async function a2() {
   const room = await goRoom(ZIMMER[mood], 0.47, STAND, 0.08);
-  F.fig = addStandfigur(room, { ...KFIG[mood], ...KGES['kfig_' + { gefasst: 'g', nervoes: 'n', eile: 'e' }[mood]], wer: 'kessler', video: mood === 'gefasst' ? 'figur/kvid_g.mp4?v=1' : null, blinzelTakt: KFIG[mood].takt, src: 'figur/kfig_' + { gefasst: 'g', nervoes: 'n', eile: 'e' }[mood] + '.jpg?v=1' });
+  F.fig = addStandfigur(room, { ...KFIG[mood], ...KGES['kfig_' + { gefasst: 'g', nervoes: 'n', eile: 'e' }[mood]], wer: 'kessler', video: mood === 'gefasst' ? 'figur/kvid_g.mp4?v=2' : null, blinzelTakt: KFIG[mood].takt, src: 'figur/kfig_' + { gefasst: 'g', nervoes: 'n', eile: 'e' }[mood] + '.jpg?v=1' });
   await sag('Zimmer 4. Du klopfst und trittst ein. Frau Kessler sitzt im Bett.');
   await sayK({ gefasst: 'Guten Morgen. Ich mache nur noch schnell die Abwesenheitsnotiz fertig, dann gehöre ich Ihnen.', nervoes: 'Oh. Ist es schon so weit? Ich dachte, ich habe noch Zeit.', eile: '(am Telefon) Moment, hier kommt jemand. … Ja? Dauert das lange? Ich habe noch eine Frist um zwölf.' });
   const g = await mischenWahl([
