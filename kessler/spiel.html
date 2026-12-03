@@ -153,6 +153,20 @@ function bell() { // zweitoniger Gong
     g.gain.setValueAtTime(0.0001, actx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.4, actx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + t + 1.2);
     o.connect(g).connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 1.3); });
 }
+// Aufwachraum: leises Monitorpiepen im Hintergrund (Puls von Frau Kessler, Tonhöhe nach Sättigung, dazu ein zweiter Monitor weiter weg)
+let monTimer = null;
+function monitor(an) {
+  if (!an || SCHNELL) { clearInterval(monTimer); monTimer = null; return; }
+  if (monTimer) return;
+  const c = tonAn(), m = (VL[F.verlauf] || VL.ruhig).mon;
+  const plan = [{ iv: 60 / m.hf, f: 600 + (m.spo - 85) * 25, g: 0.022, n: c.currentTime + 0.3 }, { iv: 60 / 71, f: 980, g: 0.008, n: c.currentTime + 0.75 }];
+  const piep = (t, f, g) => { const o = c.createOscillator(), v = c.createGain(); o.type = 'sine'; o.frequency.value = f;
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + 0.01); v.gain.setValueAtTime(g, t + 0.06); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    o.connect(v).connect(c.destination); o.start(t); o.stop(t + 0.13); };
+  monTimer = setInterval(() => { if (c.state !== 'running') { for (const p of plan) p.n = c.currentTime + 0.3; return; }
+    for (const p of plan) { if (p.n < c.currentTime) p.n = c.currentTime + 0.05;
+      while (p.n < c.currentTime + 0.4) { piep(p.n, p.f, p.g); p.n += p.iv * (0.97 + Math.random() * 0.06); } } }, 150);
+}
 function tonAn() { actx = actx || new AudioContext(); if (actx.state !== 'running') actx.resume().catch(() => {}); return actx; }
 addEventListener('pointerdown', tonAn, true); addEventListener('touchend', tonAn, true); addEventListener('keydown', tonAn, true);
 const log = [];
@@ -527,7 +541,7 @@ function setGesicht(mat, g) {
   mat.uniforms.ew.value = e[4]; mat.uniforms.ep.value.set(e[0], e[1], e[2], e[3]);
   mat.uniforms.mp.value.set(m[0], m[1], m[2]); mat.uniforms.mw.value = (e[2] - e[0]) ** 2 + (e[3] - e[1]) ** 2 > 4 ? Math.atan2(e[3] - e[1], e[2] - e[0]) : 0; mat.uniforms.fc.value.set(f[0], f[1], f[2]);
 }
-function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = null, face = null, wer = null, bart = false, video = null, atem = 1.45, amp = 1, sway = 1, blinzelTakt = 3.5 }) {
+function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = null, face = null, wer = null, bart = false, video = null, pp = false, atem = 1.45, amp = 1, sway = 1, blinzelTakt = 3.5 }) {
   const lade = s => { const tx = new THREE.TextureLoader().load(s); tx.colorSpace = THREE.NoColorSpace; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; return tx; };
   const D = room.point(tu ?? u, tv ?? v, 0).length() * 0.92, w = 2 * D * Math.tan(hfov * Math.PI / 360);
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: {
@@ -541,7 +555,7 @@ function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = nul
   const machVid = url => { const v = document.createElement('video'); Object.assign(v, { src: url, muted: true, loop: false, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' }); v.setAttribute('playsinline', ''); v.load();
     const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.NoColorSpace; vt.minFilter = THREE.LinearFilter; vt.generateMipmaps = false; const alt = mat.uniforms.vmap.value; mat.uniforms.vmap.value = vt; if (alt) setTimeout(() => alt.dispose(), 3000); return v; };
   let vid = video ? machVid(video) : null;
-  const fig = { mat, plane, wer, room, u, vid, vidAn: !!vid, vmix: 0, phase: Math.random() * 9, mundW: 0, blinkAb: 1 + Math.random() * 2, blinkBis: 0, takt: blinzelTakt,
+  const fig = { mat, plane, wer, room, u, vid, pp, vidAn: !!vid, vmix: 0, phase: Math.random() * 9, mundW: 0, blinkAb: 1 + Math.random() * 2, blinkBis: 0, takt: blinzelTakt,
     setSrc: (s, g, v) => { if (v) { if (fig.vid) fig.vid.pause(); fig.vid = machVid(v); fig.vidAn = true; fig.vmix = 0; } else fig.vidAn = false; const alt = mat.uniforms.map.value; mat.uniforms.map.value = lade(s); if (g) setGesicht(mat, g); setTimeout(() => alt.dispose(), 3000); } };
   figuren.push(fig); return fig;
 }
@@ -554,7 +568,8 @@ function figurenTick(now) {
     f.mundW += (Math.min(1, ziel) - f.mundW) * 0.35;
     if (f.vid) { const v = f.vid, an = spricht && f.vidAn, dur = v.duration || 5;
       if (an) {
-        if (v.paused || v.ended) { if (v.ended || f.vmix < 0.05) v.currentTime = 0.15; v.play().catch(() => { f.vidAn = false; f.vmix = 0; }); }
+        if (f.pp) { v.loop = true; if (v.paused) v.play().catch(() => { f.vidAn = false; f.vmix = 0; }); }   // Hin-und-zurück-Schleife ohne Blinzeln
+        else if (v.paused || v.ended) { if (v.ended || f.vmix < 0.05) v.currentTime = 0.15; v.play().catch(() => { f.vidAn = false; f.vmix = 0; }); }
         else if (v.currentTime > dur - 0.8) v.currentTime = 0.7;   // solange gesprochen wird: im Sprechteil bleiben
       }
       f.vmix += ((an ? 1 : 0) - f.vmix) * (an ? 0.25 : 0.3);
@@ -566,10 +581,10 @@ function figurenTick(now) {
 }
 // Figuren auf dem Weg: je Raum (Ausschnitt u, v, Blickwinkel; Augen, Mund, Gesicht in Pixeln des Ausschnitts 1024)
 const WEGFIG = {
-  flurk: [{ wer: 'olbrich', bart: true, u: 0.487, v: 0.50, hfov: 40, src: 'figur/f_o_flur.jpg', video: 'figur/kvid_o_flur.mp4?v=1', augen: [512, 174, 571, 186, 14], mund: [534, 241, 31], face: [539, 222, 66] }],
+  flurk: [{ wer: 'olbrich', bart: true, u: 0.487, v: 0.50, hfov: 40, src: 'figur/f_o_flur.jpg', video: 'figur/kvid_o_flur2.mp4?v=1', pp: true, augen: [512, 174, 571, 186, 14], mund: [534, 241, 31], face: [539, 222, 66] }],
   gangk: [{ wer: 'olbrich', bart: true, u: 0.2276, v: 0.52, hfov: 34, src: 'figur/f_o_gang.jpg', video: 'figur/kvid_o_gang.mp4?v=1', augen: [554, 224, 578, 220, 8], mund: [554, 250, 13], face: [552, 228, 45] },
     { wer: 'kessler', u: 0.2515, v: 0.535, hfov: 24, src: 'figur/f_k_gang.jpg', video: 'figur/kvid_k_gang.mp4?v=1', augen: [459, 290, 508, 275, 12], mund: [510, 325, 23], face: [497, 311, 57], atem: 1.8, sway: 0.6 }],
-  aufzugk_a: [{ wer: 'olbrich', bart: true, u: 0.4316, v: 0.46, hfov: 40, src: 'figur/f_o_aufa.jpg', video: 'figur/kvid_o_aufa.mp4?v=1', augen: [675, 269, 712, 262, 11], mund: [670, 327, 18], face: [682, 292, 72] },
+  aufzugk_a: [{ wer: 'olbrich', bart: true, u: 0.4316, v: 0.46, hfov: 40, src: 'figur/f_o_aufa.jpg', video: 'figur/kvid_o_aufa2.mp4?v=1', pp: true, augen: [675, 269, 712, 262, 11], mund: [670, 327, 18], face: [682, 292, 72] },
     { wer: 'kessler', u: 0.4949, v: 0.515, hfov: 40, src: 'figur/f_k_aufa.jpg', video: 'figur/kvid_k_aufa.mp4?v=1', augen: [434, 280, 497, 269, 15], mund: [492, 329, 22], face: [470, 300, 70], atem: 2.0, sway: 0.6 },
     { wer: 'jule', u: 0.5642, v: 0.50, hfov: 40, src: 'figur/f_j_aufa.jpg', video: 'figur/kvid_j_aufa.mp4?v=1', augen: [375, 125, 375, 125, 9], mund: [377, 192, 12], face: [400, 150, 60], sway: 1.3 }],
   opschleusek: [{ wer: 'kessler', u: 0.2683, v: 0.56, hfov: 42, src: 'figur/f_k_schl.jpg', video: 'figur/kvid_k_schl.mp4?v=1', augen: [530, 418, 584, 432, 12], mund: [554, 486, 22], face: [561, 462, 62], atem: 2.0, sway: 0.6, takt: 2.2 },
@@ -604,6 +619,7 @@ const KFIG = {
 async function goRoom(name, lookU, h = STAND, lookDown = 0.05) {
   await Promise.all([gleiten(true), fadeTo(1)]);
   const room = await buildRoom(name);
+  monitor(/^aufwachraum/.test(name));
   setMarkers(room, []); markerResolve = null;
   if (current) scene.remove(current.group);
   scene.add(room.group); current = room;
