@@ -640,9 +640,12 @@ function tonFreischalten() { // Handy: Stummschalter ignorieren (iOS) und Audio 
 }
 addEventListener('pointerdown', tonFreischalten, { passive: true }); addEventListener('touchend', tonFreischalten, { passive: true });
 function ladeTon(k) { if (!tonCache[k]) tonCache[k] = fetch('ton/' + k + '.mp3?v=1').then(r => r.arrayBuffer()).then(b => tonAn().decodeAudioData(b)).catch(() => null); return tonCache[k]; }
-async function spieleTon(k) { const c = tonAn(); if (!c) return 0; const buf = await Promise.race([ladeTon(k), sleep(4000).then(() => null)]); if (!buf) return 0;
-  const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.start(); return buf.duration; }
-function tonVorladen() { if (SCHNELL) return; let i = 0; const ks = [...TON]; const n = () => { if (i < ks.length) ladeTon(ks[i++]).finally(() => setTimeout(n, 50)); }; n(); n(); }
+let tonQuelle = null;
+async function spieleTon(k) { const c = tonAn(); if (!c) return 0; const buf = await Promise.race([ladeTon(k), sleep(9000).then(() => null)]); if (!buf) return 0;
+  if (c.state !== 'running') { try { await Promise.race([c.resume(), sleep(800)]); } catch (e) {} if (c.state !== 'running') return 0; } // Ton nicht stauen: sonst spielen später alle auf einmal
+  if (tonQuelle) { try { tonQuelle.stop(); } catch (e) {} }
+  const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.start(); tonQuelle = s; s.onended = () => { if (tonQuelle === s) tonQuelle = null; }; return buf.duration; }
+function tonVorladen(st) { if (SCHNELL) return; let i = 0; const ks = st === 'b' ? [...TON_B, ...[...TON].filter(k => !TON_B.has(k))] : [...TON].filter(k => !TON_B.has(k)); const n = () => { if (i < ks.length) ladeTon(ks[i++]).finally(() => setTimeout(n, 50)); }; n(); n(); }
 async function say(who, text) { sub(`<b>${NAMES[who]}:</b> ${text}`); log.push(NAMES[who] + ': ' + text); sprecher = who; schauZu(who);
   try { const k = fnv(text); let d = 0; if (!SCHNELL && TON.has(k)) d = await spieleTon(k);
     if (d > 0) { await warte(d * 1000 - 80); if (sprecher === who) sprecher = null; await warte(Math.max(500, 1400 - d * 1000)); }
@@ -703,7 +706,8 @@ async function erkunden(room, dinge, { fertig, extras = [], hinweis, zwischen, h
 }
 
 // ---------- Stand der Runde ----------
-const TON = new Set(["01a6f4a7", "0221e3ab", "05d3cd16", "06d3f40e", "06f269ee", "072e0658", "07ca7ab4", "087de665", "09819203", "0ab75683", "0c12a823", "0dbe532c", "0fa19fd3", "112218f5", "13914c2a", "14ceb18d", "15507840", "18eb11d4", "1a5aa5f2", "1b16b049", "1b5b51d6", "1baac0a1", "1d63f3ca", "1de47438", "20fdbcf4", "2274de74", "23206408", "25cc6f10", "2917d569", "292db8f7", "2a29b621", "2a7ad4ab", "2ca94435", "2cca7d07", "307a74f1", "30b3a3c7", "30d0ca8d", "31b5089a", "326ed075", "34367ca4", "34728502", "3801fcc5", "390ca8da", "39281a6f", "3db5d94f", "413449e0", "4203fffb", "430fa243", "43615c5a", "450cc552", "45563886", "46d0a24d", "47bf00d0", "4cdbe174", "4dfe5715", "4e0e21f4", "4e3d6ce5", "50e554ad", "510bcb16", "51b392c1", "52054b08", "5226808e", "5256f343", "5258eed1", "528939fb", "53b83585", "53df3bd0", "5763ff6d", "57904412", "57b83cda", "57dc09dc", "5b0bdc94", "5bd2434a", "5e4849fe", "5e97587a", "5f571617", "5ff1c5c2", "635b4dda", "66acbd05", "671e7ed1", "68c8c9f1", "6a5a4fd8", "6b428f6b", "6c072d0e", "6c3cb52a", "6fe520ec", "6ff18e4e", "6ffbab46", "728ca42e", "7341eb6d", "73883fb3", "73cab2a2", "75672a8c", "75f9d3ee", "78945e79", "79b77abc", "7a2b856f", "7c53957c", "7f1f1627", "7f8104b4", "81f51496", "835b1d1a", "85eeb15c", "862b58c4", "873b69eb", "878cc8c4", "87e66a6d", "8b52fec0", "8ba63d38", "8f236d6f", "903810da", "9155b181", "929aa8ba", "951b03d3", "970c1657", "9780d13b", "97e162e0", "98d55a01", "9908a451", "9d554218", "a1466482", "a20d7fd0", "a3ee577f", "a4de5159", "a627ebf0", "a633d846", "a65adae1", "a6b21879", "a7cea180", "a8db8ecf", "a97479f5", "abdfc35a", "aefcb22a", "af33d575", "af92be48", "b0b26b1c", "b41a31b6", "b4558c9d", "b5922202", "b59d05d7", "b70ec5de", "b90beef6", "b93798cf", "bb84ed39", "bd80bdb5", "bd8b31d4", "bdf8b54e", "bf18d45b", "c0b33906", "c13ea897", "c540c8d7", "c5a9cebc", "c63201ce", "c664399c", "c7c0c1d9", "c9b3293c", "c9dd5937", "caec550d", "cb14642d", "cb29aa6e", "cb29ad0c", "cb3985d2", "cba220b7", "ccd1bfde", "cce2a8c1", "ce4d89f3", "cfa1fb8b", "cfe537d0", "d01cd5be", "d10efa09", "d149aa24", "d15731df", "d531cfca", "d7321236", "d86dc65d", "daf6526e", "dd69909c", "de52d477", "deee2641", "dfef0f95", "dffc013b", "e4463d28", "e914e903", "e997d54c", "ea126462", "eaaa231f", "ebf75284", "ec807a41", "ecd08eef", "edc0ff8e", "eddd4cb4", "ef4fa247", "ef7a942b", "f0f3c163", "f13447e3", "f4b1ee61", "f5c9b3df", "f5d058dd", "f5d081c7", "fc62b416", "fcf15c86", "fff45318"]);
+const TON_B = new Set(["0221e3ab", "06f269ee", "0c12a823", "0dbe532c", "112218f5", "13914c2a", "13a515c1", "15507840", "1b16b049", "2a7ad4ab", "2ca94435", "30d0ca8d", "390ca8da", "39281a6f", "413449e0", "450cc552", "45563886", "46d0a24d", "4cdbe174", "4dfe5715", "4e0e21f4", "510bcb16", "51b392c1", "52054b08", "53df3bd0", "57904412", "5ff1c5c2", "635b4dda", "63fd47e6", "66acbd05", "671e7ed1", "6b428f6b", "6c072d0e", "75672a8c", "7f8104b4", "85eeb15c", "8f236d6f", "970c1657", "a633d846", "a7b28d56", "a97479f5", "b0288bba", "b0b26b1c", "b4558c9d", "b5922202", "bb84ed39", "bd80bdb5", "bf18d45b", "c0b33906", "c13ea897", "c5a9cebc", "c7c0c1d9", "c9b3293c", "c9dd5937", "cb29aa6e", "ce4d89f3", "cfa1fb8b", "d01cd5be", "d531cfca", "d7321236", "dd69909c", "ec807a41", "ef4fa247", "ef7a942b", "f5c9b3df", "fcf15c86"]);
+const TON = new Set(["01a6f4a7", "0221e3ab", "05d3cd16", "06d3f40e", "06f269ee", "072e0658", "07ca7ab4", "087de665", "09819203", "0ab75683", "0c12a823", "0dbe532c", "0fa19fd3", "112218f5", "13914c2a", "13a515c1", "14ceb18d", "15507840", "18eb11d4", "1a5aa5f2", "1b16b049", "1b5b51d6", "1baac0a1", "1d63f3ca", "1de47438", "20fdbcf4", "2274de74", "23206408", "25cc6f10", "2917d569", "292db8f7", "2a29b621", "2a7ad4ab", "2ca94435", "2cca7d07", "307a74f1", "30b3a3c7", "30d0ca8d", "31b5089a", "326ed075", "34367ca4", "34728502", "3801fcc5", "390ca8da", "39281a6f", "3db5d94f", "413449e0", "4203fffb", "430fa243", "43615c5a", "450cc552", "45563886", "46d0a24d", "47bf00d0", "4cdbe174", "4dfe5715", "4e0e21f4", "4e3d6ce5", "50e554ad", "510bcb16", "51b392c1", "52054b08", "5226808e", "5256f343", "5258eed1", "528939fb", "53b83585", "53df3bd0", "5763ff6d", "57904412", "57b83cda", "57dc09dc", "5b0bdc94", "5bd2434a", "5e4849fe", "5e97587a", "5f571617", "5ff1c5c2", "635b4dda", "63fd47e6", "66acbd05", "671e7ed1", "68c8c9f1", "6a5a4fd8", "6b428f6b", "6c072d0e", "6c3cb52a", "6fe520ec", "6ff18e4e", "6ffbab46", "728ca42e", "7341eb6d", "73883fb3", "73cab2a2", "75672a8c", "75f9d3ee", "78945e79", "79b77abc", "7a2b856f", "7c53957c", "7f1f1627", "7f8104b4", "81f51496", "835b1d1a", "85eeb15c", "862b58c4", "873b69eb", "878cc8c4", "87e66a6d", "8b52fec0", "8ba63d38", "8f236d6f", "903810da", "9155b181", "929aa8ba", "951b03d3", "970c1657", "9780d13b", "97e162e0", "98d55a01", "9908a451", "9d554218", "a1466482", "a20d7fd0", "a3ee577f", "a4de5159", "a627ebf0", "a633d846", "a65adae1", "a6b21879", "a7b28d56", "a7cea180", "a8db8ecf", "a97479f5", "abdfc35a", "aefcb22a", "af33d575", "af92be48", "b0288bba", "b0b26b1c", "b41a31b6", "b4558c9d", "b5922202", "b59d05d7", "b70ec5de", "b90beef6", "b93798cf", "bb84ed39", "bd80bdb5", "bd8b31d4", "bdf8b54e", "bf18d45b", "c0b33906", "c13ea897", "c540c8d7", "c5a9cebc", "c63201ce", "c664399c", "c7c0c1d9", "c9b3293c", "c9dd5937", "caec550d", "cb14642d", "cb29aa6e", "cb29ad0c", "cb3985d2", "cba220b7", "ccd1bfde", "cce2a8c1", "ce4d89f3", "cfa1fb8b", "cfe537d0", "d01cd5be", "d10efa09", "d149aa24", "d15731df", "d531cfca", "d7321236", "d86dc65d", "daf6526e", "dd69909c", "de52d477", "deee2641", "dfef0f95", "dffc013b", "e4463d28", "e914e903", "e997d54c", "ea126462", "eaaa231f", "ebf75284", "ec807a41", "ecd08eef", "edc0ff8e", "eddd4cb4", "ef4fa247", "ef7a942b", "f0f3c163", "f13447e3", "f4b1ee61", "f5c9b3df", "f5d058dd", "f5d081c7", "fc62b416", "fcf15c86", "fff45318"]);
 const PAT = { name: 'Kessler', vor: 'Sabine', geb: '12.03.1982' }; // Vorname und Geburtsdatum noch mit der Akte der Simulation abgleichen
 const MOODS = ['gefasst', 'nervoes', 'eile'];
 const TF = { gefasst: 'gefasst', nervoes: 'sehr nervös', eile: 'gereizt und in Eile' };
@@ -1203,7 +1207,7 @@ function bogenBild() {
   y += 14; g.strokeStyle = '#1d3b5c'; g.lineWidth = 2; g.beginPath(); g.moveTo(60, y); g.lineTo(940, y); g.stroke(); y += 38;
   g.fillStyle = '#111'; g.font = '600 22px system-ui'; g.fillText('Im Aufwachraum gegeben', 60, y); y += 36;
   for (const t of V().gaben) { hand(g, t, 60, y, 24); y += 38; } hand(g, 'Infusion Ringer-Lösung 1000 ml läuft', 60, y, 24); y += 46;
-  g.fillStyle = '#111'; g.font = '600 22px system-ui'; g.fillText('Ausscheidung · Verband', 60, y); y += 36; hand(g, 'Blasenkatheter: 13:30 geleert 200 ml (verworfen)', 60, y, 24); y += 38; hand(g, 'Pflaster Nabel: kleiner Fleck, Rand markiert 14:10', 60, y, 24); y += 46;
+  g.fillStyle = '#111'; g.font = '600 22px system-ui'; g.fillText('Ausscheidung · Verband', 60, y); y += 36; hand(g, 'Blasenkatheter: 13:30 geleert 200 ml (verworfen)', 60, y, 24); y += 38; hand(g, 'Pflaster Nabel 14:10: Fleck trocken, ca. 1 cm', 60, y, 24); y += 46;
   g.fillStyle = '#111'; g.font = '600 22px system-ui'; g.fillText('Anordnungen', 60, y); y += 34;
   g.font = '20px system-ui'; for (const t of ['Im Aufwachraum bei Schmerz über 3 in Ruhe: Piritramid 3 mg i.v.', 'Station: Vitalzeichen 1. Stunde alle 15 min, 2. Stunde alle 30 min', 'Schmerzmittel nach Schema der Station', 'Mittel gegen Übelkeit: bei Bedarf  →  gegeben: ______', 'Trinken: schluckweise Wasser, wenn wach und ohne Übelkeit', 'Blasenkatheter heute 20 Uhr entfernen, Spontanurin bis 2 Uhr', 'Verband bleibt zu, Vorlage kontrollieren']) { g.fillText('• ' + t, 60, y); y += 31; }
   return cv;
@@ -1263,9 +1267,9 @@ async function b6() {
       { k: 'aus', label: '„Zieht der Schmerz irgendwohin weiter?“' }, { k: 'hilft', label: '„Ist es so auszuhalten, oder brauchen Sie etwas?“' },
       { k: 'aushalten', label: '„Das halten Sie doch noch aus bis zur Station, oder?“' }, { k: 'janein', label: '„Haben Sie Schmerzen, ja oder nein?“' }];
     const g = await mehrfach('Frau Aksoy sagte: „Schmerzen im Rahmen.“ Fragen Sie selbst genau nach. Sie haben Zeit für vier Fragen.', mischen(FR), 4);
-    for (const k of ['wo', 'wie', 'zahl', 'seit', 'aus', 'hilft']) if (g.has(k)) await say('kessler', A[k]);
-    if (g.has('janein')) await say('kessler', 'Ja.');
-    if (g.has('aushalten')) await say('kessler', 'Wenn Sie meinen …');
+    for (const k of ['wo', 'wie', 'zahl', 'seit', 'aus', 'hilft']) if (g.has(k)) { await sag('Sie fragen: ' + FR.find(x => x.k === k).label); await say('kessler', A[k]); }
+    if (g.has('janein')) { await sag('Sie fragen: ' + FR.find(x => x.k === 'janein').label); await say('kessler', 'Ja.'); }
+    if (g.has('aushalten')) { await sag('Sie fragen: ' + FR.find(x => x.k === 'aushalten').label); await say('kessler', 'Wenn Sie meinen …'); }
     F.nrs = g.has('zahl'); F.schmerzGenau = ['wo', 'wie', 'zahl', 'seit', 'aus', 'hilft'].filter(k => g.has(k)).length;
     pkt('beobachten', F.schmerzGenau >= 4 && g.has('zahl'), 'Schmerz genau erfragt: Ort, Art, Stärke in Ruhe und Bewegung, Verlauf');
     if (!g.has('zahl')) await sag('Eine Zahl für den Schmerz haben Sie nicht.');
@@ -1296,7 +1300,7 @@ async function b6() {
           { k: 'schlaf', label: '„Schlafen Sie ruhig weiter.“' }, { k: 'gut', label: '„Alles gut bei Ihnen, oder?“' }, { k: 'nick', label: '„Nicken Sie, wenn Sie mich hören.“' }]), 2);
         const wachGeprueft = g.has('name') && g.has('ort');
         if (vl === 'atmung') {
-          await sag('Sie öffnet kurz die Augen. „Kess… ler …“ Die Augen fallen wieder zu, mitten im Wort.');
+          await sag('Sie öffnet kurz die Augen.'); await say('kessler', 'Kess… ler …'); await sag('Die Augen fallen wieder zu, mitten im Wort.');
           const c = await mischenWahl([
             { label: 'Laut ansprechen, an der Schulter berühren und die Atemzüge zählen', k: 'ok' },
             { label: 'Schlafen lassen. Nach der Narkose braucht sie vor allem Ruhe', k: 'schlaf' },
@@ -1304,7 +1308,7 @@ async function b6() {
           let af = 0;
           if (c.k === 'ok') { await sag('„Frau Kessler!“ Sie blinzelt. Sie zählen 30 Sekunden lang mit: Der Brustkorb hebt sich viermal.');
             af = (await choose([{ label: '4 pro Minute', k: 4 }, { label: '8 pro Minute', k: 8 }, { label: '12 pro Minute', k: 12 }, { label: '16 pro Minute', k: 16 }], 'Welche Atemfrequenz ist das?')).k;
-            await say('kessler', 'Die Umsatzsteuer … bis zum Zehnten …'); await sag('Dann fallen ihr die Augen wieder zu. Nach Schmerzen gefragt, murmelt sie: „Eins … geht schon.“'); F.nrs = true; }
+            await say('kessler', 'Die Umsatzsteuer … bis zum Zehnten …'); await sag('Dann fallen ihr die Augen wieder zu. Sie fragen nach Schmerzen.'); await say('kessler', 'Eins … geht schon.'); F.nrs = true; }
           else if (c.k === 'flach') await sag('Flach liegend atmet sie noch flacher. Sie stellen das Kopfteil wieder hoch.');
           else await sag('Sie schläft. Ihr Brustkorb hebt sich selten.');
           F.schlaefrigErkannt = c.k === 'ok' && af === 8;
@@ -1348,21 +1352,21 @@ async function b6() {
           { label: 'Decke kurz zurückschlagen und nachsehen. Sie döst ja, das geht am schnellsten', k: 'schnell' }], 'Sie wollen Bauch und Vorlage ansehen. Wie gehen Sie vor?');
         if (a.k === 'schnell') { await sag('Herr Brenner in Bett drei hebt den Kopf: „Oh. Guten Tag.“ Frau Kessler zieht die Decke hoch.'); if (vl !== 'atmung') await say('kessler', 'Könnten Sie bitte den Vorhang zumachen?'); await sag('Sie ziehen den Vorhang zu und Handschuhe an.'); }
         pkt('kommunikation', a.k === 'ok', 'Vor dem Aufdecken angekündigt und Sichtschutz geschlossen');
-        zeigeBlatt(F.verlauf === 'kreislauf' ? 'figur/kb_bauch_blut.jpg?v=1' : 'figur/kb_bauch.jpg?v=1');
+        zeigeBlatt(F.verlauf === 'kreislauf' ? 'figur/kb_bauch_blut.jpg?v=2' : 'figur/kb_bauch.jpg?v=2');
         const c = await mischenWahl(vl === 'kreislauf' ? [
-          { label: 'Der Fleck ist frisch und größer als die Markierung, die Vorlage hellrot. Neuen Rand mit Uhrzeit markieren und sofort melden', k: 'ok' },
+          { label: 'Der Fleck ist frisch, hellrot und viel größer als die 1 cm von 14:10. Vorlage hellrot. Größe mit Uhrzeit dokumentieren und sofort melden', k: 'ok' },
           { label: 'Frische Vorlage einlegen und ein Pflaster darüberkleben, dann ist es für den Transport sauber', k: 'decken' },
           { label: 'Etwas Blut ist nach einer Gebärmutter-OP zu erwarten. Auf Station weiter beobachten', k: 'normal' }] : [
-          { label: 'Der Fleck liegt in der Markierung von 14:10 Uhr und ist trocken. Vorlage: wenig, bräunlich. Mit Uhrzeit notieren', k: 'ok' },
+          { label: 'Kleiner trockener Fleck, wie um 14:10 im Bogen notiert (ca. 1 cm). Vorlage: wenig, bräunlich. Mit Uhrzeit dokumentieren', k: 'ok' },
           { label: 'Blut am Pflaster: Verband sofort abnehmen und die Wunde ansehen', k: 'ab' },
           { label: 'Der Fleck am Nabel ist frisch. Frau Aksoy sofort herholen', k: 'alarm' }], 'Bauch und Vorlage (Bild antippen: größer). Was sehen Sie, und was folgt daraus?');
         verbergeBlatt();
         F.bauchOk = c.k === 'ok';
-        if (vl === 'kreislauf' && c.k === 'ok') { F.bauchMarkiert = true; await sag('Sie zeichnen den neuen Rand nach und schreiben 15:17 daneben. Der Bauch fühlt sich gespannt an.'); }
+        if (vl === 'kreislauf' && c.k === 'ok') { F.bauchMarkiert = true; await sag('Sie messen: Der Fleck ist jetzt etwa 5 cm groß. Sie notieren „15:17 Uhr, Pflaster Nabel: frisch durchgeblutet, ca. 5 cm“. Der Bauch fühlt sich gespannt an.'); }
         if (c.k === 'decken') await sag('Das neue Pflaster ist nach einer Minute wieder rot.');
         if (c.k === 'ab') await sag('„Verband bleibt zu“, steht in der Anordnung. Sie lassen das Pflaster, wo es ist.');
-        if (c.k === 'alarm') await say('aksoy', 'Der Fleck ist trocken und liegt in meiner Markierung von 14:10. Genau dafür ist die Markierung da. Aber gut, dass Sie hinsehen.');
-        pkt('beobachten', c.k === 'ok', 'Verband und Vorlage beurteilt: Markierung, Farbe, Menge');
+        if (c.k === 'alarm') await say('aksoy', 'Der Fleck ist trocken und so groß wie um 14:10, steht im Bogen. Genau dafür schreibt man es auf. Aber gut, dass Sie hinsehen.');
+        pkt('beobachten', c.k === 'ok', 'Verband und Vorlage beurteilt: Größe, Farbe, Menge');
         await sag('Decke wieder zu. Handschuhe aus.'); } },
     { um: 1, id: 'schale', u: 0.527, v: 0.663, label: 'Nierenschale', tun: async () => { ges.add('schale'); await sag('Eine Nierenschale liegt auf der Decke, leer.'); } },
     { fl: 1, id: 'urin', u: 0.455, v: 0.83, label: 'Urinbeutel', tun: async () => {
@@ -1419,7 +1423,7 @@ async function b6() {
       { label: '„Sie ist mir zu schläfrig, und sie atmet zu langsam.“', k: 'atmung' },
       { label: '„Ich kann es nicht genau sagen. Ich habe ein ungutes Gefühl.“', k: 'gefuehl' }], 'Frau Aksoy dreht sich um: „Warum?“');
     if (bereit) {
-      await say('aksoy', 'Das sehe ich nicht. Werte in Ordnung, Schmerz drei, der Fleck trocken und in der Markierung. Was genau haben Sie beobachtet?');
+      await say('aksoy', 'Das sehe ich nicht. Werte in Ordnung, Schmerz drei, der Fleck trocken und nicht größer geworden. Was genau haben Sie beobachtet?');
       await say('olbrich', 'Nachfragen ist nie falsch. Aber sag, was du gesehen hast, nicht nur, was du fühlst. Wir fahren.');
       pkt('sicherheit', false, 'Vor der Übernahme richtig entschieden: fahren oder stoppen');
     } else {
@@ -1428,7 +1432,7 @@ async function b6() {
       await say('aksoy', 'Was genau haben Sie gesehen? Zahlen, bitte.');
       const OBS = [
         { k: 's1', v: 'schmerz', label: 'Schmerz 7 in Ruhe, krampfartig, zunehmend' }, { k: 's2', v: 'schmerz', label: 'Puls 104, Atmung 22 und flach' },
-        { k: 'k1', v: 'kreislauf', label: 'Blutdruck 94/56, Puls 112, blass und kaltschweißig' }, { k: 'k2', v: 'kreislauf', label: 'Pflaster am Nabel blutet frisch über die Markierung' }, { k: 'k3', v: 'kreislauf', label: 'Nur 40 ml dunkler Urin seit 13:30 Uhr' },
+        { k: 'k1', v: 'kreislauf', label: 'Blutdruck 94/56, Puls 112, blass und kaltschweißig' }, { k: 'k2', v: 'kreislauf', label: 'Pflaster am Nabel frisch durchgeblutet, ca. 5 cm statt 1 cm um 14:10' }, { k: 'k3', v: 'kreislauf', label: 'Nur 40 ml dunkler Urin seit 13:30 Uhr' },
         { k: 'a1', v: 'atmung', label: 'Schläft mitten im Satz ein' }, { k: 'a2', v: 'atmung', label: 'Atemfrequenz 8, Sättigung 90 % ohne Sauerstoff' },
         { k: 'x1', v: 'x', label: 'Schulterschmerz 2, ziehend' }];
       const o = await mehrfach('Nennen Sie Ihre Beobachtungen. Höchstens drei.', mischen(OBS), 3);
@@ -1446,7 +1450,7 @@ async function b6() {
         await say('kessler', 'Jetzt geht es. Danke, dass Sie gefragt haben.');
       } else if (vl === 'kreislauf') {
         await say('aksoy', 'Zeigen Sie. … Dr. Lindner, bitte an Bett zwei!');
-        await sag('Die Anästhesistin sieht Monitor, Bauch und Vorlage an und ruft den Operateur an. Die Infusion läuft schneller' + (F.bauchMarkiert ? '. Ihre Markierung von 15:17 Uhr hilft: Der Fleck wird nicht mehr größer.' : ', der Rand am Pflaster wird neu markiert.'));
+        await sag('Die Anästhesistin sieht Monitor, Bauch und Vorlage an und ruft den Operateur an. Die Infusion läuft schneller' + (F.bauchMarkiert ? '. Ihr Eintrag von 15:17 Uhr hilft beim Vergleich: Der Fleck wird nicht mehr größer.' : '. Niemand weiß genau, wie groß der Fleck vorhin war.'));
         await sag('25 Minuten später: Blutdruck 110/68, Puls 92. Die neue Vorlage ist fast trocken.');
         await say('aksoy', 'Sie darf auf Station, mit Auflage: Vitalzeichen, Verband und Vorlage alle 15 Minuten, Urinmenge jede Stunde. Wird der Fleck größer oder fällt der Druck, ruft ihr sofort an.');
         await say('olbrich', '(leise) Das war genau richtig. Ein Wert allein ist eine Zahl. Drei zusammen sind ein Bild.');
@@ -1624,7 +1628,7 @@ const MOMENTE = {
   'Schmerz genau erfragt: Ort, Art, Stärke in Ruhe und Bewegung, Verlauf': { ort: 'Im Aufwachraum', gut: 'Sie haben den Schmerz genau erfragt, nicht nur die Zahl.', offen: 'Sie haben den Schmerz nur grob erfragt.', wirkt: '„Schmerzen im Rahmen“ bleibt eine Behauptung. Niemand weiß, wo, wie und ob es mehr wird.', warum: 'Zur Schmerzerfassung gehören Ort, Art, Stärke in Ruhe und bei Bewegung, Verlauf und ob die Patientin etwas braucht. Suggestivfragen liefern die Antwort, die man hören will.', frage: 'Welche Ihrer Fragen hat am meisten verraten?' },
   'Schmerz richtig eingeordnet: erwartbar, zu stark oder zunehmend': { ort: 'Im Aufwachraum', gut: 'Sie haben aus den Antworten den richtigen Schluss gezogen.', offen: 'Ihr Schluss passte nicht zu ihren Antworten.', wirkt: 'Ein starker oder zunehmender Schmerz fährt mit, oder ein erwartbarer Schmerz macht Alarm.', warum: 'Nach dem Expertenstandard Schmerzmanagement: mehr als 3 in Ruhe oder mehr als 5 bei Bewegung, oder die Patientin wünscht etwas, dann ärztliche Anordnung umsetzen oder anpassen lassen. Ein Schmerz, der zunimmt, wird gemeldet, auch wenn die Zahl noch klein ist.', frage: 'Ab welcher Zahl hätten Sie gemeldet, und warum nicht nur wegen der Zahl?' },
   'Schulterschmerz ernst genommen und weitergegeben': { ort: 'Im Aufwachraum', gut: 'Sie haben den Schulterschmerz erklärt und mit einer Zahl erfragt.', offen: 'Der Schulterschmerz wurde nicht erfragt oder falsch erklärt.', wirkt: 'Sie macht sich Sorgen um ihre Schulter.', warum: 'Nach einer Bauchspiegelung reizt das restliche Gas das Zwerchfell, der Schmerz zieht in die Schulter. Das ist typisch und vergeht in ein bis zwei Tagen. Erfragt und weitergegeben wird er trotzdem.', frage: 'Wie erklären Sie ihr den Schulterschmerz in einem Satz?' },
-  'Verband und Vorlage beurteilt: Markierung, Farbe, Menge': { ort: 'Im Aufwachraum', gut: 'Sie haben Verband und Vorlage richtig beurteilt.', offen: 'Verband und Vorlage haben Sie nicht richtig eingeschätzt.', wirkt: 'Eine Nachblutung fährt unbemerkt mit, oder ein alter trockener Fleck löst Alarm aus.', warum: 'Die Markierung mit Uhrzeit zeigt, ob ein Fleck wächst. Trocken und bräunlich ist alt. Hellrot, feucht und über die Markierung hinaus ist frisch: neu markieren und sofort melden. Der Verband bleibt zu.', frage: 'Woran sehen Sie, ob ein Fleck alt oder frisch ist?' },
+  'Verband und Vorlage beurteilt: Größe, Farbe, Menge': { ort: 'Im Aufwachraum', gut: 'Sie haben Verband und Vorlage richtig beurteilt.', offen: 'Verband und Vorlage haben Sie nicht richtig eingeschätzt.', wirkt: 'Eine Nachblutung fährt unbemerkt mit, oder ein alter trockener Fleck löst Alarm aus.', warum: 'Auf das Pflaster wird nichts geschrieben. Größe in Zentimetern, Farbe und Uhrzeit kommen in die Dokumentation, so sieht man, ob ein Fleck wächst. Trocken und bräunlich ist alt. Hellrot, feucht und größer als zuletzt dokumentiert ist frisch: dokumentieren und sofort melden. Der Verband bleibt zu.', frage: 'Woran sehen Sie, ob ein Fleck alt oder frisch ist?' },
   'Urinmenge mit der Zeit seit dem Leeren beurteilt': { ort: 'Im Aufwachraum', gut: 'Sie haben die Urinmenge auf die Zeit bezogen und richtig beurteilt.', offen: 'Sie haben die Urinmenge nicht auf die Zeit bezogen oder falsch beurteilt.', wirkt: 'Niemand merkt, ob die Niere genug arbeitet.', warum: 'Faustregel: mindestens 0,5 ml pro Kilogramm Körpergewicht in der Stunde, bei Frau Kessler (etwa 70 kg) etwa 35 ml. Wenig und dunkler Urin zusammen mit fallendem Blutdruck ist ein Warnzeichen. Erst den Schlauch prüfen, dann melden.', frage: 'Wie viel Urin hätte in 1¾ Stunden mindestens im Beutel sein müssen?' },
   'Bei Alarm zuerst die Patientin angesehen': { ort: 'Im Aufwachraum', gut: 'Beim Alarm haben Sie zuerst Frau Kessler angesehen.', offen: 'Beim Alarm haben Sie zuerst auf das Gerät reagiert.', wirkt: 'Ein quittierter Alarm überwacht niemanden.', warum: 'Erst die Patientin: Farbe, Atmung, Ansprechbarkeit. Dann das Gerät: Sitzt der Sensor? Ein Alarm wird nie stumm geschaltet, ohne hinzusehen.', frage: 'Was sehen Sie in drei Sekunden an einer Patientin?' },
   'Schläfrigkeit erkannt und Atmung selbst ausgezählt': { ort: 'Im Aufwachraum', gut: 'Sie haben gemerkt, wie schläfrig sie ist, und die Atmung ausgezählt.', offen: 'Die Schläfrigkeit wurde hingenommen oder die Atmung nicht richtig ausgezählt.', wirkt: 'Sie schläft immer tiefer, und niemand zählt mit.', warum: 'Nach einem starken Schmerzmittel können Wachheit und Atmung nachlassen. Wer im Satz einschläft, wird angesprochen, berührt und ausgezählt: 30 Sekunden zählen, mal zwei.', frage: 'Ab welcher Atemfrequenz holen Sie sofort Hilfe?' },
@@ -1701,8 +1705,8 @@ async function los(station) {
   try { for (const f of ablauf.slice(ab)) await f(); }
   catch (e) { sub('Fehler: ' + e.message); console.error(e); }
 }
-$('startA').onclick = () => { tonFreischalten(); tonVorladen(); los('a'); };
-$('startB').onclick = () => { tonFreischalten(); tonVorladen(); los('b'); };
+$('startA').onclick = () => { tonFreischalten(); tonVorladen('a'); los('a'); };
+$('startB').onclick = () => { tonFreischalten(); tonVorladen('b'); los('b'); };
 window.__los = los; window.__F = F; window.__punkte = punkte;
 const NUR = Q.has('nur') && (Q.get('station') === 'a' || Q.get('station') === 'b');
 if (NUR) { const s = Q.get('station'); $('start' + (s === 'a' ? 'B' : 'A')).remove(); }
