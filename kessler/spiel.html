@@ -1662,6 +1662,67 @@ const BEREICHE = [
   { k: 'kommunikation', name: 'Kommunikation', tipp: 'Sagen, wer Sie sind und was als Nächstes kommt. Fragen ernst nehmen und weitergeben.' },
   { k: 'uebergabe', name: 'Übergabe', tipp: 'Beobachtungen statt Bewertungen. Bei Lücken nachfragen, bevor Sie übernehmen.' },
   { k: 'beobachten', name: 'Beobachten', tipp: 'Von Kopf bis Fuß selbst nachsehen und Werte beurteilen, nicht nur notieren.' }];
+const BESSER = {
+  "Hände vor dem ersten Kontakt mit Frau Kessler desinfiziert": "Vor dem ersten Berühren (Hand, Decke, Monitorkabel) immer erst zum Spender: 30 Sekunden einreiben.",
+  "Hände nach Kontakt mit Urin oder Vorlage desinfiziert": "Direkt nach Urinbeutel, Vorlage oder Verband die Hände desinfizieren – noch bevor Sie etwas anderes anfassen.",
+  "Hände nach dem Patientenkontakt desinfiziert, bevor Sie gehen": "Bevor Sie das Bett loslassen und weitergehen: Hände desinfizieren.",
+  "Angeklopft, bevor Sie ins Zimmer gegangen sind": "Klopfen, kurz warten, dann eintreten. Das Zimmer ist ihr privater Raum.",
+  "Mit Namen und Anliegen vorgestellt": "Sagen Sie: „Ich bin … , Auszubildende. Ich komme, um Sie für die OP vorzubereiten.“",
+  "Identität aktiv erfragt": "Offen fragen: „Wie heißen Sie, wann sind Sie geboren?“ Nicht: „Sie sind doch Frau Kessler?“",
+  "Armband ersetzt und abgeglichen": "Neues Armband anlegen und Name und Geburtsdatum mit der Akte vergleichen.",
+  "Auf dem Weg gesagt, was als Nächstes kommt": "Unterwegs kurz ankündigen: „Gleich sind wir an der Schleuse, dort übergebe ich Sie.“",
+  "Bedenken mit Beobachtungen und Zahlen begründet": "Nicht „sie sieht schlecht aus“, sondern z. B.: „Blutdruck 94/56, Puls 112, Fleck 5 cm statt 1 cm.“",
+  "Bei Alarm zuerst die Patientin angesehen": "Erst die Patientin ansehen und ansprechen (Atmung, Farbe), dann das Gerät prüfen.",
+  "Bei Atemnot im Aufzug richtig gehandelt": "Ansprechen, Oberkörper hoch, Sauerstoff, Hilfe holen und zurück in den Aufwachraum.",
+  "Bei fehlendem Spontanurin in der richtigen Reihenfolge gehandelt": "Reihenfolge: Ruhe und aufrecht setzen, zum Wasserlassen anregen, Blasenscan und melden, Einmalkatheter nur auf Anordnung.",
+  "Bei Übelkeit zuerst gesichert, dann gemeldet": "Erst Kopf zur Seite, Nierenschale und Zellstoff, dann melden.",
+  "Beim Kreislaufeinbruch richtig gehandelt": "Sofort stoppen, Beine hoch, Hilfe rufen, zurück in den Aufwachraum.",
+  "Beobachtungsschwerpunkte für die ersten zwei Stunden gewählt": "Wählen Sie, was nach dieser OP gefährlich werden kann: Atmung, Kreislauf, Schmerz, Verband/Blutung, Urin, Übelkeit.",
+  "Bett in sinnvoller Reihenfolge fahrbereit gemacht": "Erst bremsen und sichern, dann Kabel lösen, Gitter hoch, zuletzt Bremse lösen.",
+  "Brille bis zur Schleuse gelassen": "Die Brille bleibt bis zur Schleuse bei ihr. Sie hilft bei Orientierung und Angst.",
+  "Brille zurückgegeben": "Brille gleich nach der Rückkehr wieder aufsetzen lassen – sie braucht sie zur Orientierung.",
+  "Bruch der Schweigepflicht erkannt": "Keine Auskunft an Fremde oder am Telefon. Freundlich auf die Patientin oder die Ärztin verweisen.",
+  "Checkliste geprüft abgearbeitet": "Jeden Punkt der OP-Checkliste selbst prüfen, nicht nur abhaken.",
+  "Die kleinen Punkte der Checkliste geklärt": "Auch Kleinigkeiten (Nagellack, Zahnersatz, Schmuck) klären und vermerken.",
+  "Ehering erklärt und gefragt": "Erklären, warum der Ring ab muss (Schwellung, Strom), und fragen, ob er abgenommen oder abgeklebt werden soll.",
+  "Erneute Prüfung an der Schleuse begründet": "Erklären: „Hier wird noch einmal geprüft – das ist zu Ihrer Sicherheit.“",
+  "Fehlende Unterschrift gemeldet": "Fehlende Unterschrift sofort melden. Ohne Einwilligung geht sie nicht in den OP.",
+  "Freundlich eine Grenze gesetzt": "Freundlich, aber klar: „Das darf ich nicht. Ich frage gern nach.“",
+  "Für die Abholung richtig gepackt": "Mitnehmen: Nierenschale, Zellstoff, Überwachungsbogen, Blutdruckgerät, Brille. Laptop, Essen, Waschzeug, Blumen bleiben auf Station.",
+  "Ihren Wunsch nach etwas Zeit aufgegriffen und Zeit abgesprochen": "Nachfragen und eine Zeit vereinbaren: „Ich komme in zehn Minuten wieder.“",
+  "Im Aufwachraum selbst nachgesehen": "Nicht nur der Übergabe glauben: selbst Monitor, Verband, Urin und Wachheit ansehen.",
+  "Im Aufzug die Patientin abgeschirmt": "Fremde nicht mitfahren lassen. Die Patientin geht vor.",
+  "Im Aufzug die Patientin einbezogen": "Mit ihr sprechen, nicht über sie hinweg. Sagen, wo Sie gerade sind.",
+  "Im Schmerz bei ihr geblieben": "Bei ihr bleiben, ansprechen, Hilfe per Klingel oder Telefon holen statt wegzugehen.",
+  "Intimsphäre geschützt": "Vorhang zu, Decke nur so weit wie nötig aufdecken.",
+  "Kaffee mit Uhrzeit gemeldet": "Melden, was und wann sie getrunken hat – mit Uhrzeit. Die Nüchternzeit kann sich dadurch ändern.",
+  "Lücke in der Übergabe erkannt und nachgefragt": "Gezielt nachfragen: Letztes Schmerzmittel? Wie viel Urin? Übelkeit? Besonderheiten?",
+  "Monitor beurteilt, nicht nur abgelesen": "Werte mit dem Verlauf im Bogen vergleichen: Was ist auffällig, was hat sich verändert?",
+  "OP-Hemd und Thrombosestrümpfe rechtzeitig vor der Kontrolle": "OP-Hemd und Strümpfe anziehen, bevor die Checkliste kontrolliert wird.",
+  "Patientin vollständig vorbereitet übergeben": "Vor der Übergabe alles prüfen: Armband, Hemd, Strümpfe, Schmuck, Akte, Unterschrift.",
+  "Schläfrigkeit erkannt und Atmung selbst ausgezählt": "Ansprechen, dann 30 Sekunden Atemzüge zählen und mal zwei nehmen. Unter 10 pro Minute sofort melden.",
+  "Schmerz richtig eingeordnet: erwartbar, zu stark oder zunehmend": "Über 3 in Ruhe oder über 5 beim Husten ist zu stark. Wird es mehr, ist das ein Warnzeichen.",
+  "Schulterschmerz ernst genommen und weitergegeben": "Schulterschmerz nach Bauchspiegelung erklären (Gas reizt das Zwerchfell) und weitergeben.",
+  "Schwierige Frage ernst genommen und weitergegeben": "Die Frage nicht abwiegeln. Ehrlich sagen, dass Sie es weitergeben, und es tun.",
+  "Strümpfe gemessen und Sitz geprüft": "Beinumfang messen, passende Größe wählen, auf Falten und Einschnürungen prüfen.",
+  "Trinkwunsch ehrlich beantwortet, ohne falsches Versprechen": "Ehrlich: „Jetzt leider nicht. Ich frage nach, ab wann Sie wieder trinken dürfen.“",
+  "Urinbeutel für den Transport gesichert": "Beutel unter Blasenhöhe ans Bett hängen, nicht aufs Bett legen, Schlauch nicht abknicken.",
+  "Urinmenge mit der Zeit seit dem Leeren beurteilt": "Menge durch die Stunden seit dem Leeren teilen. Unter etwa 35 ml pro Stunde melden.",
+  "Verabschiedet und gesagt, wie es weitergeht": "Zum Abschied sagen, wer jetzt zuständig ist und was als Nächstes passiert.",
+  "Verband und Vorlage beurteilt: Größe, Farbe, Menge": "Verband und Vorlage ansehen, mit dem Bogen vergleichen, Größe in cm mit Uhrzeit dokumentieren.",
+  "Vitalzeichen eingetragen und Auffälliges gemeldet": "Werte sofort eintragen und Auffälliges gleich melden, nicht erst am Ende.",
+  "Vor dem Aufdecken angekündigt und Sichtschutz geschlossen": "Erst ankündigen und Vorhang zu, dann aufdecken.",
+  "Vor der Übernahme richtig entschieden: fahren oder stoppen": "Nur mitnehmen, wenn Atmung, Kreislauf, Schmerz und Verband stabil sind. Sonst Stopp sagen und begründen.",
+  "Wachheit und Schmerz selbst geprüft": "Ansprechen, nach Name und Ort fragen, Schmerz in Ruhe und beim Husten erfragen.",
+  "Wertsachen eingeschlossen und protokolliert": "Wertsachen gemeinsam auflisten, unterschreiben lassen und einschließen.",
+  "Wirkung des Schmerzmittels überprüft: Schmerz, Atmung, Wachheit": "Etwa 15 Minuten nach der Gabe erneut prüfen: Schmerz, Atmung, Wachheit.",
+  "Wunsch nach Beruhigungsmittel weitergegeben": "Den Wunsch ernst nehmen und an die Pflegefachperson oder Ärztin weitergeben.",
+  "Wunsch nach dem Anruf aufgenommen": "Den Wunsch nach dem Anruf aufnehmen und zusagen: „Ich rufe Ihren Mann an, sobald Sie im Zimmer sind.“",
+  "Zeichen eines Harnverhalts erkannt": "Achten Sie auf Unruhe, Druck oder Schmerz über dem Schambein und eine tastbar volle Blase.",
+  "Zustand unterwegs: Was am Bett zu sehen war, wurde vor der Abfahrt geklärt": "Alles, was am Bett auffällt, vor der Abfahrt klären. Unterwegs gibt es keinen Monitor und keine Hilfe.",
+  "Zimmer für die Rückkehr vorbereitet": "Platz fürs Bett, Infusionsständer und Klingel bereit, Fenster zu, kein Essen am Bett.",
+  "Übergabe an der Schleuse vollständig": "Übergabe nach Schema: Name, OP, Nüchternheit, Allergien, Besonderheiten, Unterlagen."
+  };
 const MOMENTE = {
   'Hände vor dem ersten Kontakt mit Frau Kessler desinfiziert': { ort: 'Händedesinfektion', gut: 'Sie haben Ihre Hände desinfiziert, bevor Sie Frau Kessler berührt haben.', offen: 'Sie haben Frau Kessler berührt, ohne vorher die Hände zu desinfizieren.', wirkt: 'Keime vom Stützpunkt, von der Türklinke oder vom Telefon landen auf ihrer Haut, kurz vor der OP.', warum: 'Moment 1: vor dem Patientenkontakt. So schützen Sie die Patientin vor Keimen, die Sie mitbringen.', frage: 'Was haben Sie angefasst, bevor Sie bei ihr waren?' },
   'Hände nach Kontakt mit Urin oder Vorlage desinfiziert': { ort: 'Händedesinfektion', gut: 'Nach Urinbeutel oder Vorlage haben Sie sofort die Hände desinfiziert.', offen: 'Nach Urinbeutel oder Vorlage haben Sie weitergemacht, ohne die Hände zu desinfizieren.', wirkt: 'Was an Ihren Händen ist, kommt an Infusion, Gesicht oder Bettgitter.', warum: 'Moment 3: nach Kontakt mit Körperflüssigkeiten, sofort, auch wenn Sie Handschuhe getragen haben.', frage: 'Was haben Sie danach als Nächstes angefasst?' },
@@ -1738,7 +1799,7 @@ async function ende() {
       for (let i = 0; i < mom.length; i++) { const x = mom[i], m = x.m;
         sub(`<b>Schlüsselmoment ${i + 1} von ${mom.length} · ${m.ort}</b><br><br>` + (x.ok
           ? `🟢 <b>Das ist Ihnen gelungen:</b> ${m.gut}<br><br><b>Warum das zählt:</b> ${m.warum}<br><br><i>Sagen Sie laut: ${m.frage}</i>`
-          : `🟡 <b>Das war los:</b> ${m.offen}<br><br><b>So wirkt es:</b> ${m.wirkt}<br><br><b>Warum das zählt:</b> ${m.warum}<br><br><i>Sagen Sie laut: ${m.frage}</i>`));
+          : `🟡 <b>Das war los:</b> ${m.offen}<br><br><b>So wirkt es:</b> ${m.wirkt}<br><br>${BESSER[x.text] ? '<b>So geht es besser:</b> ' + BESSER[x.text] + '<br><br>' : ''}<b>Warum das zählt:</b> ${m.warum}<br><br><i>Sagen Sie laut: ${m.frage}</i>`));
         await choose([{ label: i < mom.length - 1 ? 'Gesagt. Nächster Moment ›' : 'Gesagt. Zurück zum Ergebnis' }]); }
       sub(ergebnis); continue;
     }
@@ -1750,7 +1811,7 @@ async function ende() {
       await choose([{ label: '‹ Zurück zum Ergebnis' }]); sub(ergebnis); continue;
     }
     const alle = RANG.flatMap(b => punkte[b]); const ein = l => l.filter((x, i) => l.findIndex(y => y.text === x.text) === i);
-    sub('<b>Gelungen</b><br>' + (ein(alle.filter(x => x.ok)).map(x => '✔ ' + x.text).join('<br>') || '–') + '<br><br><b>Offen geblieben</b><br>' + (ein(alle.filter(x => !x.ok)).map(x => '○ ' + x.text).join('<br>') || '–') + (STATION === 'a' ? '<br><br>' + checkText() : ''));
+    sub('<b>Gelungen</b><br>' + (ein(alle.filter(x => x.ok)).map(x => '✔ ' + x.text).join('<br>') || '–') + '<br><br><b>Offen geblieben</b><br>' + (ein(alle.filter(x => !x.ok)).map(x => '<div style="text-align:left;margin:.5em 0">○ <b>' + x.text + '</b>' + (BESSER[x.text] ? '<br><span style="color:#ffd88a">So geht es besser:</span> ' + BESSER[x.text] : '') + '</div>').join('') || '–') + (STATION === 'a' ? '<br><br>' + checkText() : ''));
     await choose([{ label: '‹ Zurück zum Ergebnis' }]); sub(ergebnis);
   }
 }
