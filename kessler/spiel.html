@@ -1286,12 +1286,14 @@ async function b6() {
   if (unnoetig.length) {
     await say('aksoy', 'Was bringt ihr denn alles mit?');
     for (const k of unnoetig) {
+      zeigeBlatt(`figur/kb_mit_${k}.jpg?v=2`);
       if (k === 'laptop') { if (F.verlauf !== 'atmung') { await sag('Frau Kessler blinzelt zum Laptop.'); await say('kessler', 'Ist das … mein Laptop?'); } await say('aksoy', 'Ein Laptop? Sie kommt aus der Narkose, nicht aus dem Büro. Der geht zurück ins Wertfach.'); }
       if (k === 'wasch') await say('aksoy', 'Eine Waschschüssel? Gewaschen wird heute nicht mehr. Jetzt zählen Atmung, Kreislauf und Schmerz.');
       if (k === 'tablett') await say('aksoy', 'Ein Essenstablett? Vielen ist nach der Narkose übel. Erst kleine Schlucke trinken, wenn sie wach ist und es verträgt.');
       if (k === 'roll') await say('aksoy', 'Den Rollator braucht sie heute nicht. Sie fährt im Bett. Aufstehen erst später, mit Hilfe.');
       if (k === 'blumen') await say('aksoy', 'Blumen? Die bleiben draußen. Hier liegen frisch Operierte.');
     }
+    verbergeBlatt();
     await sag(`Sie bringen ${unnoetig.length > 1 ? 'die Sachen' : 'das'} vor die Tür. Herr Brenner schaut interessiert zu.`);
   }
   await say('aksoy', 'Ah, die Gyn. Frau Kessler, laparoskopische Hysterektomie, lief glatt. Kreislauf stabil, wach, Schmerzen im Rahmen. Die Anästhesie hat sie freigegeben. Der Bogen liegt am Fußende. Ich muss zu Bett drei.');
@@ -1636,10 +1638,10 @@ async function b7() {
   pkt('beobachten', W.filter(x => x.ok && g.has(x.k)).length >= 4, 'Beobachtungsschwerpunkte für die ersten zwei Stunden gewählt');
   // Wie haben Sie das Zimmer vorbereitet? Jetzt sieht man es
   const zi = F.zimmer || new Set();
-  if (!zi.has('platz')) await sag('Sie wollen das Bett ins Zimmer schieben. Besuchersessel und Nachttisch stehen im Weg. Sie räumen um, Frau Kessler wartet so lange auf dem Flur.');
+  if (!zi.has('platz')) { zeigeBlatt('figur/kb_zi_eng.jpg?v=2'); await sag('Sie wollen das Bett ins Zimmer schieben. Besuchersessel und Nachttisch stehen im Weg. Sie räumen um, Frau Kessler wartet so lange auf dem Flur.'); verbergeBlatt(); }
   else await sag('Sie schieben das Bett ins Zimmer. Der Platz ist frei.');
-  if (zi.has('essen')) { await sag('Auf dem Nachttisch steht schon das Abendessen. Es riecht nach Leberwurst und Zwiebeln.'); await say('kessler', 'Was riecht hier so? … Mir wird schlecht.'); await say('olbrich', 'Das Tablett muss sofort raus. Essen gibt es erst, wenn ihr nicht mehr übel ist und sie Trinken gut verträgt.'); }
-  if (zi.has('fenster')) { await sag('Das Fenster steht weit offen, im Zimmer ist es kalt. Frau Kessler fängt an zu zittern.'); await say('kessler', 'Mir ist so kalt.'); await say('olbrich', 'Fenster zu und eine warme Decke. Nach einer OP kühlt man schnell aus, und Zittern kostet viel Kraft und Sauerstoff.'); }
+  if (zi.has('essen')) { zeigeBlatt('figur/kb_zi_essen.jpg?v=2'); await sag('Auf dem Nachttisch steht schon das Abendessen. Es riecht nach Leberwurst und Zwiebeln.'); await say('kessler', 'Was riecht hier so? … Mir wird schlecht.'); await say('olbrich', 'Das Tablett muss sofort raus. Essen gibt es erst, wenn ihr nicht mehr übel ist und sie Trinken gut verträgt.'); verbergeBlatt(); }
+  if (zi.has('fenster')) { zeigeBlatt('figur/kb_zi_kalt.jpg?v=2'); await sag('Das Fenster steht weit offen, im Zimmer ist es kalt. Frau Kessler fängt an zu zittern.'); await say('kessler', 'Mir ist so kalt.'); await say('olbrich', 'Fenster zu und eine warme Decke. Nach einer OP kühlt man schnell aus, und Zittern kostet viel Kraft und Sauerstoff.'); verbergeBlatt(); }
   if (!zi.has('inf')) await sag('Kein Infusionsständer am Bett. Herr Olbrich hält die Infusion hoch, bis Sie einen geholt haben.');
   if (!zi.has('kl')) await sag('Die Klingel hängt hinter dem Bett. Frau Kessler kommt nicht heran. Sie legen sie ihr in die Hand.');
   const spaet = F.gestoppt || F.falschMit;
