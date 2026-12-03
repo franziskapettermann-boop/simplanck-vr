@@ -1488,11 +1488,13 @@ async function b6() {
     { k: 'schmerz', label: '„Wann war das letzte Schmerzmittel?“' },
     { k: 'urin', label: '„Wie viel Urin war im Beutel, als sie kam?“' },
     { k: 'op', label: '„Wie lief die OP?“' }]), 3);
-  if (g_has(fr, 'ue')) await say('aksoy', 'Gute Frage. Im OP gab es die Vorbeugung. Das Bedarfsmittel hat sie hier noch nicht gebraucht, das habt ihr also noch.');
-  if (g_has(fr, 'schmerz')) await say('aksoy', 'Vor einer halben Stunde. Steht im Bogen, zweite Seite.');
-  if (g_has(fr, 'urin')) await say('aksoy', 'Habe ich bei der Aufnahme geleert, die Menge steht im Bogen.');
-  if (g_has(fr, 'op')) await say('aksoy', 'Glatt, wie gesagt.');
-  if (!fr.size) await sag('Ihr fahrt los, ohne etwas zu fragen.');
+  const frT = { ue: '„Was hat sie gegen Übelkeit bekommen, und was darf sie auf Station noch haben?“', schmerz: '„Wann war das letzte Schmerzmittel?“', urin: '„Wie viel Urin war im Beutel, als sie kam?“', op: '„Wie lief die OP?“' };
+  const frag = async k => { if (g_has(fr, k)) { await sag('Sie fragen: ' + frT[k]); return true; } return false; };
+  if (await frag('ue')) await say('aksoy', 'Gute Frage. Im OP gab es die Vorbeugung. Das Bedarfsmittel hat sie hier noch nicht gebraucht, das habt ihr also noch.');
+  if (await frag('schmerz')) await say('aksoy', 'Vor einer halben Stunde. Steht im Bogen, zweite Seite.');
+  if (await frag('urin')) await say('aksoy', 'Habe ich bei der Aufnahme geleert, die Menge steht im Bogen.');
+  if (await frag('op')) await say('aksoy', 'Glatt, wie gesagt.');
+  if (!fr.size) await sag('Sie fahren los, ohne etwas zu fragen.');
   F.ueGefragt = fr.has('ue');
   if (F.ueGefragt) await say('olbrich', '(leise) Genau das hätte ich auch wissen wollen.');
   pkt('uebergabe', F.ueGefragt, 'Lücke in der Übergabe erkannt und nachgefragt');
