@@ -22,16 +22,16 @@ for t in HYG.values():
     for st in 'ab':
         if t not in items[st]: items[st].append(t)
 # Abendsätze
-ab=s[s.index('function abendSatz'):s.index('async function ende')]
+_i=s.index('function abendSatz'); ab=s[_i:s.index('\n}\n',_i)]
 saetze=re.findall(r"'([^']{25,})'",ab)
 # bestehende Reihenfolge beibehalten
 old=None
-m=re.search(r"const ERG_ITEMS = (\{.*?\});",s)
+m=re.search(r"^const ERG_ITEMS = (.*);$",s,re.M)
 if m:
     old=json.loads(m.group(1))
     for st in 'ab':
         items[st]=old[st]+[t for t in items[st] if t not in old[st]]
-    olds=json.loads(re.search(r"const ERG_SAETZE = (\[.*?\]);",s).group(1))
+    olds=json.loads(re.search(r"^const ERG_SAETZE = (.*);$",s,re.M).group(1))
     saetze=olds+[x for x in saetze if x not in olds]
 # Objekte per node auswerten
 js=''
@@ -44,14 +44,14 @@ js+='const MOODS='+re.search(r"const MOODS = (\[[^\]]*\])",s).group(1)+';const T
 js+='console.log(JSON.stringify({BEREICHE,BESSER,MOMENTE,MOODS,TF}))'
 open('/tmp/erg_eval.js','w').write(js)
 data=json.loads(subprocess.check_output(['node','/tmp/erg_eval.js']))
-data['ITEMS']=items; data['BER']=ber; data['SAETZE']=saetze
+data['WOERTER']=json.load(open(D+'ergebnis_woerter.json'));data['ITEMS']=items; data['BER']=ber; data['SAETZE']=saetze
 VL=re.search(r"const VL = \{",s)
 data['VERLAEUFE']=re.findall(r"(\w+): \{ name: '([^']+)'", s[VL.start():VL.start()+20000])[:4] if VL else []
 open(D+'ergebnis-daten.js','w').write('// automatisch erzeugt aus spiel.html (gen.py) – nicht von Hand ändern\nwindow.ERG = '+json.dumps(data,ensure_ascii=False)+';\n')
 # in spiel.html einsetzen
-blk="const ERG_ITEMS = "+json.dumps(items,ensure_ascii=False)+";\nconst ERG_SAETZE = "+json.dumps(saetze,ensure_ascii=False)+";\n"
+blk="const ERG_ITEMS = "+json.dumps(items,ensure_ascii=False)+";\nconst ERG_SAETZE = "+json.dumps(saetze,ensure_ascii=False)+";\nconst ERG_WOERTER = "+json.dumps(data['WOERTER'],ensure_ascii=False)+";\n"
 if m:
-    s=re.sub(r"const ERG_ITEMS = \{.*?\};\nconst ERG_SAETZE = \[.*?\];\n", lambda _: blk, s, flags=re.S)
+    s=re.sub(r"^const ERG_ITEMS = .*;\nconst ERG_SAETZE = .*;\n(const ERG_WOERTER = .*;\n)?", lambda _: blk, s, flags=re.M)
 else:
     s=s.replace('const BEREICHE = [', blk+'const BEREICHE = [',1)
 open(D+'spiel.html','w').write(s)
