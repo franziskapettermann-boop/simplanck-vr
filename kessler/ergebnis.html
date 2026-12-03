@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frau Kessler · Ihr Ergebnis</title>
+<script src="ergebnis-daten.js"></script>
+<style>
+  :root {
+    --bg: #f4f1ec; --karte: #ffffff; --text: #1f2a33; --leise: #5f6b75; --linie: #e4ded5;
+    --blau: #1b3a8a; --gruen: #2f8f5b; --gelb: #d9a21b; --rot: #c8483b; --sand: #fbf3df;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.5 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 680px; margin: 0 auto; padding: 18px 16px 60px; }
+  .marke { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--leise); }
+  h1 { font-size: 26px; line-height: 1.2; margin: 4px 0 2px; }
+  h2 { font-size: 19px; margin: 0 0 10px; }
+  .unter { color: var(--leise); margin: 0 0 18px; }
+  .karte { background: var(--karte); border-radius: 18px; padding: 18px; margin: 14px 0; box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 18px rgba(31,42,51,.05); }
+  .zitat { background: var(--sand); border-left: 5px solid var(--gelb); }
+  .zitat .wer { font-size: 14px; color: var(--leise); margin-bottom: 6px; }
+  .zitat p { font-size: 20px; line-height: 1.4; margin: 0; font-style: italic; }
+  .ziel { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; margin: 12px 0; }
+  .ziel .name { font-weight: 600; }
+  .ziel .zahl { color: var(--leise); font-size: 15px; }
+  .balken { grid-column: 1 / -1; height: 10px; background: #eee9e1; border-radius: 99px; overflow: hidden; }
+  .balken i { display: block; height: 100%; border-radius: 99px; }
+  .g { background: var(--gruen); } .y { background: var(--gelb); } .r { background: var(--rot); }
+  .schritt { background: #eaf0fb; border-left: 5px solid var(--blau); }
+  .schritt b { color: var(--blau); }
+  .offen { border-left: 5px solid var(--gelb); }
+  .offen h3, .gut h3 { font-size: 17px; margin: 0 0 8px; }
+  .zeile { margin: 6px 0; }
+  .lab { font-size: 13px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--leise); display: block; margin-top: 10px; }
+  .besser { background: #eef7f1; border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+  .besser .lab { color: var(--gruen); margin-top: 0; }
+  .frage { margin-top: 10px; color: var(--blau); font-weight: 600; }
+  details { background: var(--karte); border-radius: 18px; padding: 14px 18px; margin: 14px 0; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  summary { font-weight: 700; cursor: pointer; font-size: 17px; }
+  ul.haken { list-style: none; padding: 0; margin: 10px 0 0; }
+  ul.haken li { padding: 6px 0 6px 28px; position: relative; border-top: 1px solid var(--linie); }
+  ul.haken li:first-child { border-top: 0; }
+  ul.haken li::before { content: "✓"; position: absolute; left: 4px; color: var(--gruen); font-weight: 800; }
+  .codefeld { display: flex; flex-direction: column; gap: 12px; }
+  input { font: 600 24px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; padding: 14px; border: 2px solid var(--linie); border-radius: 14px; width: 100%; text-align: center; }
+  input:focus { outline: none; border-color: var(--blau); }
+  button, .knopf { font: 600 17px/1 inherit; font-family: inherit; background: var(--blau); color: #fff; border: 0; border-radius: 14px; padding: 15px 18px; cursor: pointer; text-decoration: none; display: inline-block; text-align: center; }
+  .knopf.hell { background: #fff; color: var(--blau); border: 2px solid var(--blau); }
+  .fehler { color: var(--rot); font-weight: 600; min-height: 1.4em; }
+  .leiste { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .leiste > * { flex: 1 1 200px; }
+  .vgl td { padding: 6px 8px; vertical-align: top; border-top: 1px solid var(--linie); }
+  .vgl { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .klein { font-size: 14px; color: var(--leise); }
+  .ampel { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  @media print { body { background: #fff; } .karte, details { box-shadow: none; border: 1px solid #ddd; } .leiste, #eingabe { display: none; } details[open] summary ~ * { display: block; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="marke">SimPlanck · VR · Frau Kessler</div>
+  <h1 id="titel">Ihr Ergebnis</h1>
+  <p class="unter" id="untertitel">Geben Sie den Code ein, der am Ende in der Brille stand.</p>
+
+  <section class="karte" id="eingabe">
+    <div class="codefeld">
+      <label for="code" class="lab" style="margin:0">Ergebnis-Code</label>
+      <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+      <div class="fehler" id="fehler"></div>
+      <button id="zeigen">Ergebnis anzeigen</button>
+    </div>
+  </section>
+
+  <div id="ergebnis" hidden></div>
+</main>
+<script>
+const E = window.ERG;
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function lesen(roh) {
+  let c = roh.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1').replace(/U/g, 'V');
+  if (c.length < 8) return { fehler: 'Der Code ist zu kurz. Er hat vier Vierergruppen.' };
+  for (const z of c) if (B32.indexOf(z) < 0) return { fehler: 'Im Code steht ein Zeichen, das es dort nicht gibt.' };
+  const kern = c.slice(0, -1); let sum = 0;
+  for (let i = 0; i < kern.length; i++) sum += B32.indexOf(kern[i]) * (i + 1);
+  if (B32[sum % 32] !== c.slice(-1)) return { fehler: 'Der Code stimmt nicht. Bitte noch einmal genau abschreiben.' };
+  const bits = [...kern].map(z => B32.indexOf(z).toString(2).padStart(5, '0')).join('');
+  if (parseInt(bits.slice(0, 3), 2) !== 1) return { fehler: 'Dieser Code passt nicht zu dieser Seite.' };
+  const st = bits[3] === '1' ? 'b' : 'a', vari = parseInt(bits.slice(4, 6), 2), satz = parseInt(bits.slice(6, 9), 2);
+  const items = E.ITEMS[st]; if (bits.length < 9 + items.length * 2) return { fehler: 'Der Code ist unvollständig.' };
+  const zust = {}; items.forEach((t, i) => { const v = parseInt(bits.slice(9 + i * 2, 11 + i * 2), 2); if (v) zust[t] = v; });
+  return { st, vari, satz: E.SAETZE[satz] || '', zust, code: c.match(/.{1,4}/g).join('-') };
+}
+
+function auswerten(r) {
+  const gut = [], offen = [];
+  for (const [t, v] of Object.entries(r.zust)) { if (v & 1) gut.push(t); if (v & 2) offen.push(t); }
+  const ber = E.BEREICHE.map(b => {
+    const n = gut.filter(t => E.BER[t] === b.k).length, ges = n + offen.filter(t => E.BER[t] === b.k).length;
+    const q = ges ? n / ges : 1; return { ...b, n, ges, q, farbe: q >= .75 ? 'g' : q >= .4 ? 'y' : 'r' };
+  }).filter(b => b.ges);
+  return { gut, offen, ber };
+}
+
+function kopf(r) {
+  if (r.st === 'b') { const v = E.VERLAEUFE[r.vari]; return ['Station B · Abholen im Aufwachraum', 'Heute: ' + (v ? v[1] : '')]; }
+  const m = E.MOODS[r.vari]; return ['Station A · Vorbereitung auf die OP', 'Frau Kessler war ' + (E.TF[m] || m)];
+}
+
+function zeigen(r) {
+  const a = auswerten(r), [t1, t2] = kopf(r);
+  document.getElementById('titel').textContent = t1;
+  document.getElementById('untertitel').textContent = t2 + ' · Code ' + r.code;
+  const schwach = a.ber.slice().sort((x, y) => x.q - y.q)[0];
+  const rang = t => E.MOMENTE[t] ? 0 : 1;
+  const offen = a.offen.slice().sort((x, y) => rang(x) - rang(y));
+  let h = '';
+  if (r.satz) h += `<section class="karte zitat"><div class="wer">Frau Kessler am Abend zu ihrem Mann</div><p>„${esc(r.satz)}“</p></section>`;
+  h += `<section class="karte"><h2>Ihre Lernziele</h2>` + a.ber.map(b =>
+    `<div class="ziel"><span class="name"><span class="ampel ${b.farbe}"></span>${esc(b.name)}</span><span class="zahl">${b.n} von ${b.ges}</span><div class="balken"><i class="${b.farbe}" style="width:${Math.round(b.q * 100)}%"></i></div></div>`).join('') + `</section>`;
+  if (schwach && schwach.q < 1) h += `<section class="karte schritt"><b>Ihr nächster Schritt: ${esc(schwach.name)}</b><br>${esc(schwach.tipp)}</section>`;
+  if (offen.length) {
+    h += `<h2 style="margin:26px 4px 4px">Das können Sie besser machen <span class="klein">(${offen.length})</span></h2>`;
+    for (const t of offen) {
+      const m = E.MOMENTE[t], b = E.BESSER[t];
+      h += `<section class="karte offen"><h3>${esc(t)}</h3>` +
+        (m && m.offen ? `<span class="lab">Das war los</span><div class="zeile">${esc(m.offen)}</div>` : '') +
+        (m && m.wirkt ? `<span class="lab">So wirkt es</span><div class="zeile">${esc(m.wirkt)}</div>` : '') +
+        (b ? `<div class="besser"><span class="lab">So geht es besser</span>${esc(b)}</div>` : '') +
+        (m && m.warum ? `<span class="lab">Warum das zählt</span><div class="zeile">${esc(m.warum)}</div>` : '') +
+        (m && m.frage ? `<div class="frage">Zum Besprechen: ${esc(m.frage)}</div>` : '') + `</section>`;
+    }
+  } else h += `<section class="karte" style="border-left:5px solid var(--gruen)"><b>Nichts Wichtiges ist offen geblieben.</b> Stark!</section>`;
+  if (a.gut.length) h += `<details><summary>Das ist Ihnen gelungen (${a.gut.length})</summary><ul class="haken">${a.gut.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`;
+  // Rundenvergleich (auf diesem Gerät)
+  const key = 'kessler_erg_' + r.st; let runden = [];
+  try { runden = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
+  runden = runden.filter(x => x.code !== r.code); const vor = runden[runden.length - 1];
+  if (vor) {
+    const rv = lesen(vor.code);
+    if (!rv.fehler) {
+      const av = auswerten(rv), neu = a.gut.filter(t => av.offen.includes(t) && !a.offen.includes(t));
+      h += `<section class="karte"><h2>Vergleich mit Ihrer letzten Runde</h2><table class="vgl"><tr><td></td><td><b>Letzte Runde</b><br><span class="klein">${esc(kopf(rv)[1])}</span></td><td><b>Diese Runde</b><br><span class="klein">${esc(t2)}</span></td></tr>` +
+        a.ber.map(b => { const v = av.ber.find(x => x.k === b.k); return `<tr><td>${esc(b.name)}</td><td>${v ? `<span class="ampel ${v.farbe}"></span>${v.n}/${v.ges}` : '–'}</td><td><span class="ampel ${b.farbe}"></span>${b.n}/${b.ges}</td></tr>`; }).join('') + `</table>` +
+        (neu.length ? `<p><b>Neu gelungen:</b> ${neu.map(esc).join(' · ')}</p>` : '') + `</section>`;
+    }
+  }
+  try { localStorage.setItem(key, JSON.stringify([...runden, { code: r.code, t: Date.now() }].slice(-3))); } catch (e) {}
+  h += `<section class="karte"><h2>Für die Nachbesprechung zu zweit</h2><ol style="margin:0;padding-left:20px"><li>Was ist Ihnen leichtgefallen?</li><li>Welcher Moment war schwierig, und was hätten Sie dort gebraucht?</li><li>Was machen Sie in der nächsten Runde oder in der Simulation anders?</li></ol></section>`;
+  h += `<div class="leiste"><button class="knopf hell" onclick="window.print()">Drucken oder als PDF sichern</button><a class="knopf hell" href="ergebnis.html">Anderen Code eingeben</a></div>`;
+  document.getElementById('ergebnis').innerHTML = h;
+  document.getElementById('ergebnis').hidden = false;
+  document.getElementById('eingabe').hidden = true;
+  window.scrollTo(0, 0);
+}
+
+function los() {
+  const r = lesen(document.getElementById('code').value);
+  if (r.fehler) { document.getElementById('fehler').textContent = r.fehler; return; }
+  history.replaceState(null, '', 'ergebnis.html?c=' + r.code);
+  zeigen(r);
+}
+document.getElementById('zeigen').onclick = los;
+document.getElementById('code').addEventListener('keydown', e => { if (e.key === 'Enter') los(); });
+document.getElementById('code').addEventListener('input', e => {
+  const roh = e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  e.target.value = roh.match(/.{1,4}/g)?.join('-') || ''; document.getElementById('fehler').textContent = '';
+});
+const q = new URLSearchParams(location.search).get('c');
+if (q) { document.getElementById('code').value = q; los(); }
+</script>
+</body>
+</html>

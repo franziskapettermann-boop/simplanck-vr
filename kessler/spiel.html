@@ -1657,6 +1657,8 @@ async function b7() {
 // =====================================================================
 // Auswertung
 // =====================================================================
+const ERG_ITEMS = {"a": ["Wertsachen eingeschlossen und protokolliert", "Intimsphäre geschützt", "Ihren Wunsch nach etwas Zeit aufgegriffen und Zeit abgesprochen", "Angeklopft, bevor Sie ins Zimmer gegangen sind", "Identität aktiv erfragt", "Mit Namen und Anliegen vorgestellt", "Armband ersetzt und abgeglichen", "Kaffee mit Uhrzeit gemeldet", "Ehering erklärt und gefragt", "Brille bis zur Schleuse gelassen", "Vitalzeichen eingetragen und Auffälliges gemeldet", "Strümpfe gemessen und Sitz geprüft", "Die kleinen Punkte der Checkliste geklärt", "Freundlich eine Grenze gesetzt", "Schwierige Frage ernst genommen und weitergegeben", "OP-Hemd und Thrombosestrümpfe rechtzeitig vor der Kontrolle", "Checkliste geprüft abgearbeitet", "Wunsch nach Beruhigungsmittel weitergegeben", "Bett in sinnvoller Reihenfolge fahrbereit gemacht", "Auf dem Weg gesagt, was als Nächstes kommt", "Im Aufzug die Patientin einbezogen", "Bruch der Schweigepflicht erkannt", "Übergabe an der Schleuse vollständig", "schwierig", "Erneute Prüfung an der Schleuse begründet", "Patientin vollständig vorbereitet übergeben", "Verabschiedet und gesagt, wie es weitergeht", "Hände vor dem ersten Kontakt mit Frau Kessler desinfiziert", "Hände nach Kontakt mit Urin oder Vorlage desinfiziert", "Hände nach dem Patientenkontakt desinfiziert, bevor Sie gehen"], "b": ["Für die Abholung richtig gepackt", "essen", "zahl", "Schmerz richtig eingeordnet: erwartbar, zu stark oder zunehmend", "Monitor beurteilt, nicht nur abgelesen", "Schläfrigkeit erkannt und Atmung selbst ausgezählt", "Wachheit und Schmerz selbst geprüft", "Schulterschmerz ernst genommen und weitergegeben", "Brille zurückgegeben", "Trinkwunsch ehrlich beantwortet, ohne falsches Versprechen", "Vor dem Aufdecken angekündigt und Sichtschutz geschlossen", "Verband und Vorlage beurteilt: Größe, Farbe, Menge", "Urinmenge mit der Zeit seit dem Leeren beurteilt", "Bei Alarm zuerst die Patientin angesehen", "Im Aufwachraum selbst nachgesehen", "Vor der Übernahme richtig entschieden: fahren oder stoppen", "Bedenken mit Beobachtungen und Zahlen begründet", "Wirkung des Schmerzmittels überprüft: Schmerz, Atmung, Wachheit", "Lücke in der Übergabe erkannt und nachgefragt", "Urinbeutel für den Transport gesichert", "Im Aufzug die Patientin abgeschirmt", "Zustand unterwegs: Was am Bett zu sehen war, wurde vor der Abfahrt geklärt", "Im Schmerz bei ihr geblieben", "Beim Kreislaufeinbruch richtig gehandelt", "Bei Atemnot im Aufzug richtig gehandelt", "Bei Übelkeit zuerst gesichert, dann gemeldet", "Wunsch nach dem Anruf aufgenommen", "Zeichen eines Harnverhalts erkannt", "Bei fehlendem Spontanurin in der richtigen Reihenfolge gehandelt", "Beobachtungsschwerpunkte für die ersten zwei Stunden gewählt", "Hände vor dem ersten Kontakt mit Frau Kessler desinfiziert", "Hände nach Kontakt mit Urin oder Vorlage desinfiziert", "Hände nach dem Patientenkontakt desinfiziert, bevor Sie gehen"]};
+const ERG_SAETZE = ["Die junge Frau heute früh hat mich wenigstens gefragt, was mich beschäftigt.", "Alle waren freundlich. Aber so richtig zugehört hat mir keiner.", "Ich hatte das Gefühl, ich bin ein Vorgang, der pünktlich abgeliefert werden muss.", "Im Aufzug dachte ich, jetzt passiert etwas Schlimmes. Warum hat vorher keiner richtig hingesehen?", "Da hat jemand gemerkt, dass etwas nicht stimmt, noch bevor ich es selbst sagen konnte.", "Als ich aufgewacht bin, war gleich jemand da, der wusste, was los ist.", "Im Aufzug war mir so schlecht, und keiner wusste, ob ich schon etwas bekommen hatte."];
 const BEREICHE = [
   { k: 'sicherheit', name: 'Sicherheit', tipp: 'Selbst prüfen, Abweichungen sofort mit Uhrzeit melden, nicht allein entscheiden.' },
   { k: 'kommunikation', name: 'Kommunikation', tipp: 'Sagen, wer Sie sind und was als Nächstes kommt. Fragen ernst nehmen und weitergeben.' },
@@ -1775,6 +1777,20 @@ function abendSatz() {
   if (F.gestoppt) return 'Da hat jemand gemerkt, dass etwas nicht stimmt, noch bevor ich es selbst sagen konnte.';
   return F.ueGefragt && q >= 0.6 ? 'Als ich aufgewacht bin, war gleich jemand da, der wusste, was los ist.' : 'Im Aufzug war mir so schlecht, und keiner wusste, ob ich schon etwas bekommen hatte.';
 }
+// Ergebnis-Code: damit die Auswertung ohne Brille am Handy/Tablet gelesen werden kann (ergebnis.html)
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function ergebnisCode(satz) {
+  const items = ERG_ITEMS[STATION], st = {};
+  RANG.flatMap(b => punkte[b]).forEach(x => { st[x.text] = (st[x.text] || 0) | (x.ok ? 1 : 2); });
+  const vari = STATION === 'b' ? Math.max(0, Object.keys(VL).indexOf(F.verlauf)) : Math.max(0, MOODS.indexOf(mood));
+  let bits = '001' + (STATION === 'b' ? '1' : '0') + vari.toString(2).padStart(2, '0') + Math.max(0, ERG_SAETZE.indexOf(satz)).toString(2).padStart(3, '0');
+  items.forEach(t => { bits += (st[t] || 0).toString(2).padStart(2, '0'); });
+  while (bits.length % 5) bits += '0';
+  let c = ''; for (let i = 0; i < bits.length; i += 5) c += B32[parseInt(bits.slice(i, i + 5), 2)];
+  let sum = 0; for (let i = 0; i < c.length; i++) sum += B32.indexOf(c[i]) * (i + 1);
+  c += B32[sum % 32];
+  return c.match(/.{1,4}/g).join('-');
+}
 async function ende() {
   hotspots = []; setMarkers(current, []);
   const bew = BEREICHE.map(b => { const l = punkte[b.k], n = l.filter(x => x.ok).length, q = l.length ? n / l.length : 1; return { ...b, n, ges: l.length, q, zeichen: q >= 0.75 ? '🟢' : q >= 0.4 ? '🟡' : '🔴' }; }).filter(b => b.ges);
@@ -1786,33 +1802,38 @@ async function ende() {
   renderer.domElement.style.filter = 'brightness(0.35) blur(2px)';
   const kopf = STATION === 'a' ? `Station A · Frau Kessler war ${TF[mood]}` : `Station B · Aufwachraum · heute: ${V().name}`;
   const ergebnis = `<b>Ihr Ergebnis · ${kopf}</b> <span style="opacity:.75">(${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr)</span><br><br><b>Frau Kessler am Abend zu ihrem Mann:</b><br>„${satz}“<br><br>` + auswertung;
-  sub((PAAR ? 'Nehmen Sie die Brille ab. Zeigen Sie sich gegenseitig das Ergebnis und fotografieren Sie es für die Nachbesprechung.<br><br>' : '<b>Ende.</b><br><br>') + ergebnis);
+  const code = ergebnisCode(satz);
+  const codeBox = `<div style="margin:.6em auto 0;padding:.5em .8em;border:2px solid #ffd27a;border-radius:12px;display:inline-block"><b>Ihr Ergebnis-Code</b><br><span style="font-size:1.5em;letter-spacing:.08em;font-family:monospace">${code}</span><br><span style="opacity:.85">Brille ab: Code am Handy in SimPlanck eingeben (Frau Kessler · Ergebnis). Dort steht alles groß zum Lesen.</span></div>`;
+  const ergebnisMitCode = ergebnis + '<br>' + codeBox;
+  sub((PAAR ? 'Nehmen Sie die Brille ab. Lesen Sie die ausführliche Auswertung gemeinsam am Handy.<br><br>' : '<b>Ende.</b><br><br>') + ergebnisMitCode);
+  try { console.log('ERGEBNIS-CODE', code); window.__code = code; } catch (e) {}
   const mom = schluesselmomente();
   const kurz = l => [...new Set(l.map(x => x.text))];
   let runden = rundenLaden();
   try { runden = [...runden, { t: Date.now(), mood, verlauf: STATION === 'b' ? V().name : '', satz, ampel: bew.map(b => b.zeichen).join(''), gut: kurz(RANG.flatMap(b => punkte[b]).filter(x => x.ok)), offen: kurz(RANG.flatMap(b => punkte[b]).filter(x => !x.ok)) }].slice(-2); localStorage.setItem(RKEY(), JSON.stringify(runden)); } catch {}
   for (;;) {
-    const c = await choose([...(mom.length ? [{ label: `Schlüsselmomente ansehen (${mom.length})`, k: 'mom' }] : []), ...(runden.length > 1 ? [{ label: 'Vergleich der zwei Runden', k: 'vgl' }] : []), { label: 'Details: was gelungen ist und was offen blieb', k: 'det' }, { label: PAAR ? 'Nächste Runde: Rollen tauschen' : STATION === 'a' ? 'Noch einmal von vorn (andere Tagesform)' : 'Noch einmal von vorn (anderer Verlauf)', k: 'neu' }, ...(NUR ? [] : [{ label: 'Zur anderen Station', k: 'andere' }])]);
+    const c = await choose([...(mom.length ? [{ label: `Schlüsselmomente ansehen (${mom.length})`, k: 'mom' }] : []), ...(runden.length > 1 ? [{ label: 'Vergleich der zwei Runden', k: 'vgl' }] : []), { label: 'Auswertung groß öffnen (ohne Brille lesen)', k: 'gross' }, { label: 'Details hier im Spiel', k: 'det' }, { label: PAAR ? 'Nächste Runde: Rollen tauschen' : STATION === 'a' ? 'Noch einmal von vorn (andere Tagesform)' : 'Noch einmal von vorn (anderer Verlauf)', k: 'neu' }, ...(NUR ? [] : [{ label: 'Zur anderen Station', k: 'andere' }])]);
     if (c.k === 'neu' || c.k === 'andere') { const andere = MOODS.filter(m => m !== mood);
       location.search = (PAAR ? 'paar=1&' : '') + (NUR ? 'nur=1&' : '') + 'station=' + (c.k === 'andere' ? (STATION === 'a' ? 'b' : 'a') : STATION) + '&tagesform=' + andere[Math.floor(Math.random() * andere.length)]; return; }
+    if (c.k === 'gross') { location.href = 'ergebnis.html?c=' + encodeURIComponent(code); return; }
     if (c.k === 'mom') {
       for (let i = 0; i < mom.length; i++) { const x = mom[i], m = x.m;
         sub(`<b>Schlüsselmoment ${i + 1} von ${mom.length} · ${m.ort}</b><br><br>` + (x.ok
           ? `🟢 <b>Das ist Ihnen gelungen:</b> ${m.gut}<br><br><b>Warum das zählt:</b> ${m.warum}<br><br><i>Sagen Sie laut: ${m.frage}</i>`
           : `🟡 <b>Das war los:</b> ${m.offen}<br><br><b>So wirkt es:</b> ${m.wirkt}<br><br>${BESSER[x.text] ? '<b>So geht es besser:</b> ' + BESSER[x.text] + '<br><br>' : ''}<b>Warum das zählt:</b> ${m.warum}<br><br><i>Sagen Sie laut: ${m.frage}</i>`));
         await choose([{ label: i < mom.length - 1 ? 'Gesagt. Nächster Moment ›' : 'Gesagt. Zurück zum Ergebnis' }]); }
-      sub(ergebnis); continue;
+      sub(ergebnisMitCode); continue;
     }
     if (c.k === 'vgl') {
       const zeile = (r, i) => `<b>Runde ${i + 1}${STATION === 'a' ? ' · Frau Kessler war ' + (TF[r.mood] || r.mood) : r.verlauf ? ' · ' + r.verlauf : ''}</b> ${r.ampel}<br>Am Abend: „${r.satz}“<br>` + (r.offen.length ? `Offen blieb: ${r.offen.slice(0, 3).join(' · ')}` : 'Nichts Wichtiges blieb offen.');
       const neu = runden[1].gut.filter(t => runden[0].offen.includes(t)).slice(0, 3);
       sub(`<b>Vergleich der zwei Runden</b><br><br>${runden.map(zeile).join('<br><br>')}` + (neu.length ? `<br><br><b>In Runde 2 neu gelungen:</b> ${neu.join(' · ')}` : '') +
         `<br><br><b>Besprecht zu zweit:</b><br>1. Was habt ihr in der zweiten Runde anders gemacht?<br>2. Was hat bei beiden Runden funktioniert?<br>3. Was nehmt ihr in die Simulation mit?`);
-      await choose([{ label: '‹ Zurück zum Ergebnis' }]); sub(ergebnis); continue;
+      await choose([{ label: '‹ Zurück zum Ergebnis' }]); sub(ergebnisMitCode); continue;
     }
     const alle = RANG.flatMap(b => punkte[b]); const ein = l => l.filter((x, i) => l.findIndex(y => y.text === x.text) === i);
     sub('<b>Gelungen</b><br>' + (ein(alle.filter(x => x.ok)).map(x => '✔ ' + x.text).join('<br>') || '–') + '<br><br><b>Offen geblieben</b><br>' + (ein(alle.filter(x => !x.ok)).map(x => '<div style="text-align:left;margin:.5em 0">○ <b>' + x.text + '</b>' + (BESSER[x.text] ? '<br><span style="color:#ffd88a">So geht es besser:</span> ' + BESSER[x.text] : '') + '</div>').join('') || '–') + (STATION === 'a' ? '<br><br>' + checkText() : ''));
-    await choose([{ label: '‹ Zurück zum Ergebnis' }]); sub(ergebnis);
+    await choose([{ label: '‹ Zurück zum Ergebnis' }]); sub(ergebnisMitCode);
   }
 }
 
