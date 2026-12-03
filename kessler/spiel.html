@@ -1263,14 +1263,25 @@ function urinBild() {
   return cv;
 }
 
+// Frau Aksoy geht zu Bett drei und kommt zurück: Bild ohne sie (aufwachraumk) und ihre Figur aus-/einblenden
+let awrLeer = null;
+async function aksoyWeg(weg) {
+  const room = rooms.aufwachraumk2; if (!room) return;
+  if (!awrLeer) { try { const im = await loadImg('aufwachraumk360.jpg?v=1'); awrLeer = new THREE.Texture(im); awrLeer.colorSpace = THREE.SRGBColorSpace; awrLeer.anisotropy = 8; awrLeer.needsUpdate = true; } catch (e) { return; } }
+  const t = weg ? awrLeer : room.tex;
+  room.group.children.forEach(m => { if (m.material && m.material.map && (m.material.map === room.tex || m.material.map === awrLeer)) m.material.map = t; });
+  figuren.forEach(f => { if (f.room === room && f.wer === 'aksoy') { f.plane.visible = !weg; if (f.vid) { if (weg) f.vid.pause(); } } });
+}
 async function b6() {
   const room = await goRoom(R('aufwachraumk2', 'aufwachraumk'), 0.49, STAND, 0.16);
   addStandfigur(room, { u: 0.49, v: 0.55, hfov: 40, tu: 0.49, tv: 0.56, src: 'figur/kfig_awr.jpg?v=1', video: 'figur/kvid_awr.mp4?v=1', ...KGES.kfig_awr, wer: 'kessler', atem: 1.05, amp: 1.4, sway: 0.25, blinzelTakt: 0 });
   try { localStorage.setItem('kessler_verlauf', F.verlauf); } catch {}
+  loadImg('aufwachraumk360.jpg?v=1').catch(() => {});   // vorladen: Raum ohne Frau Aksoy
   const vl = F.verlauf, W = V().mon;
   await sag('Aufwachraum, 15:15 Uhr. Ein geschlossener Raum, Bett an Bett, Monitore piepen leise. Frau Kessler liegt im mittleren Bett, die Augen halb zu.');
   await sag('Aus Bett drei murmelt ein älterer Herr im Halbschlaf.'); await say('brenner', 'Schwester … noch ein Bier, bitte.'); await say('aksoy', 'Später, Herr Brenner.');
   await say('aksoy', 'Ah, die Gyn. Frau Kessler, laparoskopische Hysterektomie, lief glatt. Kreislauf stabil, wach, Schmerzen im Rahmen. Die Anästhesie hat sie freigegeben. Der Bogen liegt am Fußende. Ich muss zu Bett drei.');
+  await aksoyWeg(true); await sag('Frau Aksoy geht hinüber zu Bett drei.');
   const ges = new Set();
   const schmerzFragen = async () => {
     const A = {
@@ -1381,7 +1392,7 @@ async function b6() {
         if (vl === 'kreislauf' && c.k === 'ok') { F.bauchMarkiert = true; await sag('Sie messen: Der Fleck ist jetzt etwa 5 cm groß. Sie notieren „15:17 Uhr, Pflaster Nabel: frisch durchgeblutet, ca. 5 cm“. Der Bauch fühlt sich gespannt an.'); }
         if (c.k === 'decken') await sag('Das neue Pflaster ist nach einer Minute wieder rot.');
         if (c.k === 'ab') await sag('„Verband bleibt zu“, steht in der Anordnung. Sie lassen das Pflaster, wo es ist.');
-        if (c.k === 'alarm') await say('aksoy', 'Der Fleck ist trocken und so groß wie um 14:10, steht im Bogen. Genau dafür schreibt man es auf. Aber gut, dass Sie hinsehen.');
+        if (c.k === 'alarm') { await aksoyWeg(false); await sag('Frau Aksoy kommt herüber und sieht sich den Bauch an.'); await say('aksoy', 'Der Fleck ist trocken und so groß wie um 14:10, steht im Bogen. Genau dafür schreibt man es auf. Aber gut, dass Sie hinsehen.'); await aksoyWeg(true); await sag('Sie geht zurück zu Bett drei.'); }
         pkt('beobachten', c.k === 'ok', 'Verband und Vorlage beurteilt: Größe, Farbe, Menge');
         await sag('Decke wieder zu. Handschuhe aus.'); } },
     { um: 1, id: 'schale', u: 0.527, v: 0.663, label: 'Nierenschale', tun: async () => { ges.add('schale'); await sag('Eine Nierenschale liegt auf der Decke, leer.'); } },
@@ -1410,8 +1421,8 @@ async function b6() {
       { label: 'Den Alarm quittieren. Solche Geräte melden sich ständig', k: 'aus' },
       { label: 'Laut rufen: „Notfall an Bett zwei!“', k: 'ruf' }], 'Was tun Sie zuerst?');
     if (c.k === 'ok') await sag((vl === 'atmung' ? 'Sie atmet, langsam. ' : 'Sie atmet ruhig, die Lippen sind rosig. ') + 'Der Fingerclip liegt auf der Decke: Sie hat im Halbschlaf nach ihrer Brille getastet. Sie stecken ihn wieder an, die Kurve ist zurück.');
-    if (c.k === 'ruf') { await sag('Frau Aksoy kommt im Laufschritt, sieht Frau Kessler an und steckt den Fingerclip zurück.'); await say('aksoy', 'Erst die Patientin ansehen, dann das Gerät. Aber lieber einmal zu viel gerufen als einmal zu wenig.'); }
-    if (c.k === 'aus') { await sag('Es ist still. Die Kurve bleibt flach. Der Fingerclip liegt auf der Decke.'); await say('aksoy', 'Wer hat da quittiert, ohne hinzusehen? Ein stummer Monitor überwacht niemanden.'); }
+    if (c.k === 'ruf') { await aksoyWeg(false); await sag('Frau Aksoy kommt im Laufschritt, sieht Frau Kessler an und steckt den Fingerclip zurück.'); await say('aksoy', 'Erst die Patientin ansehen, dann das Gerät. Aber lieber einmal zu viel gerufen als einmal zu wenig.'); await aksoyWeg(true); await sag('Sie geht zurück zu Bett drei.'); }
+    if (c.k === 'aus') { await sag('Es ist still. Die Kurve bleibt flach. Der Fingerclip liegt auf der Decke. Frau Aksoy ruft von Bett drei herüber:'); await say('aksoy', 'Wer hat da quittiert, ohne hinzusehen? Ein stummer Monitor überwacht niemanden.'); }
     pkt('sicherheit', c.k === 'ok', 'Bei Alarm zuerst die Patientin angesehen');
   };
   await erkunden(room, dinge, { hygRaum: 'awr', m4: false, zwischen: alarm, fertig: 'Genug gesehen. Jetzt entscheiden', hinweis: () => 'Bevor Sie übernehmen: Sehen Sie selbst nach.' });
@@ -1421,6 +1432,7 @@ async function b6() {
   pkt('beobachten', ges.size >= 6, 'Im Aufwachraum selbst nachgesehen');
 
   // Die Entscheidung: fahren oder stoppen
+  await aksoyWeg(false); await sag('Frau Aksoy kommt von Bett drei zurück, den Stift schon in der Hand.');
   await say('olbrich', 'Du hast sie dir angesehen. Deine Entscheidung: Nehmen wir sie so mit?');
   let e;
   for (let n = 0; ; n++) {
