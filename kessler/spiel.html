@@ -233,6 +233,22 @@ const panel = (() => {
     mesh, rows,
     draw() {
       cx.clearRect(0, 0, 1024, 640); cx.fillStyle = 'rgba(15,15,20,0.82)'; cx.beginPath(); cx.roundRect(0, 0, 1024, 640, 28); cx.fill();
+      if (this.ende) { const e = this.ende; rows.length = 0;
+        cx.textAlign = 'center'; cx.fillStyle = 'rgba(255,255,255,.65)'; cx.font = '600 22px system-ui'; cx.fillText(('Geschafft · ' + e.kopf).toUpperCase(), 512, 48);
+        cx.fillStyle = 'rgba(255,255,255,.7)'; cx.font = '22px system-ui'; cx.fillText('Frau Kessler am Abend zu ihrem Mann', 512, 92);
+        cx.fillStyle = '#fff'; cx.font = 'italic 30px system-ui'; cx.textAlign = 'left';
+        const ws = ('„' + e.satz + '“').split(' '); let line = '', ls = []; for (const w of ws) { const t = line ? line + ' ' + w : w; if (cx.measureText(t).width > 880 && line) { ls.push(line); line = w; } else line = t; } ls.push(line);
+        cx.textAlign = 'center'; let y = 136; for (const l of ls.slice(0, 3)) { cx.fillText(l, 512, y); y += 40; }
+        cx.font = '24px system-ui'; const parts = e.bew.map(b => b.name), wid = parts.map(n => cx.measureText(n).width + 50), tot = wid.reduce((a, b) => a + b, 0) - 20; let x = 512 - tot / 2; y += 20;
+        cx.textAlign = 'left'; e.bew.forEach((b, k) => { cx.fillStyle = b.farbe; cx.beginPath(); cx.arc(x + 11, y - 8, 11, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.fillText(b.name, x + 30, y); x += wid[k]; });
+        y += 30; cx.fillStyle = '#fff'; cx.beginPath(); cx.roundRect(212, y, 600, 118, 20); cx.fill();
+        cx.textAlign = 'center'; cx.fillStyle = '#5f6b75'; cx.font = '600 20px system-ui'; cx.fillText('IHR ERGEBNIS-CODE', 512, y + 34);
+        cx.fillStyle = '#1b3a8a'; cx.font = '700 60px ui-monospace, Menlo, monospace'; cx.fillText(e.code, 512, y + 96);
+        y += 150; cx.fillStyle = 'rgba(255,255,255,.85)'; cx.font = '24px system-ui'; cx.fillText(e.hinweis, 512, y); cx.textAlign = 'left';
+        y += 34;
+        currentChoices.forEach((c, i) => { const w = 968 / currentChoices.length; const x0 = 28 + i * w; cx.fillStyle = 'rgba(43,108,176,0.7)'; cx.beginPath(); cx.roundRect(x0 + 4, y, w - 8, 56, 12); cx.fill();
+          cx.fillStyle = '#fff'; cx.textAlign = 'center'; let fs = 26; do { cx.font = fs + 'px system-ui'; fs -= 1; } while (cx.measureText(c.label).width > w - 28 && fs > 14); cx.fillText(c.label, x0 + w / 2, y + 37); cx.textAlign = 'left'; rows.push([y, y + 56, i, x0, x0 + w]); });
+        tex.needsUpdate = true; return; }
       cx.fillStyle = '#fff'; cx.font = '34px system-ui'; let y = 60;
       y = wrap($('sub').innerText, 36, y, 950, 44) + 6; rows.length = 0;
       if (currentFrage) { cx.fillStyle = '#ffd27a'; cx.font = '600 32px system-ui'; y = wrap(currentFrage.replace(/<[^>]+>/g, ''), 36, y + 8, 950, 40) + 2; cx.fillStyle = '#fff'; }
@@ -260,7 +276,7 @@ for (let i = 0; i < 2; i++) {
    
     const o = ray.ray.origin.clone(), d = ray.ray.direction.clone();
     const hit = ray.intersectObject(panel.mesh)[0]; if (!hit) { if (!tryMarker(o, d)) entdecke(d); return; }
-    const py = (1 - hit.uv.y) * 640; const row = panel.rows.find(r => py >= r[0] && py <= r[1]); if (row) pick(row[2]);
+    const py = (1 - hit.uv.y) * 640; const px = hit.uv.x * 1024; const row = panel.rows.find(r => py >= r[0] && py <= r[1] && (r[3] === undefined || (px >= r[3] && px <= r[4]))); if (row) pick(row[2]);
   });
 }
 renderer.xr.addEventListener('sessionstart', () => { setTimeout(placeRoom, 300); panel.mesh.visible = true; panel.place(); });
@@ -1658,7 +1674,7 @@ async function b7() {
 // Auswertung
 // =====================================================================
 const ERG_ITEMS = {"a": ["Wertsachen eingeschlossen und protokolliert", "Intimsphäre geschützt", "Ihren Wunsch nach etwas Zeit aufgegriffen und Zeit abgesprochen", "Angeklopft, bevor Sie ins Zimmer gegangen sind", "Identität aktiv erfragt", "Mit Namen und Anliegen vorgestellt", "Armband ersetzt und abgeglichen", "Kaffee mit Uhrzeit gemeldet", "Ehering erklärt und gefragt", "Brille bis zur Schleuse gelassen", "Vitalzeichen eingetragen und Auffälliges gemeldet", "Strümpfe gemessen und Sitz geprüft", "Die kleinen Punkte der Checkliste geklärt", "Freundlich eine Grenze gesetzt", "Schwierige Frage ernst genommen und weitergegeben", "OP-Hemd und Thrombosestrümpfe rechtzeitig vor der Kontrolle", "Checkliste geprüft abgearbeitet", "Wunsch nach Beruhigungsmittel weitergegeben", "Bett in sinnvoller Reihenfolge fahrbereit gemacht", "Auf dem Weg gesagt, was als Nächstes kommt", "Im Aufzug die Patientin einbezogen", "Bruch der Schweigepflicht erkannt", "Übergabe an der Schleuse vollständig", "schwierig", "Erneute Prüfung an der Schleuse begründet", "Patientin vollständig vorbereitet übergeben", "Verabschiedet und gesagt, wie es weitergeht", "Hände vor dem ersten Kontakt mit Frau Kessler desinfiziert", "Hände nach Kontakt mit Urin oder Vorlage desinfiziert", "Hände nach dem Patientenkontakt desinfiziert, bevor Sie gehen"], "b": ["Für die Abholung richtig gepackt", "essen", "zahl", "Schmerz richtig eingeordnet: erwartbar, zu stark oder zunehmend", "Monitor beurteilt, nicht nur abgelesen", "Schläfrigkeit erkannt und Atmung selbst ausgezählt", "Wachheit und Schmerz selbst geprüft", "Schulterschmerz ernst genommen und weitergegeben", "Brille zurückgegeben", "Trinkwunsch ehrlich beantwortet, ohne falsches Versprechen", "Vor dem Aufdecken angekündigt und Sichtschutz geschlossen", "Verband und Vorlage beurteilt: Größe, Farbe, Menge", "Urinmenge mit der Zeit seit dem Leeren beurteilt", "Bei Alarm zuerst die Patientin angesehen", "Im Aufwachraum selbst nachgesehen", "Vor der Übernahme richtig entschieden: fahren oder stoppen", "Bedenken mit Beobachtungen und Zahlen begründet", "Wirkung des Schmerzmittels überprüft: Schmerz, Atmung, Wachheit", "Lücke in der Übergabe erkannt und nachgefragt", "Urinbeutel für den Transport gesichert", "Im Aufzug die Patientin abgeschirmt", "Zustand unterwegs: Was am Bett zu sehen war, wurde vor der Abfahrt geklärt", "Im Schmerz bei ihr geblieben", "Beim Kreislaufeinbruch richtig gehandelt", "Bei Atemnot im Aufzug richtig gehandelt", "Bei Übelkeit zuerst gesichert, dann gemeldet", "Wunsch nach dem Anruf aufgenommen", "Zeichen eines Harnverhalts erkannt", "Bei fehlendem Spontanurin in der richtigen Reihenfolge gehandelt", "Beobachtungsschwerpunkte für die ersten zwei Stunden gewählt", "Hände vor dem ersten Kontakt mit Frau Kessler desinfiziert", "Hände nach Kontakt mit Urin oder Vorlage desinfiziert", "Hände nach dem Patientenkontakt desinfiziert, bevor Sie gehen"]};
-const ERG_SAETZE = ["Die junge Frau heute früh hat mich wenigstens gefragt, was mich beschäftigt.", "Alle waren freundlich. Aber so richtig zugehört hat mir keiner.", "Ich hatte das Gefühl, ich bin ein Vorgang, der pünktlich abgeliefert werden muss.", "Im Aufzug dachte ich, jetzt passiert etwas Schlimmes. Warum hat vorher keiner richtig hingesehen?", "Da hat jemand gemerkt, dass etwas nicht stimmt, noch bevor ich es selbst sagen konnte.", "Als ich aufgewacht bin, war gleich jemand da, der wusste, was los ist.", "Im Aufzug war mir so schlecht, und keiner wusste, ob ich schon etwas bekommen hatte."];
+const ERG_SAETZE = ["Die junge Frau heute früh hat mich wenigstens gefragt, was mich beschäftigt.", "Alle waren freundlich. Aber so richtig zugehört hat mir keiner.", "Ich hatte das Gefühl, ich bin ein Vorgang, der pünktlich abgeliefert werden muss.", "Im Aufzug dachte ich, jetzt passiert etwas Schlimmes. Warum hat vorher keiner richtig hingesehen?", "Da hat jemand gemerkt, dass etwas nicht stimmt, noch bevor ich es selbst sagen konnte.", "Als ich aufgewacht bin, war gleich jemand da, der wusste, was los ist.", "Im Aufzug war mir so schlecht, und keiner wusste, ob ich schon etwas bekommen hatte.", "0123456789ABCDEFGHJKMNPQRSTVWXYZ", " ? Math.max(0, Object.keys(VL).indexOf(F.verlauf)) : Math.max(0, MOODS.indexOf(mood));\n  const amp = BEREICHE.map(b => { const x = bew.find(y => y.k === b.k); return !x ? 0 : x.zeichen === ", " ? 2 : 3; });\n  let bits = (STATION === ", ") + vari.toString(2).padStart(2, ", ") + Math.max(0, ERG_SAETZE.indexOf(satz)).toString(2).padStart(3, ", ") + amp.map(a => a.toString(2).padStart(2, ", ") + items.map(t => offen.has(t) ? ", ");\n  const frei = 50 - bits.length; let sum = 0; for (let i = 0; i < bits.length; i++) if (bits[i] === ", ") sum += (i * 7 + 3);\n  bits += (sum % (1 << frei)).toString(2).padStart(frei, ", "; for (let i = 0; i < 50; i += 5) c += B32[parseInt(bits.slice(i, i + 5), 2)];\n  return c.slice(0, 5) + "];
 const BEREICHE = [
   { k: 'sicherheit', name: 'Sicherheit', tipp: 'Selbst prüfen, Abweichungen sofort mit Uhrzeit melden, nicht allein entscheiden.' },
   { k: 'kommunikation', name: 'Kommunikation', tipp: 'Sagen, wer Sie sind und was als Nächstes kommt. Fragen ernst nehmen und weitergeben.' },
@@ -1779,17 +1795,16 @@ function abendSatz() {
 }
 // Ergebnis-Code: damit die Auswertung ohne Brille am Handy/Tablet gelesen werden kann (ergebnis.html)
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-function ergebnisCode(satz) {
-  const items = ERG_ITEMS[STATION], st = {};
-  RANG.flatMap(b => punkte[b]).forEach(x => { st[x.text] = (st[x.text] || 0) | (x.ok ? 1 : 2); });
+function ergebnisCode(satz, bew) {
+  // 10 Zeichen: Station, Verlauf/Tagesform, Abendsatz, Ampel je Lernziel, offene Punkte; Rest = Prüfbits
+  const items = ERG_ITEMS[STATION], offen = new Set(RANG.flatMap(b => punkte[b]).filter(x => !x.ok).map(x => x.text));
   const vari = STATION === 'b' ? Math.max(0, Object.keys(VL).indexOf(F.verlauf)) : Math.max(0, MOODS.indexOf(mood));
-  let bits = '001' + (STATION === 'b' ? '1' : '0') + vari.toString(2).padStart(2, '0') + Math.max(0, ERG_SAETZE.indexOf(satz)).toString(2).padStart(3, '0');
-  items.forEach(t => { bits += (st[t] || 0).toString(2).padStart(2, '0'); });
-  while (bits.length % 5) bits += '0';
-  let c = ''; for (let i = 0; i < bits.length; i += 5) c += B32[parseInt(bits.slice(i, i + 5), 2)];
-  let sum = 0; for (let i = 0; i < c.length; i++) sum += B32.indexOf(c[i]) * (i + 1);
-  c += B32[sum % 32];
-  return c.match(/.{1,4}/g).join('-');
+  const amp = BEREICHE.map(b => { const x = bew.find(y => y.k === b.k); return !x ? 0 : x.zeichen === '🟢' ? 1 : x.zeichen === '🟡' ? 2 : 3; });
+  let bits = (STATION === 'b' ? '1' : '0') + vari.toString(2).padStart(2, '0') + Math.max(0, ERG_SAETZE.indexOf(satz)).toString(2).padStart(3, '0') + amp.map(a => a.toString(2).padStart(2, '0')).join('') + items.map(t => offen.has(t) ? '1' : '0').join('');
+  const frei = 50 - bits.length; let sum = 0; for (let i = 0; i < bits.length; i++) if (bits[i] === '1') sum += (i * 7 + 3);
+  bits += (sum % (1 << frei)).toString(2).padStart(frei, '0');
+  let c = ''; for (let i = 0; i < 50; i += 5) c += B32[parseInt(bits.slice(i, i + 5), 2)];
+  return c.slice(0, 5) + '-' + c.slice(5);
 }
 async function ende() {
   hotspots = []; setMarkers(current, []);
@@ -1802,17 +1817,30 @@ async function ende() {
   renderer.domElement.style.filter = 'brightness(0.35) blur(2px)';
   const kopf = STATION === 'a' ? `Station A · Frau Kessler war ${TF[mood]}` : `Station B · Aufwachraum · heute: ${V().name}`;
   const ergebnis = `<b>Ihr Ergebnis · ${kopf}</b> <span style="opacity:.75">(${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr)</span><br><br><b>Frau Kessler am Abend zu ihrem Mann:</b><br>„${satz}“<br><br>` + auswertung;
-  const code = ergebnisCode(satz);
+  const code = ergebnisCode(satz, bew);
   const codeBox = `<div style="margin:.6em auto 0;padding:.5em .8em;border:2px solid #ffd27a;border-radius:12px;display:inline-block"><b>Ihr Ergebnis-Code</b><br><span style="font-size:1.5em;letter-spacing:.08em;font-family:monospace">${code}</span><br><span style="opacity:.85">Brille ab: Code am Handy in SimPlanck eingeben (Frau Kessler · Ergebnis). Dort steht alles groß zum Lesen.</span></div>`;
-  const ergebnisMitCode = ergebnis + '<br>' + codeBox;
-  sub((PAAR ? 'Nehmen Sie die Brille ab. Lesen Sie die ausführliche Auswertung gemeinsam am Handy.<br><br>' : '<b>Ende.</b><br><br>') + ergebnisMitCode);
+  const FARBE = { '🟢': '#3ccf7a', '🟡': '#f5c242', '🔴': '#ef5b4c' };
+  const hinweis = PAAR ? 'Brille ab. Lesen Sie den Code laut vor, Ihr Partner tippt ihn am Handy ein.' : 'Code am Handy eingeben: Dort steht die ganze Auswertung groß zum Lesen.';
+  panel.ende = { kopf: (STATION === 'a' ? 'Station A · Frau Kessler war ' + TF[mood] : 'Station B · heute: ' + V().name), satz, bew: bew.map(b => ({ name: b.name, farbe: FARBE[b.zeichen] })), code, hinweis };
+  const endeHtml = `<div style="max-width:560px;margin:0 auto;background:rgba(18,22,30,.88);border-radius:22px;padding:22px 22px 18px;text-shadow:none;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)">
+    <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.7">Geschafft · ${panel.ende.kopf}</div>
+    <div style="margin:14px 0 4px;font-size:13px;opacity:.75">Frau Kessler am Abend zu ihrem Mann</div>
+    <div style="font-size:19px;line-height:1.4;font-style:italic;color:#fff">„${satz}“</div>
+    <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px;margin:18px 0 6px">${panel.ende.bew.map(b => `<span style="display:inline-flex;align-items:center;gap:7px;font-size:15px"><i style="width:14px;height:14px;border-radius:50%;background:${b.farbe};display:inline-block"></i>${b.name}</span>`).join('')}</div>
+    <div style="margin:16px auto 6px;padding:14px 12px;border-radius:16px;background:#fff;color:#1b3a8a">
+      <div style="font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#5f6b75">Ihr Ergebnis-Code</div>
+      <div style="font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.12em;margin-top:4px">${code}</div>
+    </div>
+    <div style="font-size:15px;opacity:.85">${hinweis}</div></div>`;
+  const ergebnisMitCode = endeHtml;
+  sub(endeHtml);
   try { console.log('ERGEBNIS-CODE', code); window.__code = code; } catch (e) {}
   const mom = schluesselmomente();
   const kurz = l => [...new Set(l.map(x => x.text))];
   let runden = rundenLaden();
   try { runden = [...runden, { t: Date.now(), mood, verlauf: STATION === 'b' ? V().name : '', satz, ampel: bew.map(b => b.zeichen).join(''), gut: kurz(RANG.flatMap(b => punkte[b]).filter(x => x.ok)), offen: kurz(RANG.flatMap(b => punkte[b]).filter(x => !x.ok)) }].slice(-2); localStorage.setItem(RKEY(), JSON.stringify(runden)); } catch {}
   for (;;) {
-    const c = await choose([...(mom.length ? [{ label: `Schlüsselmomente ansehen (${mom.length})`, k: 'mom' }] : []), ...(runden.length > 1 ? [{ label: 'Vergleich der zwei Runden', k: 'vgl' }] : []), { label: 'Auswertung groß öffnen (ohne Brille lesen)', k: 'gross' }, { label: 'Details hier im Spiel', k: 'det' }, { label: PAAR ? 'Nächste Runde: Rollen tauschen' : STATION === 'a' ? 'Noch einmal von vorn (andere Tagesform)' : 'Noch einmal von vorn (anderer Verlauf)', k: 'neu' }, ...(NUR ? [] : [{ label: 'Zur anderen Station', k: 'andere' }])]);
+    const c = await choose([...(renderer.xr.isPresenting ? [] : [{ label: 'Auswertung groß öffnen', k: 'gross' }]), { label: PAAR ? 'Nächste Runde: Rollen tauschen' : STATION === 'a' ? 'Noch einmal von vorn (andere Tagesform)' : 'Noch einmal von vorn (anderer Verlauf)', k: 'neu' }, ...(NUR ? [] : [{ label: 'Zur anderen Station', k: 'andere' }])]);
     if (c.k === 'neu' || c.k === 'andere') { const andere = MOODS.filter(m => m !== mood);
       location.search = (PAAR ? 'paar=1&' : '') + (NUR ? 'nur=1&' : '') + 'station=' + (c.k === 'andere' ? (STATION === 'a' ? 'b' : 'a') : STATION) + '&tagesform=' + andere[Math.floor(Math.random() * andere.length)]; return; }
     if (c.k === 'gross') { location.href = 'ergebnis.html?c=' + encodeURIComponent(code); return; }
@@ -1846,7 +1874,7 @@ async function los(station) {
 }
 $('startA').onclick = () => { tonFreischalten(); tonVorladen('a'); los('a'); };
 $('startB').onclick = () => { tonFreischalten(); tonVorladen('b'); los('b'); };
-window.__los = los; window.__F = F; window.__punkte = punkte;
+window.__los = los; window.__F = F; window.__punkte = punkte; window.__panel = panel;
 const NUR = Q.has('nur') && (Q.get('station') === 'a' || Q.get('station') === 'b');
 if (NUR) { const s = Q.get('station'); $('start' + (s === 'a' ? 'B' : 'A')).remove(); }
 if (Q.get('station') === 'a' || Q.get('station') === 'b') { const s = Q.get('station'); $('start').querySelector('#start' + s.toUpperCase()).style.outline = '3px solid #ffd27a'; }
