@@ -1713,7 +1713,7 @@ async function b7() {
   pkt('beobachten', W.filter(x => x.ok && g.has(x.k)).length >= 4, 'Beobachtungsschwerpunkte für die ersten zwei Stunden gewählt');
   // Wie haben Sie das Zimmer vorbereitet? Jetzt sieht man es
   const zi = F.zimmer || new Set();
-  if (!zi.has('platz')) { zeigeBlatt('figur/kb_zi_eng.jpg?v=3'); await sag('Sie wollen das Bett ins Zimmer schieben. Besuchersessel und Nachttisch stehen im Weg. Sie räumen um, Frau Kessler wartet so lange auf dem Flur.'); verbergeBlatt(); }
+  if (!zi.has('platz')) { zeigeBlatt('figur/kb_zi_eng.jpg?v=4'); await sag('Sie wollen das Bett ins Zimmer schieben. Besuchersessel und Nachttisch stehen im Weg. Sie räumen um, Frau Kessler wartet so lange auf dem Flur.'); verbergeBlatt(); }
   else await sag('Sie schieben das Bett ins Zimmer. Der Platz ist frei.');
   if (zi.has('essen')) { zeigeBlatt('figur/kb_zi_essen.jpg?v=2'); await sag('Auf dem Nachttisch steht schon das Abendessen. Es riecht nach Leberwurst und Zwiebeln.'); await say('kessler', 'Was riecht hier so? … Mir wird schlecht.'); await say('olbrich', 'Das Tablett muss sofort raus. Essen gibt es erst, wenn ihr nicht mehr übel ist und sie Trinken gut verträgt.'); verbergeBlatt(); }
   if (zi.has('fenster')) { zeigeBlatt('figur/kb_zi_kalt.jpg?v=2'); await sag('Das Fenster steht weit offen, im Zimmer ist es kalt. Frau Kessler fängt an zu zittern.'); await say('kessler', 'Mir ist so kalt.'); await say('olbrich', 'Fenster zu und eine warme Decke. Nach einer OP kühlt man schnell aus, und Zittern kostet viel Kraft und Sauerstoff.'); verbergeBlatt(); }
