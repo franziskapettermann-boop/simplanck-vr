@@ -479,7 +479,7 @@ const AKTE = {
     let y = fliesstext(g, 340, ['Über das geplante Narkoseverfahren (Allgemeinanästhesie mit Beatmungsschlauch), mögliche Nebenwirkungen wie Übelkeit, Halsschmerzen oder Zahnschäden und über das Verhalten vor und nach der Narkose wurde ich aufgeklärt.',
       'Vereinbart: Medikament zur Beruhigung nur bei Bedarf nach Rücksprache.', 'Ich willige in das vorgeschlagene Narkoseverfahren ein.']);
     hand(g, '28.11.2026', 60, 1060, 28); unterschrift(g, 370, 1060, 29);
-    if (F.unterschrieben) unterschrift(g, 660, 1060, 19, '#222');
+    if (F.unterschrieben) { unterschrift(g, 660, 1060, 19, '#222'); hand(g, 'Patientin: heute, nach erneutem Gespräch', 650, 1125, 20); }
     feld(g, 60, 1010, 250, 80, 'Datum'); feld(g, 350, 1010, 270, 80, 'Anästhesistin: Dr. M. Lindner'); feld(g, 650, 1010, 290, 80, 'Patientin');
     return cv;
   },
@@ -904,7 +904,7 @@ async function a2() {
         const b = await mischenWahl([
           { label: `Armband 1: ${PAT.name}, ${PAT.vor} · geb. 21.03.1982`, k: 'falsch' },
           { label: `Armband 2: ${PAT.name}, ${PAT.vor} · geb. ${PAT.geb}`, k: 'richtig' }], `Am Drucker liegen zwei Armbänder. In der Akte steht: ${PAT.name}, ${PAT.vor}, geboren ${PAT.geb}. Welches legen Sie an?`);
-        if (b.k === 'richtig') { await sag('Sie lesen ihr die Daten vor, sie nickt. Das Armband sitzt.'); F.armband = true; haken('armband'); }
+        if (b.k === 'richtig') { await sag('Frau Kessler nennt ihren Namen und ihr Geburtsdatum. Sie gleichen beides mit dem Armband und der Akte ab. Das Armband sitzt.'); F.armband = true; haken('armband'); }
         else { await say('kessler', 'Einundzwanzigster? Nein, ich bin am zwölften geboren.'); await sag('Zahlendreher. Sie holen das richtige Armband und legen es an.'); F.armband = true; haken('armband', 'korrigiert'); }
         pkt('sicherheit', b.k === 'richtig', 'Armband ersetzt und abgeglichen');
       } },
@@ -912,8 +912,8 @@ async function a2() {
         await sag('Ein Becher auf dem Nachttisch. Er ist halb leer und noch warm.');
         await sayK({ gefasst: 'Den habe ich mir um zehn aus dem Automaten geholt. Schwarz. Ist das schlimm?', nervoes: 'Oh Gott, der Kaffee. Wird die OP jetzt abgesagt? Ich habe so lange auf den Termin gewartet.', eile: 'Ein Kaffee. Ohne den kann ich nicht arbeiten. Wo ist das Problem?' });
         const c = await mischenWahl([
-          { label: '„Danke, dass Sie es sagen. Wann, wie viel, mit Milch? Ich gebe das sofort weiter.“', k: 'melden' },
-          { label: '„Schwarzer Kaffee zählt eigentlich nicht, das ist nicht schlimm. Ab jetzt aber bitte nichts mehr trinken, ja?“', k: 'egal' },
+          { label: '„Wann und wie viel haben Sie getrunken? Mit Milch? Ich melde es gleich.“', k: 'melden' },
+          { label: '„Schwarzer Kaffee gilt als klare Flüssigkeit. Ab jetzt nichts mehr, dann passt das.“', k: 'egal' },
           { label: '„Oh nein, Sie sollten doch nüchtern sein!“', k: 'angst' }], 'Was sagen Sie?');
         F.kaffee = c.k;
         if (c.k === 'melden') { await say('kessler', 'Um zehn, ein kleiner Becher, schwarz.'); await sag('Sie geben es Herrn Olbrich am Telefon durch: schwarzer Kaffee, ein kleiner Becher, 10:00 Uhr. Er informiert die Anästhesie und wartet auf deren Entscheidung.'); await sag('Sie fragen auch nach der letzten Mahlzeit: gestern Abend, Abendbrot.'); F.nuechternGeklaert = true; haken('trinken'); }
@@ -972,7 +972,7 @@ async function a2() {
     { kt: 1, id: 'struempfe', u: 0.866, v: 0.615, label: 'Thrombosestrümpfe', tun: async () => {
         if (await nochNichtFertig()) return true;
         await tuerZuerst();
-        await nahansicht('figur/nah_massband.jpg?v=1', '<b>Thrombosestrümpfe laut Anordnung.</b> Sie schlagen die Decke zurück und messen am liegenden Bein: Fessel an der schmalsten Stelle, Wade an der dicksten.', 'Messen');
+        await nahansicht('figur/nah_massband.jpg?v=1', '<b>Thrombosestrümpfe laut Anordnung.</b> Sie prüfen die Anordnung und fragen nach Durchblutungsstörungen der Beine: keine. Beide Beine: Haut intakt, warm, keine Wunden, keine Schwellung. Dann messen Sie am liegenden Bein: Fessel an der schmalsten Stelle, Wade an der dicksten.', 'Messen');
         const s = await choose([
           { label: 'Größe S · Fessel 17–20 cm · Wade 26–33 cm', k: 's' },
           { label: 'Größe M · Fessel 20–23 cm · Wade 30–38 cm', k: 'm' },
@@ -1056,7 +1056,7 @@ async function a3() {
     F.vitalAnaesthesie = true;
   }
   // Nüchternheit: Die Meldung allein ist keine Freigabe. Entscheiden muss die Anästhesie.
-  await sag('Rückruf der Anästhesie: Schwarzer Kaffee ohne Milch zählt als klare Flüssigkeit. Ein kleiner Becher ist bis zwei Stunden vor Narkosebeginn erlaubt. Getrunken um 10:00 Uhr, also Narkose frühestens um 12:00 Uhr. Die OP findet statt, der Abruf wird nach hinten geschoben. Ab jetzt nichts mehr trinken.');
+  await sag('Rückruf der Anästhesie: Schwarzer Kaffee ohne Milch zählt als klare Flüssigkeit. Ein kleiner Becher ist bis zwei Stunden vor Narkosebeginn erlaubt. Getrunken um 10:00 Uhr, also Narkose frühestens um 12:00 Uhr. Die OP findet statt, der Abruf ist jetzt um 11:45 Uhr. Ab jetzt nichts mehr trinken.');
   F.nuechternEntschieden = true;
   if (!F.check.hilfen) { offen++; haken('hilfen', 'übernommen'); if (!punkte.kommunikation.some(x => x.text === 'Brille bis zur Schleuse gelassen')) pkt('kommunikation', false, 'Brille bis zur Schleuse gelassen');
     await sag(F.brilleWeg ? 'Herr Olbrich fragt nach Kontaktlinsen, Hörgerät und Zahnersatz: nichts davon. Die Brille liegt schon im Wertfach.' : 'Herr Olbrich fragt nach Kontaktlinsen, Hörgerät und Zahnersatz: nichts davon. Die Brille behält Frau Kessler bis zur Schleuse.'); }
@@ -1072,14 +1072,14 @@ async function a3() {
   if (F.strumpfFehler) { offen++; await sag('Herr Olbrich kontrolliert die Größe und korrigiert den Sitz der Strümpfe vor dem Transport.'); haken('struempfe','korrigiert'); }
   if (!F.strumpfWeg) { offen++; await say('olbrich', 'Und die Thrombosestrümpfe fehlen. Die gehören vor der OP an, nach Maß.'); }
   if (!F.hemdAn || !F.strumpfWeg) {
-    F.zuSpaet = true; F.hastig = true;
-    ringPhone(); await sag('Das Telefon am Stützpunkt klingelt. Der OP ruft schon an: Frau Kessler ist dran.'); await warte(1200); stopRing();
+    F.zuSpaet = true; F.hastig = true; F.hastigHemd = !F.hemdAn; F.hastigStrumpf = !F.strumpfWeg;
+    ringPhone(); await sag('11:45 Uhr. Das Telefon am Stützpunkt klingelt. Der OP ruft an: Frau Kessler ist dran.'); await warte(1200); stopRing();
     await say('olbrich', 'Jetzt wird es knapp. Wir ziehen sie zu zweit um, schnell.');
     await sayK({ gefasst: 'Jetzt auf einmal so eilig?', nervoes: 'Warum hat mir das niemand vorher gesagt?', eile: 'Na wunderbar. Erst warten, dann hetzen.' });
     if (!F.hemdAn) { F.hemdAn = true; haken('hemd','übernommen'); }
     if (!F.strumpfWeg) { F.strumpfWeg = true; haken('struempfe','übernommen'); }
     await zeigeZustand();
-    await sag('Im Laufschritt: Die Strümpfe sind ohne Maßband angezogen, das Hemd hinten nur halb gebunden. Der OP wartet.');
+    await sag('Im Laufschritt: ' + [F.hastigStrumpf ? 'Die Strümpfe sind ohne Maßband angezogen' : '', F.hastigHemd ? 'das Hemd ist hinten nur halb gebunden' : ''].filter(Boolean).join(', ').replace(/^d/, 'D') + '. Der OP wartet.');
     pkt('sicherheit', false, 'OP-Hemd und Thrombosestrümpfe rechtzeitig vor der Kontrolle');
   }
   if (!offen) await say('olbrich', 'Sauber. So kann sie fahren.');
@@ -1099,7 +1099,7 @@ async function a3() {
     F.sedativ = true;
   } else await sag('Die Anästhesistin kommt kurz ins Zimmer. Frau Kessler unterschreibt nach einem Gespräch mit ihr.');
   F.unterschrieben = true; haken('unterlagen', F.sig === 'melden' ? 'selbst' : 'korrigiert');
-  if (!F.zuSpaet) { ringPhone(); await sag('Das Telefon am Stützpunkt klingelt: Abruf aus dem OP.'); await warte(1500); stopRing(); }
+  if (!F.zuSpaet) { ringPhone(); await sag('11:45 Uhr. Das Telefon am Stützpunkt klingelt: Abruf aus dem OP.'); await warte(1500); stopRing(); }
 }
 
 async function a4() {
@@ -1181,11 +1181,11 @@ async function a5() {
   if (w.k !== 'ok') await sag('Jede Stelle prüft selbst. So fällt eine Verwechslung spätestens hier auf.');
   if (F.sig === 'selbst') await sag('Herr Demir prüft die inzwischen ärztlich geklärte Einwilligung. Die Vorbereitung hatte sich verzögert.');
   if (F.kaffee === 'egal' || F.kaffee === 'uebersehen' || F.kaffee === 'angst') { /* in der Kontrolle aufgefallen */ }
-  if (F.hastig) { await say('demir', 'Die Strümpfe schlagen Falten, und hinten ist das Hemd offen. Das richte ich noch, das kostet wieder Zeit.'); pkt('sicherheit', false, 'Patientin vollständig vorbereitet übergeben'); }
+  if (F.hastig) { if (F.hastigHemd && F.hastigStrumpf) await say('demir', 'Die Strümpfe schlagen Falten, und hinten ist das Hemd offen. Das richte ich noch, das kostet wieder Zeit.'); else await sag(F.hastigHemd ? 'Herr Demir bindet das OP-Hemd hinten richtig zu. Das kostet wieder Zeit.' : 'Herr Demir zieht die Falten aus den Strümpfen. Das kostet wieder Zeit.'); pkt('sicherheit', false, 'Patientin vollständig vorbereitet übergeben'); }
     if (F.aufzug === 'lachen') await say('kessler', 'Hoffentlich sind die im OP ernster bei der Sache.');
   await erkunden(room, [
     { kt: 1, id: 'haube', u: 0.90, v: 0.445, label: 'OP-Haube', tun: async () => {
-        const c = await mischenWahl([{ label: 'Haube aufsetzen, alle Haare darunter, auch am Nacken und an den Schläfen', k: 'ok' }, { label: 'Haube locker auflegen, das richtet der OP', k: 'locker' }], 'Die OP-Haube.');
+        const c = await mischenWahl([{ label: 'Die Haare vollständig unter der Haube verstauen', k: 'ok' }, { label: 'Die Haube aufsetzen, den Rest richtet der OP', k: 'locker' }], 'Die OP-Haube.');
         F.haube = c.k === 'ok'; await sag(c.k === 'ok' ? 'Die Haube sitzt, kein Haar schaut heraus.' : 'Eine Strähne schaut heraus. Herr Demir schiebt sie wortlos darunter.'); } },
     { kt: 1, id: 'brille', u: 0.33, v: 0.56, label: 'Brille', tun: async () => {
         const c = await mischenWahl([{ label: '„Ich nehme Ihre Brille jetzt mit, sie wartet im Zimmer.“', k: 'ok' }, { label: 'Die Brille auflassen, damit sie bis zur Narkose alles sieht. Herr Demir nimmt sie dann ab', k: 'still' }], 'Die Brille bleibt nicht im OP.');
@@ -1216,10 +1216,10 @@ async function b0() {
   await say('olbrich', 'Frau Kessler aus Zimmer 4 kann aus dem Aufwachraum abgeholt werden. Laparoskopische Gebärmutterentfernung heute Mittag. Du kommst mit. Was nehmen wir mit?');
   const P = [
     { k: 'schale', label: 'Nierenschale', ok: 1 }, { k: 'zell', label: 'Zellstoff', ok: 1 }, { k: 'bogen', label: 'Überwachungsbogen der Station', ok: 1 },
-    { k: 'rr', label: 'Blutdruckgerät und Pulsoxymeter', ok: 1 }, { k: 'brille', label: 'Die Brille von Frau Kessler', ok: 1 },
+    { k: 'rr', label: 'Blutdruckgerät und Pulsoxymeter (misst die Sauerstoffsättigung)', ok: 1 }, { k: 'brille', label: 'Die Brille von Frau Kessler', ok: 1 },
     { k: 'wasch', label: 'Waschschüssel', ok: 0 }, { k: 'tablett', label: 'Essenstablett', ok: 0 }, { k: 'laptop', label: 'Ihren Laptop aus dem Wertfach', ok: 0 },
     { k: 'roll', label: 'Rollator', ok: 0 }, { k: 'blumen', label: 'Die Blumen vom Tisch', ok: 0 }];
-  const g = await mehrfach('Packe, was mit in den Aufwachraum muss.', mischen(P));
+  const g = await mehrfach('Was nehmen Sie mit in den Aufwachraum?', mischen(P));
   const ok = P.filter(p => p.ok && g.has(p.k)).length, falsch = P.filter(p => !p.ok && g.has(p.k)).length;
   F.schale = g.has('schale'); F.brilleDabei = g.has('brille'); F.oxy = g.has('rr'); F.pack = g;
   pkt('beobachten', ok >= 4 && falsch === 0, 'Für die Abholung richtig gepackt');
@@ -1398,7 +1398,7 @@ async function b6() {
     { id: 'hd', u: 0.975, v: 0.49, label: 'Händedesinfektion', tun: haende },
     { um: 1, id: 'monitor', u: 0.457, v: 0.375, label: 'Monitor', tun: async () => { ges.add('monitor');
         zeigeBlatt(monitorBild());
-        const g = await mehrfach('Der Monitor. Welche Werte sind auffällig? Wählen Sie alle, die Sie melden würden.', [
+        const g = await mehrfach('Der Monitor (HF = Puls, NIBP = Blutdruck, MAP = Mitteldruck, SpO₂ = Sättigung, AF = Atemfrequenz). Welche Werte sind auffällig? Wählen Sie alle, die Sie melden würden.', [
           { k: 'hf', label: `Puls ${W.hf}` }, { k: 'rr', label: `Blutdruck ${W.rr}` }, { k: 'spo', label: `Sättigung ${W.spo} % ohne Sauerstoff` }, { k: 'af', label: `Atemfrequenz ${W.af}` }, { k: 'keiner', label: 'Keiner. Alle Werte sind in Ordnung' }]);
         verbergeBlatt();
         const soll = V().auff, gew = [...g].filter(k => k !== 'keiner');
@@ -1421,13 +1421,20 @@ async function b6() {
           let af = 0;
           if (c.k === 'ok') { await sag('„Frau Kessler!“ Sie blinzelt. Sie zählen 30 Sekunden lang mit: Der Brustkorb hebt sich viermal.');
             af = (await choose([{ label: '4 pro Minute', k: 4 }, { label: '8 pro Minute', k: 8 }, { label: '12 pro Minute', k: 12 }, { label: '16 pro Minute', k: 16 }], 'Welche Atemfrequenz ist das?')).k;
-            await say('kessler', 'Die Umsatzsteuer … bis zum Zehnten …'); await sag('Dann fallen ihr die Augen wieder zu. Sie fragen nach Schmerzen.'); await say('kessler', 'Eins … geht schon.'); F.nrs = true; }
+            await say('kessler', 'Die Umsatzsteuer … bis zum Zehnten …'); await sag('Dann fallen ihr die Augen wieder zu. Sie fragen nach Schmerzen.'); await say('kessler', 'Eins … geht schon.'); F.nrs = true;
+            const m = await mischenWahl([
+              { label: 'Frau Aksoy sofort dazurufen und bei ihr bleiben', k: 'ruf' },
+              { label: 'Erst fertig nachsehen und dann alles zusammen melden', k: 'spaeter' },
+              { label: 'Sie wach halten und im Bogen nachsehen, was sie bekam', k: 'bogen' }], 'Sie ist kaum wach und atmet langsam. Was tun Sie jetzt?');
+            pkt('sicherheit', m.k === 'ruf', 'Bedrohlichen Befund sofort gemeldet');
+            if (m.k === 'ruf') { F.aksoyGerufen = true; await aksoyWeg(false); await sag('Frau Aksoy kommt sofort herüber, legt eine Sauerstoffbrille an und ruft die Anästhesistin. „Bleiben Sie bei ihr und sprechen Sie sie immer wieder an.“'); }
+            else await sag('Frau Kessler dämmert weg. Ihr Brustkorb hebt sich selten.'); }
           else if (c.k === 'flach') await sag('Flach liegend atmet sie noch flacher. Sie stellen das Kopfteil wieder hoch.');
           else await sag('Sie schläft. Ihr Brustkorb hebt sich selten.');
           F.schlaefrigErkannt = c.k === 'ok' && af === 8;
           pkt('beobachten', F.schlaefrigErkannt, 'Schläfrigkeit erkannt und Atmung selbst ausgezählt');
           pkt('beobachten', wachGeprueft && c.k === 'ok', 'Wachheit und Schmerz selbst geprüft');
-          if (F.brilleDabei) { kesslerBild('kfig_awr_b'); F.brilleAuf = true; await sag('Sie setzen ihr die Brille auf. Sie merkt es kaum.'); }
+          if (F.brilleDabei) await sag('Die Brille legen Sie griffbereit auf den Nachttisch, bis sie wieder wacher ist.');
           return; }
         await say('kessler', 'Ist es schon vorbei?');
         if (g.has('name') || g.has('ort')) await say('kessler', 'Kessler … Im Krankenhaus. Aufwachraum, hat die Schwester gesagt.');
@@ -1450,8 +1457,8 @@ async function b6() {
         if (vl === 'ruhig' || vl === 'schmerz') {
           await say('kessler', vl === 'ruhig' ? 'Und jetzt bitte einen Kaffee. Den von heute Morgen durfte ich ja nicht austrinken.' : 'Und einen Kaffee … wenn das hier vorbei ist.');
           const k = await mischenWahl([
-            { label: '„Noch nicht. Erst schluckweise Wasser, wenn Sie wach sind und Ihnen nicht übel ist. Ich befeuchte Ihnen gern die Lippen.“', k: 'ok' },
-            { label: '„Klar. Sobald wir auf Station sind, hole ich Ihnen einen.“', k: 'ja' },
+            { label: '„Erst kleine Schlucke Wasser, wenn Ihnen nicht übel ist. Bis dahin befeuchte ich die Lippen.“', k: 'ok' },
+            { label: '„Klar. Auf Station hole ich Ihnen als Erstes einen Kaffee aus dem Automaten.“', k: 'ja' },
             { label: '„Kaffee? Der von heute Morgen hätte fast die OP gekostet.“', k: 'vorwurf' }], 'Was sagen Sie?');
           F.kaffee = k.k;
           if (k.k === 'ok') await say('kessler', 'Lippen befeuchten. Na gut. Aber merken Sie sich den Kaffee.');
@@ -1467,15 +1474,17 @@ async function b6() {
         pkt('kommunikation', a.k === 'ok', 'Vor dem Aufdecken angekündigt und Sichtschutz geschlossen');
         zeigeBlatt(F.verlauf === 'kreislauf' ? 'figur/kb_bauch_blut.jpg?v=2' : 'figur/kb_bauch.jpg?v=2');
         const c = await mischenWahl(vl === 'kreislauf' ? [
-          { label: 'Der Fleck ist frisch, hellrot und viel größer als die 1 cm von 14:10. Vorlage hellrot. Größe mit Uhrzeit dokumentieren und sofort melden', k: 'ok' },
-          { label: 'Frische Vorlage einlegen und ein Pflaster darüberkleben, dann ist es für den Transport sauber', k: 'decken' },
-          { label: 'Etwas Blut ist nach einer Gebärmutter-OP zu erwarten. Auf Station weiter beobachten', k: 'normal' }] : [
-          { label: 'Kleiner trockener Fleck, wie um 14:10 im Bogen notiert (ca. 1 cm). Vorlage: wenig, bräunlich. Mit Uhrzeit dokumentieren', k: 'ok' },
-          { label: 'Blut am Pflaster: Verband sofort abnehmen und die Wunde ansehen', k: 'ab' },
-          { label: 'Der Fleck am Nabel ist frisch. Frau Aksoy sofort herholen', k: 'alarm' }], 'Bauch und Vorlage (Bild antippen: größer). Was sehen Sie, und was folgt daraus?');
+          { label: 'Frische Blutung, größer als um 14:10. Größe mit Uhrzeit dokumentieren und sofort melden', k: 'ok' },
+          { label: 'Leichte Wundblutung. Pflaster verstärken, frische Vorlage, in 15 Minuten erneut kontrollieren', k: 'decken' },
+          { label: 'Etwas Blut ist nach dieser OP zu erwarten. Auf Station weiter beobachten und dokumentieren', k: 'normal' }] : [
+          { label: 'Trockener Fleck, ca. 1 cm wie um 14:10. Vorlage wenig, bräunlich. Mit Uhrzeit dokumentieren', k: 'ok' },
+          { label: 'Blut am Pflaster. Den Verband abnehmen und die Wunde selbst ansehen, bevor sie fährt', k: 'ab' },
+          { label: 'Der Fleck am Nabel ist frisch und größer geworden. Frau Aksoy sofort herholen', k: 'alarm' }], 'Bauch und Vorlage (Bild antippen: größer). Was sehen Sie, und was folgt daraus?');
         verbergeBlatt();
         F.bauchOk = c.k === 'ok';
-        if (vl === 'kreislauf' && c.k === 'ok') { F.bauchMarkiert = true; await sag('Sie messen: Der Fleck ist jetzt etwa 5 cm groß. Sie notieren „15:17 Uhr, Pflaster Nabel: frisch durchgeblutet, ca. 5 cm“. Der Bauch fühlt sich gespannt an.'); }
+        if (vl === 'kreislauf' && c.k === 'ok') { F.bauchMarkiert = true; await sag('Sie messen: Der Fleck ist jetzt etwa 5 cm groß. Sie notieren „15:17 Uhr, Pflaster Nabel: frisch durchgeblutet, ca. 5 cm“. Der Bauch fühlt sich gespannt an. Sie rufen Frau Aksoy sofort herüber.');
+          F.aksoyGerufen = true; await aksoyWeg(false); await say('aksoy', 'Zeigen Sie. … Dr. Lindner, bitte an Bett zwei!'); await sag('Die Anästhesistin ist unterwegs. Frau Aksoy bleibt am Bett.'); }
+        if (vl === 'kreislauf') pkt('sicherheit', c.k === 'ok', 'Bedrohlichen Befund sofort gemeldet');
         if (c.k === 'decken') await sag('Das neue Pflaster ist nach einer Minute wieder rot.');
         if (c.k === 'ab') await sag('„Verband bleibt zu“, steht in der Anordnung. Sie lassen das Pflaster, wo es ist.');
         if (c.k === 'alarm') { await aksoyWeg(false); await sag('Frau Aksoy kommt herüber und sieht sich den Bauch an.'); await say('aksoy', 'Der Fleck ist trocken und so groß wie um 14:10, steht im Bogen. Genau dafür schreibt man es auf. Aber gut, dass Sie hinsehen.'); await aksoyWeg(true); await sag('Sie geht zurück zu Bett drei.'); }
@@ -1527,6 +1536,7 @@ async function b6() {
       { label: 'Ja. Wir übernehmen, ich stelle noch meine Fragen, dann fahren wir', k: 'ja' },
       { label: '„Frau Aksoy, einen Moment bitte. So möchte ich sie nicht mitnehmen.“', k: 'stopp' },
       ...(nochOffen() ? [{ label: 'Mir fehlen noch Informationen. Ich sehe erst gezielt nach', k: 'mehr' }] : [])], 'Nehmen Sie Frau Kessler so mit auf Station?');
+    if (e.k === 'ja' && F.aksoyGerufen) { await sag('Frau Aksoy schüttelt den Kopf: „Sie haben mir den Befund doch eben selbst gezeigt. So fährt sie nicht.“'); F.entschiedenFalsch = true; e = { k: 'stopp' }; }
     if (e.k !== 'mehr') break;
     F.nachgeprueft = true;
     await sag('Herr Olbrich nickt: Nachsehen ist richtig, Frau Aksoy wartet. Noch nicht angesehen: ' + nochOffen().map(d => d.label).join(', ') + '.');
@@ -1545,7 +1555,7 @@ async function b6() {
       pkt('uebergabe', false, 'Bedenken mit Beobachtungen und Zahlen begründet');
     } else {
       F.gestoppt = true;
-      pkt('sicherheit', true, 'Vor der Übernahme richtig entschieden: fahren oder stoppen');
+      pkt('sicherheit', !F.entschiedenFalsch, 'Vor der Übernahme richtig entschieden: fahren oder stoppen');
       await say('aksoy', 'Was genau haben Sie gesehen? Zahlen, bitte.');
       const wahlObs = befunde(ges);
       const o = wahlObs.length ? await mehrfach('Nennen Sie Ihre Beobachtungen. Hier steht nur, was Sie selbst erhoben haben. Höchstens drei.', mischen(wahlObs), 3) : new Set();
@@ -1558,20 +1568,22 @@ async function b6() {
       if (vl === 'schmerz') {
         await say('aksoy', 'Sieben in Ruhe? Vor zehn Minuten war es vier. Danke. Laut Anordnung bekommt sie jetzt das Bedarfsmittel. Ihr wartet hier, bis es wirkt.');
         await sag('Frau Aksoy spritzt das Schmerzmittel langsam in den Zugang. Eine Viertelstunde später.');
-        const P = [{ k: 'nrs', label: 'Schmerz noch einmal mit Zahl erfragen', ok: 1 }, { k: 'af', label: 'Atemfrequenz und Wachheit', ok: 1 }, { k: 'rr', label: 'Blutdruck und Puls', ok: 1 }, { k: 'temp', label: 'Temperatur' }, { k: 'bz', label: 'Blutzucker' }, { k: 'gew', label: 'Gewicht' }];
+        const P = [{ k: 'nrs', label: 'Schmerz noch einmal mit Zahl erfragen', ok: 1 }, { k: 'af', label: 'Atemfrequenz, Sättigung und Wachheit', ok: 1 }, { k: 'rr', label: 'Blutdruck und Puls', ok: 1 }, { k: 'temp', label: 'Temperatur' }, { k: 'bz', label: 'Blutzucker' }, { k: 'gew', label: 'Gewicht' }];
         const p = await mehrfach('Sie hat ein starkes Schmerzmittel bekommen. Was prüfen Sie, bevor Sie jetzt fahren? Wählen Sie drei.', mischen(P), 3);
-        await sag('Schmerz drei in Ruhe. Atemfrequenz 14, sie ist wach. Puls 86, Blutdruck 128/80.');
+        await sag('Schmerz drei in Ruhe. Atemfrequenz 14, Sättigung 96 % ohne Sauerstoff, sie ist wach. Puls 86, Blutdruck 128/80.');
         pkt('beobachten', P.filter(x => x.ok && p.has(x.k)).length === 3, 'Wirkung des Schmerzmittels überprüft: Schmerz, Atmung, Wachheit');
         await say('kessler', 'Jetzt geht es. Danke, dass Sie gefragt haben.');
+        await sag('Frau Aksoy bespricht die Werte mit der Anästhesistin. Sie gibt die Verlegung frei.');
       } else if (vl === 'kreislauf') {
-        await say('aksoy', 'Zeigen Sie. … Dr. Lindner, bitte an Bett zwei!');
+        if (!F.aksoyGerufen) await say('aksoy', 'Zeigen Sie. … Dr. Lindner, bitte an Bett zwei!');
         await sag('Die Anästhesistin sieht Monitor, Bauch und Vorlage an und ruft den Operateur an. Die Infusion läuft schneller' + (F.bauchMarkiert ? '. Ihr Eintrag von 15:17 Uhr hilft beim Vergleich: Der Fleck wird nicht mehr größer.' : '. Niemand weiß genau, wie groß der Fleck vorhin war.'));
-        await sag('25 Minuten später: Blutdruck 110/68, Puls 92. Die neue Vorlage ist fast trocken.');
+        await sag('25 Minuten später: Blutdruck 110/68, Puls 92. Die neue Vorlage ist fast trocken. Die Anästhesistin untersucht Frau Kessler erneut und gibt die Verlegung frei.');
         await say('aksoy', 'Sie darf auf Station, mit Auflage: Vitalzeichen, Verband und Vorlage alle 15 Minuten, Urinmenge jede Stunde. Wird der Fleck größer oder fällt der Druck, ruft ihr sofort an.');
         await say('olbrich', '(leise) Das war genau richtig. Ein Wert allein ist eine Zahl. Drei zusammen sind ein Bild.');
       } else {
-        await say('aksoy', 'Acht? … Frau Kessler! Tief einatmen! Kopfteil hoch. Sie bekommt Sauerstoff, und sie bleibt hier.');
-        await sag('Frau Aksoy legt eine Sauerstoffbrille an und ruft die Anästhesistin. Das Schmerzmittel von 15:00 Uhr wirkt noch nach. 30 Minuten später ist Frau Kessler wach: Atemfrequenz 13, Sättigung 96 % ohne Sauerstoff.');
+        if (!F.aksoyGerufen) { await say('aksoy', 'Acht? … Frau Kessler! Tief einatmen! Kopfteil hoch. Sie bekommt Sauerstoff, und sie bleibt hier.'); await sag('Frau Aksoy legt eine Sauerstoffbrille an und ruft die Anästhesistin.'); }
+        else await sag('Die Sauerstoffbrille liegt schon, die Anästhesistin ist da.');
+        await sag('Das Schmerzmittel von 15:00 Uhr wirkt noch nach. 30 Minuten später ist Frau Kessler wach: Atemfrequenz 13, Sättigung 96 % ohne Sauerstoff. Die Anästhesistin untersucht sie erneut und gibt die Verlegung frei.');
         await say('aksoy', 'Jetzt könnt ihr sie mitnehmen. Auf Station: Atmung und Wachheit eng beobachten. Kein weiteres starkes Schmerzmittel ohne Rücksprache.');
         await say('kessler', 'Habe ich etwas verpasst?');
       }
@@ -1590,7 +1602,7 @@ async function b6() {
   const frT = { ue: '„Was hat sie gegen Übelkeit bekommen, und was darf sie auf Station noch haben?“', schmerz: '„Wann war das letzte Schmerzmittel?“', urin: '„Wie viel Urin war im Beutel, als sie kam?“', op: '„Wie lief die OP?“' };
   const frag = async k => { if (g_has(fr, k)) { await sag('Sie fragen: ' + frT[k]); return true; } return false; };
   if (await frag('ue')) await say('aksoy', 'Gute Frage. Im OP gab es die Vorbeugung. Das Bedarfsmittel hat sie hier noch nicht gebraucht, das habt ihr also noch.');
-  if (await frag('schmerz')) await say('aksoy', 'Vor einer halben Stunde. Steht im Bogen, zweite Seite.');
+  if (await frag('schmerz')) { await say('aksoy', 'Vor einer halben Stunde. Steht im Bogen, zweite Seite.'); await sag('Im Bogen steht: ' + V().gaben.join(' · ') + (vl === 'atmung' ? '. Das Opioid war vor einer Viertelstunde.' : '.')); }
   if (await frag('urin')) await say('aksoy', 'Habe ich bei der Aufnahme geleert, die Menge steht im Bogen.');
   if (await frag('op')) await say('aksoy', 'Glatt, wie gesagt.');
   if (!fr.size) await sag('Sie fahren los, ohne etwas zu fragen.');
@@ -1603,6 +1615,7 @@ async function b6() {
     { label: 'An den Infusionsständer', k: 'staender' }], 'Vor der Abfahrt: Wohin mit dem Urinbeutel?');
   pkt('sicherheit', u.k === 'ok', 'Urinbeutel für den Transport gesichert');
   if (u.k !== 'ok') await say('olbrich', 'Der Beutel gehört nach unten, sonst läuft der Urin zurück. Unter Blasenniveau, aber nicht auf den Boden.');
+  if (F.gestoppt && (vl === 'atmung' || vl === 'kreislauf')) await sag('Für den Transport legt die Anästhesistin fest: Pulsoxymeter bleibt am Finger, ' + (vl === 'atmung' ? 'Sauerstoff liegt bereit, ' : '') + 'Herr Olbrich bleibt bei ihr am Kopfende.');
   await sag('Infusion umgehängt, Monitor abgenommen, Bettgitter hoch' + (F.schale ? ', Nierenschale griffbereit.' : '. Die Nierenschale vom Aufwachraum bleibt dort.'));
 }
 const g_has = (s, k) => s.has(k);
@@ -1658,11 +1671,11 @@ async function b7() {
         { label: 'Den Kopf flach lagern', k: 'flach' }], 'Was tun Sie sofort?');
       pkt('sicherheit', c.k === 'ok', 'Bei Atemnot im Aufzug richtig gehandelt');
       if (c.k !== 'ok') await sag('Herr Olbrich spricht sie laut an, rüttelt an ihrer Schulter und stellt das Kopfteil hoch.');
-      await sag('Herr Olbrich drückt den Notruf und hält den Aufzug an.');
+      await sag('Herr Olbrich drückt den Notruf und fährt sofort zurück.');
       await notfallCheck('atmung');
       await say('kessler', '… was? …');
       await say('olbrich', 'Zurück. Sie braucht Sauerstoff und jemanden, der neben ihr steht.');
-      await sag('Zurück im Aufwachraum: Sauerstoff, 30 Minuten Überwachung. Dann ist sie wach, Atemfrequenz 13. Die Anästhesistin beurteilt sie erneut und gibt den Transport frei.');
+      await sag('Das Notfallteam übernimmt: Atemweg frei, Sauerstoff, und weil die Atmung nicht reicht, kurz Unterstützung mit Beutel und Maske. Die Anästhesistin gibt ein Gegenmittel gegen das Opioid. Zurück im Aufwachraum: 30 Minuten Überwachung. Dann ist sie wach, Atemfrequenz 13. Die Anästhesistin beurteilt sie erneut und gibt den Transport frei.');
       await say('aksoy', 'Acht Atemzüge pro Minute fahren nicht Aufzug.');
     }
     await sag('Zweiter Anlauf. Diesmal bleibt der Aufzug ruhig.');
@@ -1688,8 +1701,8 @@ async function b7() {
   await sag('Die Aufzugtür öffnet sich. Stationsflur. Sie schieben das Bett vor Zimmer 4.');
   await say('kessler', '(leise) Können Sie meinen Mann anrufen? Er soll wissen, dass ich wach bin.');
   const m = await mischenWahl([
-    { label: '„Mache ich gern. Ich sage Herrn Olbrich Bescheid und melde mich bei Ihnen, sobald ich ihn erreicht habe.“', k: 'ja' },
-    { label: '„Das kann Ihr Mann doch selbst machen, er ruft bestimmt gleich auf Station an.“', k: 'spaeter' }], 'Was sagen Sie?');
+    { label: '„Ich gebe Ihren Wunsch weiter und sage Ihnen dann Bescheid.“', k: 'ja' },
+    { label: '„Ihr Mann ruft sicher gleich selbst auf Station an.“', k: 'spaeter' }], 'Was sagen Sie?');
   pkt('kommunikation', m.k === 'ja', 'Wunsch nach dem Anruf aufgenommen');
   // Harnverhalt (Katheter 20 Uhr) steht jetzt in der Übergabe und als Auftrag für das Skills Lab, damit die Ankunft nicht unterbrochen wird.
   const W = [
@@ -1708,7 +1721,7 @@ async function b7() {
   if (!zi.has('kl')) await sag('Die Klingel hängt hinter dem Bett. Frau Kessler kommt nicht heran. Sie legen sie ihr in die Hand.');
   const ueb = window.KesslerUebergabe(vl, { falschMit: F.falschMit, ueGefragt: F.ueGefragt });
   F.transfer = ueb;
-  await info(`<b>Es ist ${ueb.zeit} Uhr. Gleich geht es im Zimmer weiter.</b><br><br><b>Ihre Übergabe für die Simulation</b><br><b>S</b> ${ueb.S}<br><b>B</b> ${ueb.B}<br><b>A</b> ${ueb.A}<br><b>R</b> ${ueb.R.join(' · ')}<br><br><i>Fürs Skills Lab: Woran erkennen Sie nach 20 Uhr einen Harnverhalt, und was tun Sie zuerst?</i>`, 'Zur Auswertung');
+  await info(`<b>Es ist ${ueb.zeit} Uhr. Gleich geht es im Zimmer weiter.</b><br><br><b>Ihre Übergabe für die Simulation</b><br><b>S · Situation:</b> ${ueb.S}<br><b>B · Hintergrund:</b> ${ueb.B}<br><b>A · Einschätzung:</b> ${ueb.A}<br><b>R · Empfehlung:</b> ${ueb.R.join(' · ')}<br><br><i>Fürs Skills Lab: Um 20 Uhr wird der Blasenkatheter entfernt. Woran erkennen Sie einen Harnverhalt (die Blase ist voll, kann aber nicht entleert werden)? Was tun Sie dann zuerst?</i>`, 'Zur Auswertung');
 }
 const NOTFALL = {
   kreislauf: [{ k: 'abc', label: 'Ansprechbar? Atmung frei und ausreichend?', ok: 1 }, { k: 'kreis', label: 'Puls tasten, Blutdruck messen, Haut ansehen', ok: 1 }, { k: 'blut', label: 'Vorlage und Pflaster: Blutet es weiter?', ok: 1 },
@@ -1725,7 +1738,7 @@ async function notfallCheck(art) {
 // =====================================================================
 // Auswertung
 // =====================================================================
-const ERG_ITEMS = {"a": ["Wertsachen eingeschlossen und protokolliert", "Intimsphäre geschützt", "Ihren Wunsch nach etwas Zeit aufgegriffen und Zeit abgesprochen", "Angeklopft, bevor Sie ins Zimmer gegangen sind", "Identität aktiv erfragt", "Mit Namen und Anliegen vorgestellt", "Armband ersetzt und abgeglichen", "Kaffee mit Uhrzeit gemeldet", "Ehering erklärt und gefragt", "Brille bis zur Schleuse gelassen", "Vitalzeichen eingetragen und Auffälliges gemeldet", "Strümpfe gemessen und Sitz geprüft", "Die kleinen Punkte der Checkliste geklärt", "Freundlich eine Grenze gesetzt", "Schwierige Frage ernst genommen und weitergegeben", "OP-Hemd und Thrombosestrümpfe rechtzeitig vor der Kontrolle", "Checkliste geprüft abgearbeitet", "Wunsch nach Beruhigungsmittel weitergegeben", "Bett in sinnvoller Reihenfolge fahrbereit gemacht", "Auf dem Weg gesagt, was als Nächstes kommt", "Im Aufzug die Patientin einbezogen", "Bruch der Schweigepflicht erkannt", "Übergabe an der Schleuse vollständig", "Beobachtung statt Bewertung", "Erneute Prüfung an der Schleuse begründet", "Patientin vollständig vorbereitet übergeben", "Verabschiedet und gesagt, wie es weitergeht", "Hände vor dem ersten Kontakt mit Frau Kessler desinfiziert", "Hände nach Kontakt mit Urin oder Vorlage desinfiziert", "Hände nach dem Patientenkontakt desinfiziert, bevor Sie gehen", "Fehlende Unterschrift gemeldet", "Hände nach Kontakt mit der Patientenumgebung desinfiziert"], "b": ["Für die Abholung richtig gepackt", "Zimmer für die Rückkehr vorbereitet", "Schmerz genau erfragt: Ort, Art, Stärke in Ruhe und Bewegung, Verlauf", "Schmerz richtig eingeordnet: erwartbar, zu stark oder zunehmend", "Monitor beurteilt, nicht nur abgelesen", "Schläfrigkeit erkannt und Atmung selbst ausgezählt", "Wachheit und Schmerz selbst geprüft", "Schulterschmerz ernst genommen und weitergegeben", "Brille zurückgegeben", "Trinkwunsch ehrlich beantwortet, ohne falsches Versprechen", "Vor dem Aufdecken angekündigt und Sichtschutz geschlossen", "Verband und Vorlage beurteilt: Größe, Farbe, Menge", "Urinmenge mit der Zeit seit dem Leeren beurteilt", "Bei Alarm zuerst die Patientin angesehen", "Im Aufwachraum selbst nachgesehen", "Vor der Übernahme richtig entschieden: fahren oder stoppen", "Bedenken mit Beobachtungen und Zahlen begründet", "Wirkung des Schmerzmittels überprüft: Schmerz, Atmung, Wachheit", "Lücke in der Übergabe erkannt und nachgefragt", "Urinbeutel für den Transport gesichert", "Im Aufzug die Patientin abgeschirmt", "Zustand unterwegs: Was am Bett zu sehen war, wurde vor der Abfahrt geklärt", "Im Schmerz bei ihr geblieben", "Beim Kreislaufeinbruch richtig gehandelt", "Bei Atemnot im Aufzug richtig gehandelt", "Bei Übelkeit zuerst gesichert, dann gemeldet", "Wunsch nach dem Anruf aufgenommen", "Zeichen eines Harnverhalts erkannt", "Bei fehlendem Spontanurin in der richtigen Reihenfolge gehandelt", "Beobachtungsschwerpunkte für die ersten zwei Stunden gewählt", "Hände vor dem ersten Kontakt mit Frau Kessler desinfiziert", "Hände nach Kontakt mit Urin oder Vorlage desinfiziert", "Hände nach dem Patientenkontakt desinfiziert, bevor Sie gehen", "Hände nach Kontakt mit der Patientenumgebung desinfiziert", "Im Notfall Vitalfunktionen strukturiert geprüft"]};
+const ERG_ITEMS = {"a": ["Wertsachen eingeschlossen und protokolliert", "Intimsphäre geschützt", "Ihren Wunsch nach etwas Zeit aufgegriffen und Zeit abgesprochen", "Angeklopft, bevor Sie ins Zimmer gegangen sind", "Identität aktiv erfragt", "Mit Namen und Anliegen vorgestellt", "Armband ersetzt und abgeglichen", "Kaffee mit Uhrzeit gemeldet", "Ehering erklärt und gefragt", "Brille bis zur Schleuse gelassen", "Vitalzeichen eingetragen und Auffälliges gemeldet", "Strümpfe gemessen und Sitz geprüft", "Die kleinen Punkte der Checkliste geklärt", "Freundlich eine Grenze gesetzt", "Schwierige Frage ernst genommen und weitergegeben", "OP-Hemd und Thrombosestrümpfe rechtzeitig vor der Kontrolle", "Checkliste geprüft abgearbeitet", "Wunsch nach Beruhigungsmittel weitergegeben", "Bett in sinnvoller Reihenfolge fahrbereit gemacht", "Auf dem Weg gesagt, was als Nächstes kommt", "Im Aufzug die Patientin einbezogen", "Bruch der Schweigepflicht erkannt", "Übergabe an der Schleuse vollständig", "Beobachtung statt Bewertung", "Erneute Prüfung an der Schleuse begründet", "Patientin vollständig vorbereitet übergeben", "Verabschiedet und gesagt, wie es weitergeht", "Hände vor dem ersten Kontakt mit Frau Kessler desinfiziert", "Hände nach Kontakt mit Urin oder Vorlage desinfiziert", "Hände nach dem Patientenkontakt desinfiziert, bevor Sie gehen", "Fehlende Unterschrift gemeldet", "Hände nach Kontakt mit der Patientenumgebung desinfiziert"], "b": ["Für die Abholung richtig gepackt", "Zimmer für die Rückkehr vorbereitet", "Schmerz genau erfragt: Ort, Art, Stärke in Ruhe und Bewegung, Verlauf", "Schmerz richtig eingeordnet: erwartbar, zu stark oder zunehmend", "Monitor beurteilt, nicht nur abgelesen", "Schläfrigkeit erkannt und Atmung selbst ausgezählt", "Wachheit und Schmerz selbst geprüft", "Schulterschmerz ernst genommen und weitergegeben", "Brille zurückgegeben", "Trinkwunsch ehrlich beantwortet, ohne falsches Versprechen", "Vor dem Aufdecken angekündigt und Sichtschutz geschlossen", "Verband und Vorlage beurteilt: Größe, Farbe, Menge", "Urinmenge mit der Zeit seit dem Leeren beurteilt", "Bei Alarm zuerst die Patientin angesehen", "Im Aufwachraum selbst nachgesehen", "Vor der Übernahme richtig entschieden: fahren oder stoppen", "Bedenken mit Beobachtungen und Zahlen begründet", "Wirkung des Schmerzmittels überprüft: Schmerz, Atmung, Wachheit", "Lücke in der Übergabe erkannt und nachgefragt", "Urinbeutel für den Transport gesichert", "Im Aufzug die Patientin abgeschirmt", "Zustand unterwegs: Was am Bett zu sehen war, wurde vor der Abfahrt geklärt", "Im Schmerz bei ihr geblieben", "Beim Kreislaufeinbruch richtig gehandelt", "Bei Atemnot im Aufzug richtig gehandelt", "Bei Übelkeit zuerst gesichert, dann gemeldet", "Wunsch nach dem Anruf aufgenommen", "Zeichen eines Harnverhalts erkannt", "Bei fehlendem Spontanurin in der richtigen Reihenfolge gehandelt", "Beobachtungsschwerpunkte für die ersten zwei Stunden gewählt", "Hände vor dem ersten Kontakt mit Frau Kessler desinfiziert", "Hände nach Kontakt mit Urin oder Vorlage desinfiziert", "Hände nach dem Patientenkontakt desinfiziert, bevor Sie gehen", "Hände nach Kontakt mit der Patientenumgebung desinfiziert", "Im Notfall Vitalfunktionen strukturiert geprüft", "Bedrohlichen Befund sofort gemeldet"]};
 const ERG_SAETZE = ["Die junge Frau heute früh hat mich wenigstens gefragt, was mich beschäftigt.", "Alle waren freundlich. Aber so richtig zugehört hat mir keiner.", "Ich hatte das Gefühl, ich bin ein Vorgang, der pünktlich abgeliefert werden muss.", "Im Aufzug dachte ich, jetzt passiert etwas Schlimmes. Warum hat vorher keiner richtig hingesehen?", "Da hat jemand gemerkt, dass etwas nicht stimmt, noch bevor ich es selbst sagen konnte.", "Als ich aufgewacht bin, war gleich jemand da, der wusste, was los ist.", "Im Aufzug war mir so schlecht, und keiner wusste, ob ich schon etwas bekommen hatte.", "Erst hieß es, alles ist gut, dann wurde gestritten, ob ich fahren darf. Was mit mir los war, hat mir keiner erklärt."];
 const ERG_WOERTER = ["Abend", "Acker", "Adler", "Affe", "Ahorn", "Akte", "Alarm", "Alpen", "Ameise", "Amsel", "Anker", "Apfel", "Arche", "Arena", "Atlas", "Auge", "Auto", "Axt", "Bach", "Backe", "Bad", "Bagger", "Bahn", "Balken", "Ball", "Ballon", "Banane", "Band", "Bank", "Bar", "Bart", "Bast", "Bauer", "Baum", "Becher", "Beere", "Beet", "Berg", "Besen", "Bett", "Beutel", "Biber", "Biene", "Birke", "Birne", "Blatt", "Blech", "Blitz", "Block", "Blume", "Bluse", "Boden", "Bogen", "Bohne", "Boje", "Boot", "Brett", "Brief", "Brille", "Brot", "Brücke", "Buch", "Buche", "Bude", "Burg", "Bus", "Busch", "Butter", "Dach", "Dachs", "Damm", "Dampf", "Daumen", "Decke", "Deich", "Delfin", "Dorf", "Dose", "Drache", "Draht", "Drossel", "Duft", "Eber", "Ecke", "Efeu", "Eiche", "Eimer", "Eis", "Elch", "Elefant", "Elster", "Ente", "Erbse", "Erde", "Esche", "Esel", "Eule", "Fabrik", "Fackel", "Faden", "Fahne", "Falke", "Falter", "Fass", "Feder", "Feld", "Fels", "Fenster", "Ferkel", "Fest", "Feuer", "Fichte", "Film", "Fink", "Fisch", "Flagge", "Flasche", "Flocke", "Flosse", "Flöte", "Flur", "Fluss", "Fohlen", "Forelle", "Frosch", "Frucht", "Fuchs", "Funke", "Gabel", "Gans", "Garten", "Geige", "Gerste", "Gipfel", "Gitarre", "Glas", "Glocke", "Gold", "Gras", "Grille", "Grotte", "Gurke", "Gurt", "Hafen", "Hafer", "Hahn", "Hai", "Haken", "Halle", "Hammer", "Hamster", "Hase", "Haus", "Hecht", "Hecke", "Hefe", "Held", "Helm", "Hemd", "Herd", "Herz", "Heu", "Himmel", "Hirsch", "Hobel", "Hof", "Höhle", "Holz", "Honig", "Horn", "Hose", "Huhn", "Hummel", "Hund", "Hut", "Hütte", "Igel", "Insel", "Jacke", "Jaguar", "Kabel", "Kaffee", "Kahn", "Kakao", "Kaktus", "Kalb", "Kamel", "Kamin", "Kamm", "Kanal", "Kanne", "Kanu", "Karte", "Kasse", "Kater", "Katze", "Kegel", "Keks", "Keller", "Kerze", "Kessel", "Kette", "Kiefer", "Kirche", "Kirsche", "Kissen", "Kiste", "Kiwi", "Klee", "Knopf", "Koala", "Koch", "Koffer", "Kohl", "Komet", "Korb", "Korn", "Krabbe", "Kran", "Kranich", "Kreide", "Kreis", "Krone", "Krug", "Kuchen", "Kugel", "Kuh", "Kupfer", "Kutsche", "Lager", "Lamm", "Lampe", "Land", "Laterne", "Laub", "Lerche", "Leiter", "Lilie", "Linde", "Linse", "Löffel", "Löwe", "Luchs", "Luft", "Lupe", "Mais", "Mantel", "Marder", "Markt", "Mauer", "Maus", "Meer", "Mehl", "Meise", "Melone", "Messer", "Milch", "Minze", "Mond", "Moos", "Möwe", "Mühle", "Murmel", "Muschel", "Mütze", "Nadel", "Nagel", "Nashorn", "Nebel", "Nest", "Netz", "Nudel", "Nuss", "Oase", "Ofen", "Ohr", "Olive", "Orgel", "Otter", "Paket", "Palme", "Panda", "Papier", "Park", "Pass", "Pfad", "Pfanne", "Pfau", "Pfeife", "Pferd", "Pflaume", "Pilz", "Pinsel", "Pizza", "Planet", "Platz", "Polster", "Puppe", "Quelle", "Rabe", "Rad", "Rahmen", "Rakete", "Rasen", "Raupe", "Rebe", "Regen", "Reh", "Reis", "Rettich", "Riegel", "Rind", "Ring", "Rinde", "Robbe", "Rock", "Roggen", "Rose", "Rost", "Rübe", "Ruder", "Saal", "Sack", "Saft", "Salat", "Salz", "Sand", "Sattel", "Schaf", "Schal", "Schiff", "Schild", "Schirm", "Schloss", "Schnee", "Schrank", "Schuh", "Schwan", "See", "Segel", "Seil", "Senf", "Sessel", "Sieb", "Silber", "Socke", "Sofa", "Sonne", "Spaten", "Specht", "Spiegel", "Spinne", "Stern", "Stiefel", "Stift", "Storch", "Strand", "Stroh", "Stuhl", "Sturm", "Suppe", "Tal", "Tanne", "Tasche", "Tasse", "Taube", "Teich", "Teller", "Tiger", "Tinte", "Tisch", "Topf", "Tor", "Torte", "Traube", "Treppe", "Trommel", "Tuba", "Tulpe", "Turm", "Uhr", "Ufer", "Unke", "Vase", "Vogel", "Vulkan", "Waage", "Wabe", "Wagen", "Wal", "Wald", "Wand", "Wanne", "Wasser", "Watte", "Weide", "Weizen", "Welle", "Wespe", "Wiese", "Wind", "Wolke", "Wolle", "Wurst", "Wüste", "Zange", "Zebra", "Zelt", "Ziege", "Zimt", "Zirkus", "Zitrone", "Zucker", "Zug", "Zweig", "Zwerg", "Zwiebel", "Ahle", "Ampel", "Angel", "Anorak", "Ast", "Barke", "Basar", "Beil", "Blase", "Blei", "Boxer", "Brezel", "Brosche", "Brunnen", "Bucht", "Bügel", "Büffel", "Chor", "Clown", "Daune", "Diamant", "Docht", "Dom", "Duett", "Dusche", "Echo", "Eidechse", "Eisberg", "Engel", "Erker", "Fahrrad", "Ferse", "Fiedel", "Flamme", "Fliese", "Flügel", "Flugzeug", "Fontäne", "Geier", "Gecko", "Gehege", "Gelee", "Gepard", "Geysir", "Giebel", "Gondel", "Gorilla", "Graben", "Granit", "Greif", "Hagel", "Halm", "Harfe", "Harke", "Haube", "Hebel", "Heft", "Henne", "Hering", "Hocker", "Holunder", "Hummer", "Hupe", "Iglu", "Jeep", "Jolle", "Kajak", "Kakadu", "Kappe", "Karpfen", "Karren", "Kelle", "Keule", "Kiosk", "Kleber", "Knete", "Kolibri", "Kompass", "Koralle", "Krokus", "Kröte", "Kuckuck", "Kürbis", "Lachs", "Lava", "Lineal", "Lorbeer", "Magnet", "Mammut", "Mango", "Manege", "Marmor", "Matrose", "Medaille", "Meteor"];
 const BEREICHE = [
@@ -1739,6 +1752,7 @@ const BESSER = {
   "Hände nach dem Patientenkontakt desinfiziert, bevor Sie gehen": "Bevor Sie das Bett loslassen und weitergehen: Hände desinfizieren.",
   "Beobachtung statt Bewertung": "Beschreiben, was Sie sehen und hören: „Sie ist sehr angespannt und fragt viel nach.“ Nicht: „Sie ist schwierig.“",
   "Schmerz genau erfragt: Ort, Art, Stärke in Ruhe und Bewegung, Verlauf": "Fragen Sie nach Ort, Art, Stärke in Ruhe und beim Husten und ob es mehr oder weniger wird. Eine Zahl allein reicht nicht.",
+  "Bedrohlichen Befund sofort gemeldet": "Bei langsamer Atmung oder frischer Blutung nicht erst weiter nachsehen: sofort die zuständige Pflegefachperson rufen und bei der Patientin bleiben.",
   "Im Notfall Vitalfunktionen strukturiert geprüft": "Hilfe rufen, dann der Reihe nach: Bewusstsein, Atmung, Kreislauf, bei Blutung die Wunde. Alles andere hat Zeit.",
   "Hände nach Kontakt mit der Patientenumgebung desinfiziert": "Auch nach Bett, Monitor, Bogen oder Nachttisch, ohne die Patientin zu berühren: Hände desinfizieren, bevor Sie gehen.",
   "Angeklopft, bevor Sie ins Zimmer gegangen sind": "Klopfen, kurz warten, dann eintreten. Das Zimmer ist ihr privater Raum.",
@@ -1782,7 +1796,7 @@ const BESSER = {
   "Strümpfe gemessen und Sitz geprüft": "Beinumfang messen, passende Größe wählen, auf Falten und Einschnürungen prüfen.",
   "Trinkwunsch ehrlich beantwortet, ohne falsches Versprechen": "Ehrlich: „Jetzt leider nicht. Ich frage nach, ab wann Sie wieder trinken dürfen.“",
   "Urinbeutel für den Transport gesichert": "Beutel unter Blasenhöhe ans Bett hängen, nicht aufs Bett legen, Schlauch nicht abknicken.",
-  "Urinmenge mit der Zeit seit dem Leeren beurteilt": "Menge durch die Stunden seit dem Leeren teilen. Unter etwa 35 ml pro Stunde melden.",
+  "Urinmenge mit der Zeit seit dem Leeren beurteilt": "Menge durch die Stunden seit dem Leeren teilen. Bei Frau Kessler (61 kg) sind etwa 30 ml pro Stunde die Untergrenze. Weniger: Schlauch prüfen und melden.",
   "Verabschiedet und gesagt, wie es weitergeht": "Zum Abschied sagen, wer jetzt zuständig ist und was als Nächstes passiert.",
   "Verband und Vorlage beurteilt: Größe, Farbe, Menge": "Verband und Vorlage ansehen, mit dem Bogen vergleichen, Größe in cm mit Uhrzeit dokumentieren.",
   "Vitalzeichen eingetragen und Auffälliges gemeldet": "Werte sofort eintragen und Auffälliges gleich melden, nicht erst am Ende.",
@@ -1819,10 +1833,10 @@ const MOMENTE = {
   'Vor der Übernahme richtig entschieden: fahren oder stoppen': { ort: 'Im Aufwachraum', gut: 'Sie haben richtig entschieden, ob Frau Kessler so auf Station kann.', offen: 'Ihre Entscheidung passte nicht zu dem, was am Bett zu sehen war.', wirkt: 'Sie fährt mit einem Problem los, das nur im Aufwachraum gelöst werden kann, oder sie wartet ohne Grund.', warum: '„Freigegeben“ ist zehn Minuten alt. Mit der Übernahme sind Sie mitverantwortlich. Wer Bedenken hat, sagt Stopp und nennt Beobachtungen.', frage: 'Welche zwei Beobachtungen hätten Ihre Entscheidung getragen?' },
   'Bedenken mit Beobachtungen und Zahlen begründet': { ort: 'Im Aufwachraum', gut: 'Sie haben Ihr Stopp mit Beobachtungen und Zahlen begründet.', offen: 'Ihr Stopp war richtig, aber die Begründung passte nicht oder blieb ein Gefühl.', wirkt: 'Frau Aksoy muss erst selbst suchen, was Sie meinen.', warum: 'Ein Gefühl ist ein guter Anlass zum Hinsehen. Gemeldet werden Beobachtungen: Wert, Uhrzeit, Verlauf.', frage: 'Wie lautet Ihre Meldung in einem Satz?' },
   'Schmerz genau erfragt: Ort, Art, Stärke in Ruhe und Bewegung, Verlauf': { ort: 'Im Aufwachraum', gut: 'Sie haben den Schmerz genau erfragt, nicht nur die Zahl.', offen: 'Sie haben den Schmerz nur grob erfragt.', wirkt: '„Schmerzen im Rahmen“ bleibt eine Behauptung. Niemand weiß, wo, wie und ob es mehr wird.', warum: 'Zur Schmerzerfassung gehören Ort, Art, Stärke in Ruhe und bei Bewegung, Verlauf und ob die Patientin etwas braucht. Suggestivfragen liefern die Antwort, die man hören will.', frage: 'Welche Ihrer Fragen hat am meisten verraten?' },
-  'Schmerz richtig eingeordnet: erwartbar, zu stark oder zunehmend': { ort: 'Im Aufwachraum', gut: 'Sie haben aus den Antworten den richtigen Schluss gezogen.', offen: 'Ihr Schluss passte nicht zu ihren Antworten.', wirkt: 'Ein starker oder zunehmender Schmerz fährt mit, oder ein erwartbarer Schmerz macht Alarm.', warum: 'Nach dem Expertenstandard Schmerzmanagement: mehr als 3 in Ruhe oder mehr als 5 bei Bewegung, oder die Patientin wünscht etwas, dann ärztliche Anordnung umsetzen oder anpassen lassen. Ein Schmerz, der zunimmt, wird gemeldet, auch wenn die Zahl noch klein ist.', frage: 'Ab welcher Zahl hätten Sie gemeldet, und warum nicht nur wegen der Zahl?' },
+  'Schmerz richtig eingeordnet: erwartbar, zu stark oder zunehmend': { ort: 'Im Aufwachraum', gut: 'Sie haben aus den Antworten den richtigen Schluss gezogen.', offen: 'Ihr Schluss passte nicht zu ihren Antworten.', wirkt: 'Ein starker oder zunehmender Schmerz fährt mit, oder ein erwartbarer Schmerz macht Alarm.', warum: 'Nach dem Expertenstandard Schmerzmanagement (2020) zählt nicht nur die Zahl: Stärke in Ruhe und bei Bewegung, Verlauf, das vereinbarte Ziel und der Wunsch der Patientin. Ist der Schmerz nicht stabil oder für sie nicht akzeptabel, wird die ärztliche Anordnung umgesetzt oder angepasst. Ein Schmerz, der zunimmt, wird gemeldet, auch wenn die Zahl noch klein ist.', frage: 'Ab welcher Zahl hätten Sie gemeldet, und warum nicht nur wegen der Zahl?' },
   'Schulterschmerz ernst genommen und weitergegeben': { ort: 'Im Aufwachraum', gut: 'Sie haben den Schulterschmerz erklärt und mit einer Zahl erfragt.', offen: 'Der Schulterschmerz wurde nicht erfragt oder falsch erklärt.', wirkt: 'Sie macht sich Sorgen um ihre Schulter.', warum: 'Nach einer Bauchspiegelung reizt das restliche Gas das Zwerchfell, der Schmerz zieht in die Schulter. Das ist typisch und vergeht in ein bis zwei Tagen. Erfragt und weitergegeben wird er trotzdem.', frage: 'Wie erklären Sie ihr den Schulterschmerz in einem Satz?' },
   'Verband und Vorlage beurteilt: Größe, Farbe, Menge': { ort: 'Im Aufwachraum', gut: 'Sie haben Verband und Vorlage richtig beurteilt.', offen: 'Verband und Vorlage haben Sie nicht richtig eingeschätzt.', wirkt: 'Eine Nachblutung fährt unbemerkt mit, oder ein alter trockener Fleck löst Alarm aus.', warum: 'Auf das Pflaster wird nichts geschrieben. Größe in Zentimetern, Farbe und Uhrzeit kommen in die Dokumentation, so sieht man, ob ein Fleck wächst. Trocken und bräunlich ist alt. Hellrot, feucht und größer als zuletzt dokumentiert ist frisch: dokumentieren und sofort melden. Der Verband bleibt zu.', frage: 'Woran sehen Sie, ob ein Fleck alt oder frisch ist?' },
-  'Urinmenge mit der Zeit seit dem Leeren beurteilt': { ort: 'Im Aufwachraum', gut: 'Sie haben die Urinmenge auf die Zeit bezogen und richtig beurteilt.', offen: 'Sie haben die Urinmenge nicht auf die Zeit bezogen oder falsch beurteilt.', wirkt: 'Niemand merkt, ob die Niere genug arbeitet.', warum: 'Faustregel: mindestens 0,5 ml pro Kilogramm Körpergewicht in der Stunde, bei Frau Kessler (etwa 70 kg) etwa 35 ml. Wenig und dunkler Urin zusammen mit fallendem Blutdruck ist ein Warnzeichen. Erst den Schlauch prüfen, dann melden.', frage: 'Wie viel Urin hätte in 1¾ Stunden mindestens im Beutel sein müssen?' },
+  'Urinmenge mit der Zeit seit dem Leeren beurteilt': { ort: 'Im Aufwachraum', gut: 'Sie haben die Urinmenge auf die Zeit bezogen und richtig beurteilt.', offen: 'Sie haben die Urinmenge nicht auf die Zeit bezogen oder falsch beurteilt.', wirkt: 'Niemand merkt, ob die Niere genug arbeitet.', warum: 'Orientierung: etwa 0,5 ml pro Kilogramm Körpergewicht in der Stunde, bei Frau Kessler (61 kg) rund 30 ml, in 1¾ Stunden also etwa 53 ml. Die Zahl allein ist keine Diagnose, sie gehört mit Blutdruck, Puls und Farbe zusammen. Wenig und dunkler Urin zusammen mit fallendem Blutdruck ist ein Warnzeichen. Erst den Schlauch prüfen, dann melden.', frage: 'Wie viel Urin hätte in 1¾ Stunden mindestens im Beutel sein müssen?' },
   'Bei Alarm zuerst die Patientin angesehen': { ort: 'Im Aufwachraum', gut: 'Beim Alarm haben Sie zuerst Frau Kessler angesehen.', offen: 'Beim Alarm haben Sie zuerst auf das Gerät reagiert.', wirkt: 'Ein quittierter Alarm überwacht niemanden.', warum: 'Erst die Patientin: Farbe, Atmung, Ansprechbarkeit. Dann das Gerät: Sitzt der Sensor? Ein Alarm wird nie stumm geschaltet, ohne hinzusehen.', frage: 'Was sehen Sie in drei Sekunden an einer Patientin?' },
   'Schläfrigkeit erkannt und Atmung selbst ausgezählt': { ort: 'Im Aufwachraum', gut: 'Sie haben gemerkt, wie schläfrig sie ist, und die Atmung ausgezählt.', offen: 'Die Schläfrigkeit wurde hingenommen oder die Atmung nicht richtig ausgezählt.', wirkt: 'Sie schläft immer tiefer, und niemand zählt mit.', warum: 'Nach einem starken Schmerzmittel können Wachheit und Atmung nachlassen. Wer im Satz einschläft, wird angesprochen, berührt und ausgezählt: 30 Sekunden zählen, mal zwei.', frage: 'Ab welcher Atemfrequenz holen Sie sofort Hilfe?' },
   'Wirkung des Schmerzmittels überprüft: Schmerz, Atmung, Wachheit': { ort: 'Im Aufwachraum', gut: 'Sie haben nach dem Schmerzmittel Schmerz, Atmung, Wachheit und Kreislauf geprüft.', offen: 'Nach dem Schmerzmittel haben Sie nicht alles Wichtige geprüft.', wirkt: 'Niemand weiß, ob das Mittel wirkt oder zu stark wirkt.', warum: 'Nach jeder Gabe: Wirkung (Schmerz mit Zahl) und Nebenwirkung (Atmung, Wachheit, Kreislauf, Übelkeit).', frage: 'Was prüfen Sie nach jedem Schmerzmittel?' },
