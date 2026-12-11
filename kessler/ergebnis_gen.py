@@ -4,7 +4,7 @@ D='/home/claude/simplanck-vr/kessler/'
 s=open(D+'spiel.html').read()
 lines=s.split('\n')
 def fl(name): return next(i for i,l in enumerate(lines) if l.startswith('async function '+name+'('))
-a0,b0,endA=fl('a1'),fl('b0'),fl('ende')
+a0,b0,endA=min(fl('akte'),fl('a1')),fl('b0'),fl('ende')
 items={'a':[], 'b':[]}; ber={}
 for i,l in enumerate(lines):
     for seg in l.split('pkt(')[1:]:
@@ -16,7 +16,7 @@ for i,l in enumerate(lines):
         else: continue
         ber.setdefault(t,b)
         if t not in items[st]: items[st].append(t)
-HYG=json.loads('{'+re.search(r"const HYG_TEXT = \{(.*?)\};",s).group(1).replace("'",'"').replace('m1:','"m1":').replace('m3:','"m3":').replace('m4:','"m4":')+'}')
+HYG=json.loads('{'+re.search(r"const HYG_TEXT = \{(.*?)\};",s).group(1).replace("'",'"').replace('m1:','"m1":').replace('m3:','"m3":').replace('m4:','"m4":').replace('m5:','"m5":')+'}')
 for t in HYG.values():
     ber.setdefault(t,'sicherheit')
     for st in 'ab':
