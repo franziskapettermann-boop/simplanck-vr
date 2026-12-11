@@ -13,7 +13,7 @@
         ereignis: [zurueck ? 'Im Aufzug Schmerzkrise (8–9 von 10), zurück in den Aufwachraum' : 'Im Aufwachraum Schmerz 7 in Ruhe, krampfartig, zunehmend'],
         massnahmen: ['14:45 Uhr Metamizol 1 g i. v.', 'Bedarfsmittel (Opioid) im Aufwachraum, danach Schmerz, Atmung und Wachheit kontrolliert'],
         anordnung: ['Nach dem Opioid: Atmung und Wachheit beobachten'] },
-      kreislauf: { werte: 'Blutdruck 110/68 · Puls 92 · wach · Vorlage fast trocken · Pflaster am Nabel ca. 5 cm (15:17 Uhr), nicht größer geworden · Urin 40 ml dunkel seit 13:30 Uhr',
+      kreislauf: { werte: 'Blutdruck 110/68 · Puls 92 · wach · Vorlage fast trocken · Pflaster am Nabel durchgeblutet, ca. 5 cm, seit der Kontrolle nicht größer · Urin 40 ml dunkel seit 13:30 Uhr',
         ereignis: [zurueck ? 'Im Aufzug Kreislaufeinbruch (82/50), Notruf, zurück in den Aufwachraum' : 'Im Aufwachraum Blutdruck 94/56, Puls 112, Nachblutung am Nabel'],
         massnahmen: ['Anästhesistin und Operateur haben sie untersucht', 'Infusion schneller', 'Transport danach ärztlich freigegeben'],
         anordnung: ['Vitalzeichen, Verband und Vorlage alle 15 Minuten', 'Urinmenge stündlich', 'Wird der Fleck größer oder fällt der Druck: sofort ärztlich melden'] },
