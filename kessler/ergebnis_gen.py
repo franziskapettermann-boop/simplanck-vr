@@ -7,10 +7,21 @@ def fl(name): return next(i for i,l in enumerate(lines) if l.startswith('async f
 a0,b0,endA=min(fl('akte'),fl('a1')),fl('b0'),fl('ende')
 items={'a':[], 'b':[]}; ber={}
 for i,l in enumerate(lines):
-    for seg in l.split('pkt(')[1:]:
-        m=re.match(r"'(\w+)',(.*?)'([^']+)'\)", seg)
-        if not m: continue
-        b,t=m.group(1),m.group(3)
+    for seg in re.split(r"\bpkt\(", l)[1:]:
+        d=1; q=None; j=0
+        for j,ch in enumerate(seg):
+            if q:
+                if ch=='\\': continue
+                if ch==q: q=None
+            elif ch in "'`\"": q=ch
+            elif ch=='(': d+=1
+            elif ch==')':
+                d-=1
+                if d==0: break
+        call=seg[:j]
+        mb=re.match(r"'(\w+)',", call); mt=re.search(r"'([^']+)'\s*$", call)
+        if not mb or not mt: continue
+        b,t=mb.group(1),mt.group(1)
         if a0<=i<b0: st='a'
         elif b0<=i<endA: st='b'
         else: continue
@@ -29,7 +40,9 @@ old=None
 m=re.search(r"^const ERG_ITEMS = (.*);$",s,re.M)
 if m:
     old=json.loads(m.group(1))
+    FIX={'a':{'schwierig':'Beobachtung statt Bewertung'},'b':{'essen':'Zimmer für die Rückkehr vorbereitet','zahl':'Schmerz genau erfragt: Ort, Art, Stärke in Ruhe und Bewegung, Verlauf'}}
     for st in 'ab':
+        old[st]=[FIX[st].get(t,t) for t in old[st]]
         items[st]=old[st]+[t for t in items[st] if t not in old[st]]
     olds=json.loads(re.search(r"^const ERG_SAETZE = (.*);$",s,re.M).group(1))
     saetze=olds+[x for x in saetze if x not in olds]
