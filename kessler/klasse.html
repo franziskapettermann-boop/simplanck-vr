@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Frau Kessler · Klassenüberblick</title>
 <script src="ergebnis-daten.js"></script>
+<script src="ergebnis-code.js"></script>
 <style>
   :root { --bg: #f4f1ec; --karte: #fff; --text: #1f2a33; --leise: #5f6b75; --linie: #e4ded5; --blau: #1b3a8a; --gruen: #2f8f5b; --gelb: #d9a21b; --rot: #c8483b; }
   * { box-sizing: border-box; }
@@ -33,7 +34,7 @@
 <main>
   <div class="marke">SimPlanck · VR · Frau Kessler · für Lehrkräfte</div>
   <h1>Klassenüberblick</h1>
-  <p class="unter">Tragen Sie die drei Wörter jeder Runde ein, eine Runde pro Zeile. Sie sehen, wo die Klasse steht und welche Baustellen in der Simulation dran sind.</p>
+  <p class="unter">Tragen Sie die vier Wörter jeder Runde ein, eine Runde pro Zeile. Sie sehen, wo die Klasse steht und welche Baustellen in der Simulation dran sind.</p>
   <section class="karte" id="eingabe">
     <textarea id="liste" placeholder="Anorak Linse Tanne&#10;Rad Sieb Horn&#10;…"></textarea>
     <div class="klein">Gespeichert nur auf diesem Gerät. Es werden keine Namen erfasst.</div>
@@ -48,21 +49,12 @@ const W = E.WOERTER.map(norm);
 function abstand(a, b) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
 function wortNr(w) { const n = norm(w); if (!n) return -1; const k = W.indexOf(n); if (k >= 0) return k; const nah = W.map((x, i) => [abstand(n, x), i]).filter(x => x[0] <= 1); return nah.length === 1 ? nah[0][1] : -2; }
-function lesen(liste) {
-  const nr = liste.map(wortNr); if (nr.length !== 3 || nr.some(k => k < 0)) return null;
-  const bits = nr.map(k => k.toString(2).padStart(9, '0')).join('');
-  let pr = 0; for (let i = 0; i < 25; i++) if (bits[i] === '1') pr += i + 1;
-  if (pr % 4 !== parseInt(bits.slice(25, 27), 2)) return null;
-  const st = bits[0] === '1' ? 'b' : 'a', items = E.ITEMS[st];
-  let z = parseInt(bits.slice(6, 13), 2); const amp = [0, 0, 0, 0]; for (let k = 3; k >= 0; k--) { amp[k] = z % 3 + 1; z = Math.floor(z / 3); }
-  const offen = [parseInt(bits.slice(13, 19), 2), parseInt(bits.slice(19, 25), 2)].filter(x => x > 0 && x <= items.length).map(x => items[x - 1]);
-  return { st, vari: parseInt(bits.slice(1, 3), 2), amp, offen };
-}
+function lesen(liste) { return window.KesslerCode.decode(E,liste.map(wortNr)); }
 function auswerten() {
   const zeilen = document.getElementById('liste').value.split('\n').map(z => z.split(/[\s,.;·\-]+/).filter(Boolean)).filter(z => z.length);
   try { localStorage.setItem('kessler_klasse', document.getElementById('liste').value); } catch (e) {}
   const ok = [], kaputt = [];
-  zeilen.forEach((z, i) => { const r = lesen(z.slice(0, 3)); if (r) ok.push(r); else kaputt.push(i + 1); });
+  zeilen.forEach((z, i) => { const r = lesen(z); if (r) ok.push(r); else kaputt.push(i + 1); });
   document.getElementById('fehler').textContent = kaputt.length ? `Zeile ${kaputt.join(', ')} nicht lesbar (Wörter oder Reihenfolge prüfen).` : '';
   if (!ok.length) { document.getElementById('aus').innerHTML = ''; return; }
   let h = '';
@@ -72,12 +64,12 @@ function auswerten() {
     const vari = st === 'b' ? E.VERLAEUFE.map(v => v[1]) : E.MOODS.map(m => E.TF[m] || m);
     const vz = vari.map((v, i) => [v, R.filter(r => r.vari === i).length]).filter(x => x[1]);
     h += `<section class="karte"><h2>${titel} · ${R.length} ${R.length === 1 ? 'Runde' : 'Runden'}</h2><div class="klein">${vz.map(x => `${esc(x[0])}: ${x[1]}`).join(' · ')}</div><div style="margin-top:12px">`;
-    E.BEREICHE.forEach((b, k) => { const n = [1, 2, 3].map(a => R.filter(r => r.amp[k] === a).length), p = n.map(x => Math.round(x / R.length * 100));
-      h += `<div class="zeile"><span>${esc(b.name)}</span><span class="klein">${n[0]} gut · ${n[1]} teilweise · ${n[2]} ausbaufähig</span></div><div class="stapel"><i class="g" style="width:${p[0]}%"></i><i class="y" style="width:${p[1]}%"></i><i class="r" style="width:${p[2]}%"></i></div>`; });
+    E.BEREICHE.forEach((b, k) => { const n = [1, 2, 3].map(a => R.filter(r => r.amp[k] === a).length), p = n.map(x => Math.round(x / (R.filter(r=>r.amp[k]!==0).length || 1) * 100));
+      h += `<div class="zeile"><span>${esc(b.name)}</span><span class="klein">${n[0]} gut · ${n[1]} teilweise · ${n[2]} ausbaufähig · ${R.filter(r=>r.amp[k]===0).length} nicht bewertet</span></div><div class="stapel"><i class="g" style="width:${p[0]}%"></i><i class="y" style="width:${p[1]}%"></i><i class="r" style="width:${p[2]}%"></i></div>`; });
     h += `</div></section>`;
     const zaehl = {}; R.forEach(r => r.offen.forEach(t => zaehl[t] = (zaehl[t] || 0) + 1));
     const top = Object.entries(zaehl).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    if (top.length) h += `<section class="karte"><h2>Häufigste Baustellen · ${titel}</h2>` + top.map(([t, n]) => { const m = E.MOMENTE[t] || {}; return `<div class="bau"><div class="zeile"><span>${esc(t)}</span><span class="zahl">${n}×</span></div>${E.BESSER[t] ? `<div class="besser">${esc(E.BESSER[t])}</div>` : ''}${m.frage ? `<div class="frage">In der Simulation fragen: ${esc(m.frage)}</div>` : ''}</div>`; }).join('') + `<p class="klein" style="margin:10px 0 0">Jede Runde nennt höchstens ihre zwei wichtigsten Baustellen.</p></section>`;
+    if (top.length) h += `<section class="karte"><h2>Häufigste übertragene Schwerpunkte · ${titel}</h2>` + top.map(([t, n]) => { const m = E.MOMENTE[t] || {}; return `<div class="bau"><div class="zeile"><span>${esc(t)}</span><span class="zahl">${n}×</span></div>${E.BESSER[t] ? `<div class="besser">${esc(E.BESSER[t])}</div>` : ''}${m.frage ? `<div class="frage">In der Simulation fragen: ${esc(m.frage)}</div>` : ''}</div>`; }).join('') + `<p class="klein" style="margin:10px 0 0">Jede Runde nennt höchstens ihre zwei wichtigsten Baustellen.</p></section>`;
   }
   h += `<button onclick="window.print()">Drucken oder als PDF sichern</button>`;
   document.getElementById('aus').innerHTML = h;
