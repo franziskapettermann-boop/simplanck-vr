@@ -6,16 +6,6 @@ Hygiene-Exit-Game für den SimTag in der generalistischen Pflegeausbildung. Ein 
 - Mit `index.html?embed=1` blendet das Spiel den eigenen SIMPlanck-Kopf aus (für die Einbettung in die App).
 - `app-einbau/station4-escape.js` ist die vorbereitete Anmeldung als Station in der SIMPlanck-App. Sie ist noch nicht eingebaut.
 
-## Codes für Lehrkräfte
-
-| Raum | Code |
-|---|---|
-| Umkleide | 8752 |
-| Waschraum, Spiegelschrank | HAUT |
-| Waschraum, Tür | 31524 |
-| Lager | 479318 |
-| Arbeitsraum | 3426 |
-| Isolierzimmer | 2975 |
-| Ausgang | HÄNDE |
+Die Lösungscodes stehen bewusst nicht in dieser öffentlichen Beschreibung. Sie sind im Lehrkräfte-Abschnitt der App-Anmeldung hinterlegt.
 
 Fiktiver Fall. Fachliche Angaben vor dem Einsatz prüfen.
