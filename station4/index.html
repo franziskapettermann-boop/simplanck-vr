@@ -476,6 +476,8 @@ hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
 @media print{.top,.results button{display:none}body,body *{background:white!important;color:black!important;box-shadow:none!important}.card{break-inside:avoid}.results{width:100%}}
 
 
+.brand img{display:block;height:52px;width:auto;background:#fbf7ee;border-radius:11px;padding:6px 13px}
+@media(max-width:720px){.brand img{height:38px;width:31px;padding:5px 6px;object-fit:cover;object-position:left}}
 .embed .top .brand,.embed .results .brand,.embed [data-act=fullscreen]{display:none}
 .embed body{min-height:0}
 .flash{position:fixed;inset:0;pointer-events:none;z-index:30;box-shadow:inset 0 0 0 12px #ff8f78;background:#ff5a3c2b;animation:flashout .7s forwards}
@@ -543,7 +545,7 @@ const sub=label=>`<div class="subhead">${label}</div>`;
 const note=(title,body)=>`<div class="note">${sub(title)}${body}</div>`;
 const chip=n=>`<b class="chip">${n}</b>`;
 const join=entries=>entries.join("");
-const brand=`<div class="brand">${icon("logo")}<span>SIM<span>Planck</span></span></div>`;
+const brand=`<div class="brand"><img src="img/logo.png" alt="SimPlanck" width="260" height="120"></div>`;
 const mins=seconds=>String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
 const selection=(chosen)=>chosen?"selected":"";
 function readData(name,fallback){
