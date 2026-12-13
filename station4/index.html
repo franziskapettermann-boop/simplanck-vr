@@ -389,6 +389,63 @@ dialog summary,.card summary{color:#093C62}
  .game .top{backdrop-filter:none}
 }
 @media(max-width:360px){.hero-main h1{font-size:2.9rem}}
+
+/* ---------- Kompakter: weniger Scrollen ---------- */
+.top{padding:7px max(2.4vw,14px)}
+.brand img{height:36px}
+.tools button{min-height:40px;padding:7px 10px}
+.timer{font-size:1.45rem}
+.roomnav{padding:8px 0 4px;font-size:.86rem}
+.roomnav b{width:22px;height:22px;font-size:.78rem}
+.room-title{margin:2px 0 8px}
+.room-title h1{font-size:clamp(1.5rem,2.6vw,2.1rem)}
+.room-title button{min-height:38px;padding:6px 12px}
+.shell{padding-bottom:14px}
+button,input,select{min-height:40px;padding:7px 13px}
+.main{min-height:44px}
+h2{font-size:1.32rem}
+.panel,.card{padding:14px 16px}
+.panel{gap:9px}
+.stack{gap:9px}
+.tight{gap:6px}
+p+p{margin-top:6px}
+.choice{padding:6px 10px;min-height:40px;hyphens:auto}
+.choice b,.chip{min-width:27px;height:27px;font-size:1.05rem}
+.two{grid-template-columns:1fr 1fr}
+.sit{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.sit .mini{flex-wrap:nowrap;gap:5px}
+.sit .mini button{min-height:36px;padding:5px 9px;font-size:.86rem}
+.mini button{min-height:38px;padding:6px 10px}
+.note{padding:9px 12px}
+.notice{padding:9px 12px}
+.clue{padding:7px 10px}
+.radio{padding:9px 2px 2px;gap:10px;font-size:.95rem;line-height:1.4}
+.radio .speaker{width:34px;height:34px}
+.radio .speaker .icon{width:20px;height:20px}
+.scene-nav{margin-top:8px}
+.scene-nav button{min-height:36px;padding:6px 11px}
+.code span,.wheel strong{height:42px;font-size:1.6rem}
+.keyboard{gap:5px}
+.keyboard button{min-height:38px}
+.bagzone{min-height:52px;padding:8px}
+.handlab{padding:8px}
+.palm{width:38%}
+.letter{min-width:40px;height:46px;font-size:1.7rem}
+.wheel strong{height:54px}
+@media(min-width:740px) and (max-width:974px){
+ .shell{max-width:none;width:96vw}
+ .work{grid-template-columns:minmax(0,1.1fr) minmax(310px,1fr);gap:14px}
+ .picture{position:sticky;top:62px}
+ .game .top{position:sticky;top:0;z-index:10}
+}
+@media(min-width:975px){.picture{top:64px}.scene{max-width:calc((100svh - 190px)*1.5)}}
+@media(max-width:720px){
+ .panel,dialog,.card{padding:12px}
+ .room-title h1{font-size:1.5rem}
+ .roomnav{padding:6px 0 2px}
+ .brand img{height:30px;width:23px}
+}
+@media(max-width:480px){.two{grid-template-columns:1fr}.sit{grid-template-columns:1fr}.sit .mini button{flex:1}}
 </style>
 </head>
 <body>
@@ -541,7 +598,7 @@ function home(){
       <h1>Station <span class="amber">4</span></h1>
       <div class="subtitle">Nachtdienst</div>
       <p>In Zimmer 12 ist ein Magen-Darm-Infekt ausgebrochen. Die Hygieneschleuse hat verriegelt. Knacken Sie als Team die Schlösser und öffnen Sie die Glastür.</p>
-      <div class="meta"><span>${icon("clock")}45 Minuten</span><span>${icon("doors")}5 Räume</span><span>${icon("group")}Teamspiel</span></div>
+      <div class="meta"><span>${icon("clock")}${LEVELS[prefs.level??1].time/60} Minuten · ${LEVELS[prefs.level??1].name}</span><span>${icon("doors")}5 Räume</span><span>${icon("group")}Teamspiel</span></div>
       <div class="row">${resume?btn("resume",icon("play")+"Fortsetzen","main")+btn("start","Neue Schicht","flat"):
         btn("start",icon("play")+"Schicht beginnen","main")+(g?btn("resume","Auswertung","flat"):"")}</div>
       ${resume?`<p class="saved">${esc(g.team)} · ${names[g.room]}</p>`:""}
@@ -557,7 +614,9 @@ function dialog(title,content){
 function startDialog(){
   dialog("Wer hat heute Dienst?",`<p>Spielen Sie zusammen an einem Gerät. Die Uhr startet mit dem ersten Funkspruch.</p>
     <label>Teamname <span class="small">(freiwillig)</span><input id="team" placeholder="Nachtdienst" maxlength="32" autocomplete="off"></label>
-    <p class="small">${g?"Diese Schicht ersetzt Ihren letzten Spielstand. ":""}45 Minuten Zeit. Ein falscher Versuch kostet eine Minute, ein Tipp zwei Minuten.</p>
+    ${sub("Schwierigkeit")}<div class="mini">${join(LEVELS.map((lv,i)=>btn("level:"+i,lv.name,selection((prefs.level??1)===i),`aria-pressed="${(prefs.level??1)===i}"`)))}</div>
+    <p class="small">${LEVELS[prefs.level??1].info}</p>
+    <p class="small">${g?"Diese Schicht ersetzt Ihren letzten Spielstand.":""}</p>
     ${primary("begin","Funk einschalten und starten")}`);
 }
 const sources=`<details><summary>Fachliche Grundlagen</summary><ul>
@@ -572,7 +631,7 @@ const sources=`<details><summary>Fachliche Grundlagen</summary><ul>
 function help(){
   dialog("Spielregeln",`<p>Sammeln Sie in fünf Räumen je einen Buchstaben. Daraus entsteht das Lösungswort am Ausgang.</p>
     <p>Tippen Sie im Bild auf Gegenstände. Die Schaltflächen darunter öffnen dieselben Aufgaben. Bei Ziehaufgaben können Sie auch erst den Gegenstand und dann das Ziel antippen.</p>
-    <p>Raten kostet Zeit. Ein Fehlversuch kostet eine Minute, ein Tipp zwei Minuten. Die Uhr läuft auch bei geschlossenem Fenster. Nach Ablauf können Sie im Übungsmodus weiterspielen.</p>
+    <p>Es gibt drei Stufen: Einstieg, Standard und Profi. Sie wählen die Stufe beim Start. ${g&&playing?"Ihre Stufe: "+L().name+". Fehlversuch: "+minWord(L().err)+". Tipp: "+minWord(L().hint)+". ":""}Die Uhr läuft auch bei geschlossenem Fenster. Nach Ablauf können Sie im Übungsmodus weiterspielen.</p>
     <p>In jedem Raum steckt ein kleines Fundstück. Die Suche ist freiwillig. Die Lampe im Spind brauchen Sie zum Spielen.</p>
     <p class="small">${storageOK?"Das Spiel merkt sich den Fortschritt im aktuellen Browser, sofern er Speicherung erlaubt.":"In diesem Browser ist der Spielstand nur bis zum Schließen verfügbar."}</p>
     ${window.speechSynthesis?btn("voice","Funksprüche vorlesen · "+(prefs.voice?"An":"Aus"),selection(prefs.voice))+"<small>Die Stimme hängt vom Gerät ab.</small>":""}
@@ -629,14 +688,27 @@ const hints=[[],
  ["Es gibt nur eine gerade Zimmernummer. Beginnen Sie dort.","Der Mensch ohne Infektion liegt in Zimmer 9. Norovirus hat die kleinere der beiden übrigen Nummern.","Zimmer 2 kommt zuerst. Dann folgen das Zimmer ohne Infektion, die Besiedelung und zuletzt Zimmer 5."],
  ["Sie haben zwei davon.","Das Wort enthält einen Umlaut an zweiter Stelle.","Das Lösungswort ist HÄNDE."]
 ];
+const LEVELS=[
+  {name:"Einstieg",info:"60 Minuten · Merkhilfe in jedem Raum · Fehlversuche ohne Strafzeit · Tipp 1 Minute",time:3600,err:0,hint:60,sec:40,help:true,targeted:true},
+  {name:"Standard",info:"45 Minuten · Fehlversuch 1 Minute · Tipp 2 Minuten",time:2700,err:60,hint:120,sec:20,help:false,targeted:true},
+  {name:"Profi",info:"35 Minuten · Fehlversuch 2 Minuten · Tipp 3 Minuten · keine gezielten Rückmeldungen am Schloss",time:2100,err:120,hint:180,sec:12,help:false,targeted:false}
+];
+const L=()=>LEVELS[g&&g.level!=null?g.level:(prefs.level??1)];
+const minWord=sec=>sec===60?"eine Minute":sec===120?"zwei Minuten":sec===180?"drei Minuten":"keine Strafzeit";
+const helpNotes=["",
+  "Hände und Unterarme bleiben frei: kein Schmuck, keine Uhr, kein Nagellack. Getragene Berufskleidung gehört nicht zur Privatkleidung.",
+  "Gewaschen wird bei sichtbarer Verschmutzung, nach der Toilette und vor dem Essen. In Pflegesituationen wird desinfiziert, auch nach dem Ausziehen der Handschuhe. Oft vergessen werden Daumen, Fingerkuppen und Fingerzwischenräume.",
+  "Schutzbrille bei Spritzgefahr. Schutzkittel bei isolierten Bewohnern. FFP2 bei Erregern in der Luft. Schürze gegen Nässe. Der Mund-Nasen-Schutz hält Ihre eigenen Tröpfchen zurück.",
+  "Influenzaviren sind behüllt, Noroviren unbehüllt. Clostridioides difficile bildet Sporen. MRSA ist ein Bakterium.",
+  "Von rein nach unrein: zuerst besonders gefährdete Menschen, dann Menschen ohne Infektion, dann besiedelte, zuletzt infektiöse.",""];
 const totalHints=()=>g.hints.reduce((a,b)=>a+b,0);
-const penalties=()=>totalHints()*120+g.errors.length*60;
+const penalties=()=>totalHints()*L().hint+g.errors.length*L().err;
 const usedSeconds=()=>Math.floor(((g.ended||Date.now())-g.start)/1000)+penalties();
-const timeText=()=>g.practice?"Übung":mins(Math.max(0,2700-usedSeconds()));
+const timeText=()=>g.practice?"Übung":mins(Math.max(0,L().time-usedSeconds()));
 function hintDialog(){
   const n=g.hints[g.room];
   dialog("Funkhilfe",`${join(hints[g.room].slice(0,n).map((text,i)=>note("Tipp "+(i+1),text)))}
-    ${n<3?primary("hint","Tipp "+(n+1)+" holen · 2 Strafminuten"):"<p>Sie haben alle drei Tipps abgerufen.</p>"}
+    ${n<3?primary("hint","Tipp "+(n+1)+" holen · "+L().hint/60+(L().hint===60?" Strafminute":" Strafminuten")):"<p>Sie haben alle drei Tipps abgerufen.</p>"}
     ${btn("close","Zurück zum Rätsel")}`);
 }
 function flash(){
@@ -655,7 +727,7 @@ function typeRadio(){
 }
 function resultText(){
   const mistakes=[...new Set(g.errors.map(e=>e.topic))];
-  return ["Station 4 · Nachtdienst (Hygiene Escape Game)","Team: "+g.team,
+  return ["Station 4 · Nachtdienst (Hygiene Escape Game)","Team: "+g.team,"Stufe: "+L().name,
     "Gesamtzeit: "+mins(usedSeconds())+" (inklusive "+penalties()/60+" Strafminuten)"+(g.practice?" · im Übungsmodus beendet":""),
     "Tipps: "+totalHints()+" · Fehlversuche: "+g.errors.length+" · Fundstücke: "+g.finds.length+" von 5",
     "Auszeichnung: "+awards().join(", "),
@@ -679,7 +751,7 @@ function good(text){
 }
 function feedback(){
   if(!g.msg)return "";
-  return `<div class="notice ${g.msg.bad?"bad":""}" role="status">${g.msg.text}${g.msg.penalty?"<em>Eine Strafminute</em>":""}</div>`;
+  return `<div class="notice ${g.msg.bad?"bad":""}" role="status">${g.msg.text}${g.msg.penalty&&L().err?"<em>"+(L().err===60?"Eine Strafminute":"Zwei Strafminuten")+"</em>":""}</div>`;
 }
 function nav(){
   return `<nav class="roomnav" aria-label="Spielverlauf">${join(names.slice(1).map((name,i)=>
@@ -731,7 +803,7 @@ function play(){
     ${picture(room===6?0:room,roomObjects()+(g.uv?"":findObject()),g.uv?"scanning":"")}
     ${tabButtons()}
     ${radio("Herr Brandt",dispatch[room])}</div>
-    <section class="panel" id="task">${sub("Station 4 · "+tabs[room][g.tab])}${panel}${feedback()}</section></div>`;
+    <section class="panel" id="task">${sub("Station 4 · "+tabs[room][g.tab])}${panel}${feedback()}${L().help&&helpNotes[room]?note("Merkhilfe",helpNotes[room]):""}</section></div>`;
 }
 function codeInput(length,info){
   const entered=g.code;
@@ -743,7 +815,7 @@ function codeInput(length,info){
 }
 const checks={1:"Haare zusammengebunden",2:"Glatter Ehering",3:"Kurze, runde Nägel",4:"Frischer, kurzärmeliger Kasack",5:"Roter Nagellack",6:"Geschlossene, abwischbare Schuhe",7:"Armbanduhr",8:"Getragener Kittel an der Privatjacke",9:"Handcreme für die Pause"};
 function dressing(){
-  const choices=numbers=>`<div class="stack tight">${join(numbers.map(i=>btn("mark:"+i,`<b>${i}</b>${checks[i]}`,"choice "+selection(g.marks.includes(i)),`aria-pressed="${g.marks.includes(i)}"`)))}</div>`;
+  const choices=numbers=>`<div class="stack tight two">${join(numbers.map(i=>btn("mark:"+i,`<b>${i}</b>${checks[i]}`,"choice "+selection(g.marks.includes(i)),`aria-pressed="${g.marks.includes(i)}"`)))}</div>`;
   switch(g.tab){
     case 0:return `<h2>Bereit für die Schicht?</h2><p>Was muss Mia ändern? Markieren Sie die Fehler direkt im Bild oder in der Liste. Sehen Sie auch im Spind nach.</p>${choices([1,2,3,4,5,7])}${primary("tab:1","Spind untersuchen")}`;
     case 1:return `<h2>Ein Blick in den Spind</h2><p>Was ist hier falsch? Ergänzen Sie Ihre Auswahl.</p>${choices([6,8,9])}
@@ -789,7 +861,7 @@ function handLab(){
       return btn("guess:"+n,"","zone "+(sel?"sel":""),`aria-label="${handNames[n]}" aria-pressed="${sel}" style="left:${x}%;top:${y}%"`);
     }))}</div>`;
   const lab=`<div class="handlab ${lit?"":"dim"}">${hand(0)}${hand(1)}</div>`;
-  if(!lit)return `<h2>Wo bleiben Lücken?</h2><p>Mia hat ihre Hände mit fluoreszierender Übungslösung eingerieben, aber zu hastig. Wo vermuten Sie die drei Benetzungslücken? Markieren Sie drei Stellen. Erst danach schalten Sie die UV-Lampe ein. Eine falsche Vorhersage kostet eine Strafminute.</p>
+  if(!lit)return `<h2>Wo bleiben Lücken?</h2><p>Mia hat ihre Hände mit fluoreszierender Übungslösung eingerieben, aber zu hastig. Wo vermuten Sie die drei Benetzungslücken? Markieren Sie drei Stellen. Erst danach schalten Sie die UV-Lampe ein. ${L().err?"Eine falsche Vorhersage kostet Strafzeit.":""}</p>
     ${lab}<p>${g.guess.length} von 3 markiert${g.guess.length?" · "+g.guess.map(n=>handNames[n]).join(", "):""}</p>
     ${g.guess.length===3?primary("handlight",icon("lamp")+"UV-Lampe einschalten"):""}`;
   const hits=g.guess.filter(n=>n<3).length;
@@ -813,7 +885,7 @@ function wash(){
   if(g.mirror)return "<h2>Spiegel offen</h2><p>Ordnen Sie A bis E den fünf Indikationen am Spender zu.</p>"+caseList(moments)+primary(g.handspots.length===3?"tab:2":"tab:1",g.handspots.length===3?"Schild lesen":"Zum UV-Test");
   const count=Object.keys(g.washed).length;
   return `<h2>Waschen oder desinfizieren?</h2><p>Wählen Sie die passende Maßnahme. Gehen Sie von trockenen Händen aus, soweit nichts anderes angegeben ist.</p>
-    <div>${join(situations.map(([letter,text],i)=>`<div class="stack tight" style="padding:10px 0;border-bottom:1px solid var(--line)"><span>${chip(letter)} ${text}</span><div class="mini">${join(["Waschen","Desinfizieren"].map((a,j)=>btn("wash:"+i+":"+j,a,selection(g.washed[i]===j),`aria-pressed="${g.washed[i]===j}"`)))}</div></div>`))}</div>
+    <div>${join(situations.map(([letter,text],i)=>`<div class="sit"><span>${chip(letter)} ${text}</span><div class="mini">${join(["Waschen","Desinfizieren"].map((a,j)=>btn("wash:"+i+":"+j,a,selection(g.washed[i]===j),`aria-pressed="${g.washed[i]===j}"`)))}</div></div>`))}</div>
     <h3>Spiegelschrank · ${count} von 9</h3><p>Lesen Sie die Buchstaben aller Situationen mit Händedesinfektion von oben nach unten. Tippen Sie das Wort ein.</p>
     <div class="code">${join([0,1,2,3].map(i=>`<span>${g.word[i]||"·"}</span>`))}</div>
     <div class="mini">${join([..."SHEAIUFT"].map(l=>btn("word:"+l,l)))}${tiny("unword","erase","Buchstaben löschen")}</div>
@@ -838,7 +910,7 @@ function storeRoom(){
   switch(g.tab){
     case 1:return `<h2>Unsichtbare Ziffern</h2><p>Bewegen Sie das Licht über die sieben Fächer oder tippen Sie sie an. Gefundene Ziffern bleiben lesbar.</p>
       ${sub("Entdeckt · "+uvCount+" von 7")}
-      <div class="stack tight">${join(items.map(([name,digit],i)=>btn("shelf:"+i,chip(g.seen.includes(i)?digit:"?")+name,"choice")))}</div>
+      <div class="stack tight two">${join(items.map(([name,digit],i)=>btn("shelf:"+i,chip(g.seen.includes(i)?digit:"?")+name,"choice")))}</div>
       ${primary("tab:0",uvCount===7?"Lampe aus und Aufträge lesen":"Lampe ausschalten")}`;
     case 2:return note("Aushang","Geben Sie die Fachziffern zu A bis E ein. Die sechste Ziffer ist die Summe der beiden übrigen Fachziffern. Jedes Teil wird höchstens einmal benötigt.")+primary("tab:0","Zur Tasche");
     case 3:return codeInput(6,`<p>Fächer A bis E und die Summe der beiden übrigen Ziffern.</p><div class="mini">${report}</div><small>Zum Ändern einen Auftrag antippen.</small>`);
@@ -893,7 +965,7 @@ function locked(text,tab,label){
 }
 function verify(){
   const r=g.room, expected=roomCodes[r], code=r===6?g.wheel.join(""):g.code;
-  const fail=(topic,text)=>{wrong(topic,text);g.code=""};
+  const fail=(topic,text)=>{wrong(topic,L().targeted||text.includes("Dienstag")?text:"Das Schloss bleibt zu.");g.code=""};
   if(code==="1234")return fail("Zahlencode","Herr Brandt · „Das war tatsächlich bis letzten Dienstag unser Passwort.“");
   if(r===1&&!g.lamp)return locked("Sie brauchen die Lampe im Spind.","1","Zum Spind");
   if(r===1&&g.marks.length!==4)return locked("Markieren Sie zuerst alle vier Fehler an Mia und im Spind.",0,"Zu Mia");
@@ -983,7 +1055,7 @@ let bellTimer;
 function enterEvent(name){
   g.phase="event";g.event=name;g.response=null;
   const item=situationsRadio[name];
-  g.seconds20=name==="needle"?Date.now()+20000:0;
+  g.seconds20=name==="needle"?Date.now()+L().sec*1000:0;
   if(name==="bell"){
     g.ringing=false;
     bellTimer=setTimeout(ring,3400);
@@ -1003,7 +1075,7 @@ function answerEvent(n){
   if(g.response!==null)return;
   if(g.event==="mia")g.helpedMia=n===item.correct;
   g.response=n;g.seconds20=0;
-  if(n!==item.correct)wrong(item.topic,(n===-1?"Die 20 Sekunden sind um. ":"")+item.no);
+  if(n!==item.correct)wrong(item.topic,(n===-1?"Die Zeit ist um. ":"")+item.no);
   else good(item.yes);
 }
 function intermission(){
@@ -1017,7 +1089,7 @@ function intermission(){
     <div class="panel">${sub("Eingehender Funkspruch")}
     ${waiting?'<h2>Mia funkt …</h2><p>Für einen Moment ist es still.</p>':
     `${isBell?`<div class="clue chime">${icon("bell")} Zimmer 9 · Zimmer 5 · Zimmer 7</div>`:""}<h2>${item.title}</h2>
-    ${g.seconds20?'<div class="amber" id="secondTimer">20 Sekunden</div>':""}
+    ${g.seconds20?'<div class="amber" id="secondTimer">${L().sec} Sekunden</div>':""}
     <p>${item.question}</p>${done?`${g.response>=0?note("Ihre Entscheidung",item.options[g.response]):""}${feedback()}${item.more?`<p>${item.more}</p>`:""}
       ${primary("continue","Weiter")}`:join(item.options.map((text,i)=>btn("answer:"+i,text,"choice")))}`}
     </div></div>`;
@@ -1083,7 +1155,7 @@ function awards(){
   const out=[];
   if(!g.practice&&!g.errors.length)out.push("Die Hygienebeauftragten");
   if(g.finds.length===5)out.push("Ermittlungsdienst der Station 4");
-  if(!g.practice&&usedSeconds()>=2640)out.push("Übergabe in letzter Sekunde");
+  if(!g.practice&&usedSeconds()>=L().time-60)out.push("Übergabe in letzter Sekunde");
   if(g.errors.length>=4)out.push("Hartnäckiger als jeder Keim");
   if(totalHints()>=4)out.push("Herr Brandts Stammkundschaft");
   if(totalHints()===0)out.push("Nachtdienst mit Köpfchen");
@@ -1093,11 +1165,11 @@ function results(){
   const mistakes=[...new Set(g.errors.map(e=>e.topic))];
   return `<div class="results stack reveal"><div class="spread">${brand}<span>Schicht beendet</span></div>
     <div class="card"><h1>${esc(g.team)} hat es geschafft!</h1>
-    <p>${g.practice?"Sie haben die Schicht im Übungsmodus abgeschlossen.":"Sie haben die Schleuse innerhalb der 45 Minuten geöffnet."}</p>
+    <p>${g.practice?"Sie haben die Schicht im Übungsmodus abgeschlossen.":"Sie haben die Schleuse innerhalb der "+L().time/60+" Minuten geöffnet."}</p>
     ${join(awards().map(t=>`<h2 class="title-award">${icon("award")}${t}</h2>`))}
     <div class="summary"><div><b>${mins(usedSeconds())}</b><small>Gesamtzeit</small></div><div><b>${totalHints()}</b><small>Tipps</small></div>
     <div><b>${g.errors.length}</b><small>${g.errors.length===1?"Fehlversuch":"Fehlversuche"}</small></div></div>
-    <p>Inklusive ${penalties()/60} Strafminuten · Fundstücke ${g.finds.length} von 5</p>
+    <p>Stufe ${L().name} · inklusive ${penalties()/60} Strafminuten · Fundstücke ${g.finds.length} von 5</p>
     ${mistakes.length?`<h3>Hier haben Sie nachgebessert</h3><div class="row">${join(mistakes.map(t=>chip(esc(t))))}</div>`:""}
     </div>
     <div class="card"><h2>Ihre Runde im Rückblick</h2>${join(names.slice(1,6).map((name,i)=>`<details><summary>${name} · ${g.errors.filter(e=>e.room===i+1).length} Fehler · ${g.hints[i+1]} Tipps</summary><p>${memories[i+1]}</p></details>`))}
@@ -1134,12 +1206,12 @@ function clock(){
   const timer=document.getElementById("time");
   if(timer){
     timer.textContent=timeText();
-    timer.parentElement.classList.toggle("urgent",!g.practice&&usedSeconds()>=2400);
+    timer.parentElement.classList.toggle("urgent",!g.practice&&usedSeconds()>=L().time-300);
   }
-  if(!g.practice&&usedSeconds()>=2700){
+  if(!g.practice&&usedSeconds()>=L().time){
     g.practice=true;
     save();sound("bad");
-    dialog("Die 45 Minuten sind um",`<p>Die Frühschicht ist da. Ihr Spielstand bleibt erhalten. Sie können alle offenen Rätsel noch im Übungsmodus lösen.</p>${primary("close","Im Übungsmodus fortsetzen")}`);
+    dialog("Die "+L().time/60+" Minuten sind um",`<p>Die Frühschicht ist da. Ihr Spielstand bleibt erhalten. Sie können alle offenen Rätsel noch im Übungsmodus lösen.</p>${primary("close","Im Übungsmodus fortsetzen")}`);
   }
   if(g.phase==="event"&&g.seconds20&&g.response===null){
     const sec=Math.ceil((g.seconds20-Date.now())/1000);
@@ -1223,9 +1295,16 @@ function command(action){
       if(prefs.voice)say("Hier spricht Herr Brandt. Der Funk funktioniert.");
       else window.speechSynthesis?.cancel();
       help();return;
+    case "level":{
+      const keep=document.querySelector("#team")?.value||"";
+      prefs.level=Number(a);saveData(key+".sound",prefs);
+      if(!playing)home();
+      startDialog();
+      const t=document.querySelector("#team");if(t)t.value=keep;
+      return;}
     case "begin":{
       const team=document.querySelector("#team").value;
-      clearTimeout(bellTimer);modal.close();g=fresh(team);playing=true;
+      clearTimeout(bellTimer);modal.close();g=fresh(team);g.level=prefs.level??1;playing=true;
       sound("radio");say(dispatch[1]);show(true);return;
     }
     case "resume":
@@ -1314,7 +1393,7 @@ function command(action){
   if(previousErrors<g.errors.length&&op==="verify"&&g.msg&&g.msg.penalty&&!g.msg.text.includes("Dienstag")){
     const comments=["Interessanter Ansatz. Die Tür ist allerdings anderer Meinung.","Das Schloss und Sie haben gerade unterschiedliche Vorstellungen.","Ich höre Sie nachdenken. Das ist schon mal gut.","Ich hole mir einen Kaffee. Funken Sie durch, wenn es klickt."];
     const line=comments[Math.floor(Math.random()*comments.length)];
-    if(g.room!==6)g.msg.text+=`<em>Herr Brandt · „${line}“</em>`;
+    if(g.room!==6&&L().targeted)g.msg.text+=`<em>Herr Brandt · „${line}“</em>`;
   }
   show(g.phase!==oldPhase);
   if(g.phase==="play"&&g.uv)document.querySelector(".scene").scrollIntoView({block:"nearest"});
