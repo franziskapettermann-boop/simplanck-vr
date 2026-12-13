@@ -689,9 +689,9 @@ const hints=[[],
  ["Sie haben zwei davon.","Das Wort enthält einen Umlaut an zweiter Stelle.","Das Lösungswort ist HÄNDE."]
 ];
 const LEVELS=[
-  {name:"Einstieg",info:"60 Minuten · Merkhilfe in jedem Raum · Fehlversuche ohne Strafzeit · Tipp 1 Minute",time:3600,err:0,hint:60,sec:40,help:true,targeted:true},
+  {name:"Einstieg",info:"45 Minuten · Merkhilfe in jedem Raum · Fehlversuche ohne Strafzeit · Tipp 1 Minute",time:2700,err:0,hint:60,sec:40,help:true,targeted:true},
   {name:"Standard",info:"45 Minuten · Fehlversuch 1 Minute · Tipp 2 Minuten",time:2700,err:60,hint:120,sec:20,help:false,targeted:true},
-  {name:"Profi",info:"35 Minuten · Fehlversuch 2 Minuten · Tipp 3 Minuten · keine gezielten Rückmeldungen am Schloss",time:2100,err:120,hint:180,sec:12,help:false,targeted:false}
+  {name:"Profi",info:"45 Minuten · Fehlversuch 2 Minuten · Tipp 3 Minuten · keine gezielten Rückmeldungen am Schloss",time:2700,err:120,hint:180,sec:12,help:false,targeted:false}
 ];
 const L=()=>LEVELS[g&&g.level!=null?g.level:(prefs.level??1)];
 const minWord=sec=>sec===60?"eine Minute":sec===120?"zwei Minuten":sec===180?"drei Minuten":"keine Strafzeit";
