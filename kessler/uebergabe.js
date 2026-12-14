@@ -24,7 +24,7 @@
     if (!V) return null;
     const offen = [];
     if (!(o.falschMit && verlauf !== 'ruhig')) offen.push(o.ueGefragt === true ? 'Bedarfsmittel gegen Übelkeit: im Aufwachraum noch nicht gegeben, noch offen' : o.ueGefragt === false ? 'Unklar, was sie gegen Übelkeit bekommen hat (im Aufzug übel)' : 'Übelkeit: Was hat sie bekommen, was darf sie noch haben?');
-    offen.push('Schulterschmerz 2, ziehend (nach Bauchspiegelung häufig)', 'Wunsch: Ehemann anrufen');
+    offen.push('Zusätzlich Schulter: Schmerz 2, ziehend (nach Bauchspiegelung häufig)', 'Wunsch: Ehemann anrufen');
     return {
       zeit: spaet ? '16:10' : '15:40',
       S: `Frau Kessler, 44 Jahre, zurück aus dem Aufwachraum nach laparoskopischer Hysterektomie. Es ist ${spaet ? '16:10' : '15:40'} Uhr.`,

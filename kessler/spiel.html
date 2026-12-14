@@ -295,7 +295,7 @@ const panel = (() => {
   const rows = [];
   const wrap = (t, x, y, w, lh, paint = true) => { const words = t.split(' '); let line = ''; for (const wd of words) { const tst = line ? line + ' ' + wd : wd; if (cx.measureText(tst).width > w && line) { if (paint) cx.fillText(line, x, y); y += lh; line = wd; } else line = tst; } if (paint) cx.fillText(line, x, y); return y + lh; };
   return {
-    mesh, rows, hover: -1, seit: 0, _sig: '',
+    mesh, rows, hover: -1, seit: 0, _sig: '', folgt: null, eigen: false,
     draw() {
       const sig = currentChoices.map(c => c.label).join('|'); if (sig !== this._sig) { this._sig = sig; this.seit = performance.now(); this.hover = -1; }
       cx.clearRect(0, 0, 1024, 640); cx.fillStyle = 'rgba(15,15,20,0.82)'; cx.beginPath(); cx.roundRect(0, 0, 1024, 640, 28); cx.fill();
@@ -316,7 +316,7 @@ const panel = (() => {
           cx.fillStyle = '#fff'; cx.textAlign = 'center'; let fs = 26; do { cx.font = fs + 'px system-ui'; fs -= 1; } while (cx.measureText(c.label).width > w - 28 && fs > 14); cx.fillText(c.label, x0 + w / 2, y + 37); cx.textAlign = 'left'; rows.push([y, y + 56, i, x0, x0 + w]); });
         tex.needsUpdate = true; return; }
       const txt = $('sub').innerText, frg = currentFrage ? currentFrage.replace(/<[^>]+>/g, '') : '';
-      const lay = (k, paint) => { let y = 60 * k; rows.length = 0;
+      const lay = (k, paint) => { let y = 60 * k + 34; rows.length = 0;   // oben Platz für den Griff „verschieben“
         cx.fillStyle = '#fff'; cx.font = Math.round(34 * k) + 'px system-ui'; y = wrap(txt, 36, y, 950, 44 * k, paint) + 6 * k;
         if (frg) { cx.fillStyle = '#ffd27a'; cx.font = '600 ' + Math.round(32 * k) + 'px system-ui'; y = wrap(frg, 36, y + 8 * k, 950, 40 * k, paint) + 2 * k; cx.fillStyle = '#fff'; }
         cx.font = Math.round(30 * k) + 'px system-ui';
@@ -330,9 +330,14 @@ const panel = (() => {
         return y; };
       let k = 1; while (k > 0.5 && lay(k, false) > 628) k -= 0.04;   // passt nicht alles auf die Tafel: Schrift kleiner, bis auch „Fertig“ zu sehen ist
       this.k = k; lay(k, true);
+      // Griff oben rechts: Tafel mit dem Zeigestrahl woanders hinstellen
+      const gh = this.hover === -2 || this.folgt; cx.fillStyle = gh ? 'rgba(90,170,240,0.95)' : 'rgba(255,255,255,0.16)'; cx.beginPath(); cx.roundRect(820, 6, 196, 40, 12); cx.fill();
+      cx.fillStyle = '#fff'; cx.font = '600 22px system-ui'; cx.textAlign = 'center'; cx.fillText(this.folgt ? 'hier ablegen' : '✥ verschieben', 918, 34); cx.textAlign = 'left';
+      rows.push([0, 50, -2, 812, 1024]);
       tex.needsUpdate = true;
     },
-    place() { const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize(); const p = new THREE.Vector3(); camera.getWorldPosition(p);
+    place(neu = false) { if (this.eigen && !neu) return;   // selbst hingestellt: dort bleibt sie
+      const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize(); const p = new THREE.Vector3(); camera.getWorldPosition(p);
       mesh.position.copy(p).addScaledVector(d, 1.15); mesh.position.y = p.y - 0.72; mesh.lookAt(p.x, p.y, p.z); }
   };
 })();
@@ -351,6 +356,8 @@ function zielen() { // jedes Bild: wohin zeigt welcher Controller?
       for (const m of live) m.ring.material.color.set(mh && (m.hit === mh.object || m.ring === mh.object) ? 0x7fd3ff : (m.ding ? 0xffd35a : 0xffffff)); }
     strahl.scale.z = dist / 3; pkt.position.set(0, 0, -dist); pkt.visible = !!h || dist < 3;
   }
+  if (panel.folgt) { const c = panel.folgt, o = new THREE.Vector3().setFromMatrixPosition(c.matrixWorld), d = new THREE.Vector3(0, 0, -1).applyMatrix4(zM.extractRotation(c.matrixWorld)), k = new THREE.Vector3();
+    renderer.xr.getCamera().getWorldPosition(k); panel.mesh.position.copy(o).addScaledVector(d, 1.05); panel.mesh.lookAt(k); hov = -2; }
   if (hov !== panel.hover) { panel.hover = hov; panel.draw(); }
 }
 for (let i = 0; i < 2; i++) {
@@ -358,7 +365,12 @@ for (let i = 0; i < 2; i++) {
   ctl.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -3)]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })));
   const strahl = ctl.children[0]; strahl.userData.punkt = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd35a, depthTest: false })); strahl.userData.punkt.renderOrder = 1000; ctl.add(strahl.userData.punkt);
   steuer.push(ctl);
+  const strahlAuf = () => { const m = new THREE.Matrix4().extractRotation(ctl.matrixWorld); ray.ray.origin.setFromMatrixPosition(ctl.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(m); return panel.mesh.visible ? ray.intersectObject(panel.mesh)[0] : null; };
+  const nimm = () => { panel.folgt = ctl; panel.eigen = true; klick(); panel.draw(); }, legAb = () => { panel.folgt = null; panel.seit = performance.now(); klick(); panel.draw(); };
+  ctl.addEventListener('squeezestart', () => { if (!panel.folgt && strahlAuf()) nimm(); });   // Greiftaste halten: Tafel mitnehmen
+  ctl.addEventListener('squeezeend', () => { if (panel.folgt === ctl) legAb(); });
   ctl.addEventListener('select', () => {
+    if (panel.folgt) { legAb(); return; }
     if (performance.now() - panel.seit < 450) return;   // gerade neue Frage erschienen: versehentliches Doppel-Drücken ignorieren
     const m = new THREE.Matrix4().extractRotation(ctl.matrixWorld);
     ray.ray.origin.setFromMatrixPosition(ctl.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(m);
@@ -366,10 +378,10 @@ for (let i = 0; i < 2; i++) {
     const o = ray.ray.origin.clone(), d = ray.ray.direction.clone();
     if (blattMesh && ray.intersectObject(blattMesh, false)[0]) { klick(); blattZoom(); return; }
     const hit = panel.mesh.visible ? ray.intersectObject(panel.mesh)[0] : null; if (!hit) { if (!tryMarker(o, d)) entdecke(d); return; }
-    const py = (1 - hit.uv.y) * 640; const px = hit.uv.x * 1024; const row = panel.rows.find(r => py >= r[0] && py <= r[1] && (r[3] === undefined || (px >= r[3] && px <= r[4]))); if (row) pick(row[2]);
+    const py = (1 - hit.uv.y) * 640; const px = hit.uv.x * 1024; const row = panel.rows.find(r => py >= r[0] && py <= r[1] && (r[3] === undefined || (px >= r[3] && px <= r[4]))); if (row && row[2] === -2) { nimm(); return; } if (row) pick(row[2]);
   });
 }
-renderer.xr.addEventListener('sessionstart', () => { setTimeout(placeRoom, 300); panel.mesh.visible = true; panel.place(); });
+renderer.xr.addEventListener('sessionstart', () => { setTimeout(placeRoom, 300); panel.mesh.visible = true; panel.eigen = false; panel.folgt = null; panel.place(); });
 renderer.xr.addEventListener('sessionend', () => { panel.mesh.visible = false; });
 let markers = [], markerResolve = null;
 function labelTex(text) {
@@ -696,14 +708,14 @@ function figurenTick(now) {
 // Figuren auf dem Weg: je Raum (Ausschnitt u, v, Blickwinkel; Augen, Mund, Gesicht in Pixeln des Ausschnitts 1024)
 const WEGFIG = {
   flurk: [{ wer: 'olbrich', bart: true, u: 0.487, v: 0.50, hfov: 40, src: 'figur/f_o_flur.jpg', video: 'figur/kvid_o_flur2.mp4?v=1', pp: true, augen: [512, 174, 571, 186, 14], mund: [534, 241, 31], face: [539, 222, 66] }],
-  gangk: [{ wer: 'olbrich', bart: true, u: 0.2276, v: 0.52, hfov: 34, src: 'figur/f_o_gang.jpg', augen: [554, 224, 578, 220, 8], face: [552, 228, 45] },
+  gangk: [{ wer: 'olbrich', bart: true, u: 0.2276, v: 0.52, hfov: 34, src: 'figur/f_o_gang.jpg', augen: [554, 224, 578, 220, 8], mund: [556, 251, 12], mw: 0.42, face: [552, 228, 45] },
     { wer: 'kessler', u: 0.2515, v: 0.535, hfov: 24, src: 'figur/f_k_gang.jpg', video: 'figur/kvid_k_gang.mp4?v=1', augen: [459, 290, 508, 275, 12], mund: [510, 325, 23], face: [497, 311, 57], atem: 1.8, sway: 0.6 }],
   aufzugk_a: [{ wer: 'olbrich', bart: true, u: 0.4316, v: 0.46, hfov: 40, src: 'figur/f_o_aufa.jpg', video: 'figur/kvid_o_aufa2.mp4?v=1', pp: true, augen: [675, 269, 712, 262, 11], mund: [670, 327, 18], face: [682, 292, 72] },
     { wer: 'kessler', u: 0.4949, v: 0.515, hfov: 40, src: 'figur/f_k_aufa.jpg', video: 'figur/kvid_k_aufa.mp4?v=1', augen: [434, 280, 497, 269, 15], mund: [492, 329, 22], face: [470, 300, 70], atem: 2.0, sway: 0.6 },
     { wer: 'jule', u: 0.5642, v: 0.50, hfov: 40, src: 'figur/f_j_aufa.jpg', video: 'figur/kvid_j_aufa.mp4?v=1', augen: [375, 125, 375, 125, 9], mund: [377, 192, 12], face: [400, 150, 60], sway: 1.3 }],
   opschleusek: [{ wer: 'kessler', u: 0.2683, v: 0.56, hfov: 42, src: 'figur/f_k_schl.jpg', video: 'figur/kvid_k_schl.mp4?v=1', augen: [530, 418, 584, 432, 12], mund: [554, 486, 22], face: [561, 462, 62], atem: 2.0, sway: 0.6, takt: 2.2 },
     { wer: 'demir', bart: true, u: 0.4526, v: 0.50, hfov: 46, src: 'figur/f_d_schl.jpg', video: 'figur/kvid_d_schl.mp4?v=1', augen: [315, 326, 364, 321, 12], mund: [350, 382, 23], face: [342, 363, 55] }],
-  aufzugk_b: [{ wer: 'olbrich', bart: true, u: 0.4356, v: 0.48, hfov: 44, src: 'figur/f_o_aufb.jpg', augen: [640, 237, 667, 235, 11], face: [632, 252, 72] },
+  aufzugk_b: [{ wer: 'olbrich', bart: true, u: 0.4356, v: 0.48, hfov: 44, src: 'figur/f_o_aufb.jpg', augen: [640, 237, 667, 235, 11], mund: [619, 293, 14], mw: 0.55, face: [632, 252, 72] },
     { wer: 'kessler', u: 0.497, v: 0.50, hfov: 40, src: 'figur/f_k_aufb.jpg', video: 'figur/kvid_k_aufb.mp4?v=1', augen: [385, 369, 449, 347, 16], mund: [434, 418, 28], face: [419, 394, 76], atem: 1.3, amp: 1.3, sway: 0.35, takt: 5 }],
   aufwachraumk2: [{ wer: 'aksoy', u: 0.5722, v: 0.50, hfov: 40, src: 'figur/f_a_awr.jpg', video: 'figur/kvid_a_awr.mp4?v=1', augen: [435, 251, 480, 242, 11], mund: [467, 306, 22], face: [457, 282, 52] }],
 };
@@ -1458,7 +1470,7 @@ function befunde(ges) {
       if (vl === 'kreislauf') L.push({ k: 'haut', rel: true, label: 'Blass, Stirn feucht, Hand kühl' });
       if (vl === 'schmerz') L.push({ k: 'haltung', rel: true, label: 'Liegt angespannt, Hände auf dem Bauch, atmet flach' });
       if (F.nrs) L.push({ k: 'nrs', rel: vl === 'schmerz' || vl === 'kreislauf', label: { ruhig: 'Schmerz 3 in Ruhe, 5 beim Husten, wird besser', schmerz: 'Schmerz 7 in Ruhe, krampfartig, wird seit zehn Minuten mehr', kreislauf: 'Schmerz 4, drückend, wird mehr, ihr ist schwindelig' }[vl] });
-      if (F.schulter) L.push({ k: 'schulter', rel: false, label: 'Schulterschmerz 2, ziehend' }); } }
+      if (F.schulter) L.push({ k: 'schulter', rel: false, label: 'Zusätzlich Schulter: Schmerz 2, ziehend' }); } }
   if (ges.has('bauch')) L.push({ k: 'bauch', rel: vl === 'kreislauf', label: vl === 'kreislauf' ? 'Pflaster am Nabel frisch durchgeblutet, ca. 5 cm statt 1 cm um 14:10' : 'Pflaster am Nabel trocken, ca. 1 cm wie um 14:10' });
   if (ges.has('urin')) L.push({ k: 'urin', rel: vl === 'kreislauf' && !!F.bogen, label: F.bogen ? `${V().urin} ml ${V().dunkel ? 'dunkler' : 'heller'} Urin seit 13:30 Uhr` : `${V().urin} ml im Beutel, seit wann ist unklar` });
   if (ges.has('bogen')) L.push({ k: 'bogen', rel: vl === 'kreislauf' || vl === 'atmung', label: { ruhig: 'Bogen: Werte seit Stunden stabil', schmerz: 'Bogen: um 15:05 Uhr noch Schmerz 4', kreislauf: 'Bogen: Blutdruck fällt, Puls steigt seit einer Stunde', atmung: 'Bogen: Piritramid 3 mg um 15:00 Uhr' }[vl] });
@@ -1565,10 +1577,10 @@ async function b6() {
         pkt('beobachten', wachGeprueft && F.nrs, 'Wachheit und Schmerz selbst geprüft');
         await say('kessler', 'Meine Schulter tut weh. Wieso die Schulter?');
         const s = await mischenWahl([
-          { label: '„Das kommt nach einer Bauchspiegelung oft vor. Wie stark, von null bis zehn?“', k: 'ok' },
+          { label: '„Das kommt nach einer Bauchspiegelung oft vor. Wie stark ist es in der Schulter, von null bis zehn?“', k: 'ok' },
           { label: '„Die Schulter? Das ist bestimmt vom Liegen auf dem OP-Tisch, das vergeht von selbst.“', k: 'nein' },
           { label: 'Erst fertig nachsehen und danach gesammelt nach Schmerzen fragen', k: 'nichts' }], 'Was sagen Sie?');
-        if (s.k === 'ok') await say('kessler', 'Zwei. Es zieht nur.');
+        if (s.k === 'ok') { await say('kessler', 'Zwei. Es zieht nur.'); if (vl === 'schmerz') await sag('Die Schulter zieht nur leicht. Das Hauptproblem bleibt der Bauch mit sieben.'); }
         if (s.k === 'nein') await say('kessler', 'Aber es tut weh.');
         F.schulter = s.k === 'ok';
         pkt('kommunikation', s.k === 'ok', 'Schulterschmerz ernst genommen und weitergegeben');
