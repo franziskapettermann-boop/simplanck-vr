@@ -153,9 +153,9 @@ function lebenImBild(room) {
       const resp = x => -Math.sin((x / 55) * 2 * Math.PI * m.af / 60) * 0.8;
       const spur = (fn, y0, amp, farbe) => { g.strokeStyle = farbe; g.lineWidth = 2; g.beginPath(); let stift = false;
         for (let x = 0; x < KW; x += 2) { const alter = (lauf - x + KW) % KW; if (alter > KW - 14) { stift = false; continue; } const y = y0 + fn(t * 55 - alter) * amp; if (stift) g.lineTo(x, y); else { g.moveTo(x, y); stift = true; } } g.stroke(); };
-      spur(ekg, 62, 34, '#35e06a'); spur(pleth, 142, 26, '#4fc3ff'); spur(resp, 196, 14, '#f2d64b');
+      spur(ekg, 62, 34, '#35e06a'); spur(clipAb ? () => 0 : pleth, 142, 26, '#4fc3ff'); spur(resp, 196, 14, '#f2d64b');
       g.textAlign = 'right'; g.font = '700 40px system-ui'; g.fillStyle = '#35e06a'; g.fillText(m.hf, W - 6, 56);
-      g.fillStyle = '#4fc3ff'; g.fillText(m.spo, W - 6, 132); g.fillStyle = '#f2d64b'; g.font = '700 30px system-ui'; g.fillText(m.af, W - 6, 204);
+      g.fillStyle = '#4fc3ff'; g.fillText(clipAb ? '- -' : m.spo, W - 6, 132); g.fillStyle = '#f2d64b'; g.font = '700 30px system-ui'; g.fillText(m.af, W - 6, 204);
       g.fillStyle = '#ff6b6b'; g.font = '700 20px system-ui'; g.textAlign = 'left'; g.fillText(m.rr, 6, 20);
     } });
     // Tropfkammer der Infusion: ein Tropfen fällt
@@ -208,6 +208,15 @@ function bell() { // zweitoniger Gong
     g.gain.setValueAtTime(0.0001, actx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.4, actx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + t + 1.2);
     o.connect(g).connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 1.3); });
 }
+let alarmTimer = null, clipAb = false;
+function monAlarm(an) {
+  clearInterval(alarmTimer); alarmTimer = null; clipAb = !!an; if (!an || SCHNELL) return;
+  const c = tonAn(); let ziel = c.destination; try { if (!MONO) ziel = richtung(c, 0.458, 0.383); } catch (e) {}
+  const folge = () => { const t0 = c.currentTime + 0.05;
+    for (let i = 0; i < 3; i++) { const t = t0 + i * 0.4, v = c.createGain(); v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.11, t + 0.02); v.gain.setValueAtTime(0.11, t + 0.2); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); v.connect(ziel);
+      [[1, 1], [2, 0.5], [3, 0.3], [4, 0.15]].forEach(([n, a]) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 660 * n; g.gain.value = a; o.connect(g).connect(v); o.start(t); o.stop(t + 0.26); }); } };
+  folge(); alarmTimer = setInterval(folge, 3600);
+}
 // Aufwachraum: leises Monitorpiepen im Hintergrund (Puls von Frau Kessler, Tonhöhe nach Sättigung, dazu ein zweiter Monitor weiter weg)
 let monTimer = null;
 function monitor(an) {
@@ -220,7 +229,7 @@ function monitor(an) {
     v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + 0.01); v.gain.setValueAtTime(g, t + 0.06); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
     o.connect(v).connect(ziel || c.destination); o.start(t); o.stop(t + 0.13); };
   monTimer = setInterval(() => { if (c.state !== 'running') { for (const p of plan) p.n = c.currentTime + 0.3; return; }
-    for (const p of plan) { if (p.n < c.currentTime) p.n = c.currentTime + 0.05;
+    for (const p of plan) { if (p.n < c.currentTime) p.n = c.currentTime + 0.05; if (clipAb && p === plan[0]) { p.n = c.currentTime + 0.3; continue; }
       while (p.n < c.currentTime + 0.4) { piep(p.n, p.f, p.g, p.ziel); p.n += p.iv * (0.97 + Math.random() * 0.06); } } }, 150);
 }
 function tonAn() { actx = actx || new AudioContext(); if (actx.state !== 'running') actx.resume().catch(() => {}); return actx; }
@@ -306,21 +315,25 @@ const panel = (() => {
         currentChoices.forEach((c, i) => { const w = 968 / currentChoices.length; const x0 = 28 + i * w; cx.fillStyle = i === this.hover ? 'rgba(90,170,240,0.95)' : 'rgba(43,108,176,0.7)'; cx.beginPath(); cx.roundRect(x0 + 4, y, w - 8, 56, 12); cx.fill();
           cx.fillStyle = '#fff'; cx.textAlign = 'center'; let fs = 26; do { cx.font = fs + 'px system-ui'; fs -= 1; } while (cx.measureText(c.label).width > w - 28 && fs > 14); cx.fillText(c.label, x0 + w / 2, y + 37); cx.textAlign = 'left'; rows.push([y, y + 56, i, x0, x0 + w]); });
         tex.needsUpdate = true; return; }
-      cx.fillStyle = '#fff'; cx.font = '34px system-ui'; let y = 60;
-      y = wrap($('sub').innerText, 36, y, 950, 44) + 6; rows.length = 0;
-      if (currentFrage) { cx.fillStyle = '#ffd27a'; cx.font = '600 32px system-ui'; y = wrap(currentFrage.replace(/<[^>]+>/g, ''), 36, y + 8, 950, 40) + 2; cx.fillStyle = '#fff'; }
-      cx.font = '30px system-ui';
-      currentChoices.forEach((c, i) => {
-        const yEnd = wrap(c.label, 48, y + 36, 920, 38, false), top = y, bot = yEnd - 18;
-        cx.fillStyle = i === this.hover ? 'rgba(90,170,240,0.95)' : 'rgba(43,108,176,0.55)'; cx.beginPath(); cx.roundRect(28, top, 968, bot - top, 12); cx.fill();
-        if (i === this.hover) { cx.strokeStyle = '#fff'; cx.lineWidth = 4; cx.stroke(); }
-        cx.fillStyle = '#fff'; wrap(c.label, 48, y + 36, 920, 38);
-        rows.push([top, bot, i]); y = bot + 12;
-      });
+      const txt = $('sub').innerText, frg = currentFrage ? currentFrage.replace(/<[^>]+>/g, '') : '';
+      const lay = (k, paint) => { let y = 60 * k; rows.length = 0;
+        cx.fillStyle = '#fff'; cx.font = Math.round(34 * k) + 'px system-ui'; y = wrap(txt, 36, y, 950, 44 * k, paint) + 6 * k;
+        if (frg) { cx.fillStyle = '#ffd27a'; cx.font = '600 ' + Math.round(32 * k) + 'px system-ui'; y = wrap(frg, 36, y + 8 * k, 950, 40 * k, paint) + 2 * k; cx.fillStyle = '#fff'; }
+        cx.font = Math.round(30 * k) + 'px system-ui';
+        currentChoices.forEach((c, i) => {
+          const yEnd = wrap(c.label, 48, y + 36 * k, 920, 38 * k, false), top = y, bot = yEnd - 18 * k;
+          if (paint) { cx.fillStyle = i === this.hover ? 'rgba(90,170,240,0.95)' : 'rgba(43,108,176,0.55)'; cx.beginPath(); cx.roundRect(28, top, 968, bot - top, 12); cx.fill();
+            if (i === this.hover) { cx.strokeStyle = '#fff'; cx.lineWidth = 4; cx.stroke(); }
+            cx.fillStyle = '#fff'; wrap(c.label, 48, y + 36 * k, 920, 38 * k); }
+          rows.push([top, bot, i]); y = bot + 10 * k;
+        });
+        return y; };
+      let k = 1; while (k > 0.5 && lay(k, false) > 628) k -= 0.04;   // passt nicht alles auf die Tafel: Schrift kleiner, bis auch „Fertig“ zu sehen ist
+      this.k = k; lay(k, true);
       tex.needsUpdate = true;
     },
     place() { const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize(); const p = new THREE.Vector3(); camera.getWorldPosition(p);
-      mesh.position.copy(p).addScaledVector(d, 1.3); mesh.position.y = p.y - 0.35; mesh.lookAt(p.x, mesh.position.y, p.z); }
+      mesh.position.copy(p).addScaledVector(d, 1.15); mesh.position.y = p.y - 0.72; mesh.lookAt(p.x, p.y, p.z); }
   };
 })();
 // Auswahl in der Brille mit Controller oder Hand (Zeigen + Klick)
@@ -454,18 +467,18 @@ const FLICKEN = {"k_g_hl": [1710, 651], "k_n_hl": [1710, 651], "k_n_l": [1710, 6
 const blattEl = document.createElement('div'); blattEl.id = 'blatt'; document.body.appendChild(blattEl);
 blattEl.addEventListener('click', () => { blattEl.classList.toggle('zoom'); blattPlatz(); });
 let blattMesh = null; const blattTipp = {};
-function blattZoom() { if (!blattMesh) return; const u = blattMesh.userData, z = u.zoom = !u.zoom, t = z ? u.gross : u.klein; blattMesh.position.copy(t.pos); blattMesh.scale.setScalar(t.s); const p = new THREE.Vector3(); renderer.xr.getCamera().getWorldPosition(p); blattMesh.lookAt(p.x, blattMesh.position.y, p.z); panel.mesh.visible = !z; }
+function blattZoom() { if (!blattMesh || blattMesh.userData.fest) return; const u = blattMesh.userData, z = u.zoom = !u.zoom, t = z ? u.gross : u.klein; blattMesh.position.copy(t.pos); blattMesh.scale.setScalar(t.s); const p = new THREE.Vector3(); renderer.xr.getCamera().getWorldPosition(p); blattMesh.lookAt(p.x, blattMesh.position.y, p.z); panel.mesh.visible = !z; }
 function blattPlatz() { const b = $('hud').offsetHeight + 6; blattEl.style.bottom = b + 'px'; const el = blattEl.firstChild; if (el && blattEl.classList.contains('zoom')) { el.style.maxHeight = 'none'; el.style.maxWidth = 'none'; el.style.width = Math.round(innerWidth * 1.8) + 'px'; } else if (el) { el.style.width = ''; el.style.maxHeight = Math.max(120, innerHeight - b - 34) + 'px'; el.style.maxWidth = Math.round(innerWidth * 0.96) + 'px'; } }
 addEventListener('resize', blattPlatz);
 new ResizeObserver(blattPlatz).observe($('hud'));
-function zeigeBlatt(quelle) {
+function zeigeBlatt(quelle, fest = false) {   // fest: nicht weiter vergrößerbar (z. B. Monitor)
   verbergeBlatt();
   const el = quelle instanceof HTMLCanvasElement ? quelle : Object.assign(new Image(), { src: quelle });
   blattEl.appendChild(el); blattEl.style.display = 'flex'; document.body.classList.add('blattmodus'); blattPlatz(); requestAnimationFrame(blattPlatz);
   if (renderer.xr.isPresenting) {
     const tex = new THREE.Texture(el); tex.colorSpace = THREE.SRGBColorSpace;
     const fertig = () => {
-      tex.needsUpdate = true; tex.anisotropy = 8; const w = el.width || el.naturalWidth, h = el.height || el.naturalHeight, H = 0.62;
+      tex.needsUpdate = true; tex.anisotropy = 8; const w = el.width || el.naturalWidth, h = el.height || el.naturalHeight, H = Math.min(0.62, (fest ? 0.62 : 0.74) * h / w);   // Querformat nicht breiter als das Blickfeld
       // transparent: true nur, damit three.js das Blatt NACH allen halbdurchsichtigen Flächen zeichnet; opacity 1 = deckend
       blattMesh = new THREE.Mesh(new THREE.PlaneGeometry(H * w / h, H), new THREE.MeshBasicMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, opacity: 1 }));
       const bg = new THREE.Mesh(new THREE.PlaneGeometry(H * w / h + 0.02, H + 0.02), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, depthWrite: false, transparent: true, opacity: 1 }));
@@ -474,9 +487,9 @@ function zeigeBlatt(quelle) {
       const cam = renderer.xr.getCamera(), p = new THREE.Vector3(), q = new THREE.Quaternion(); cam.getWorldPosition(p); cam.getWorldQuaternion(q);
       const vor = new THREE.Vector3(0, 0, -1).applyQuaternion(q); vor.y = 0; vor.normalize();
       blattMesh.position.copy(p).addScaledVector(vor, 0.78); blattMesh.position.y += 0.27; blattMesh.lookAt(p.x, blattMesh.position.y, p.z);
-      blattMesh.userData = { klein: { pos: blattMesh.position.clone(), s: 1 }, gross: { pos: p.clone().addScaledVector(vor, 0.62).setY(p.y + 0.02), s: 1.75 }, zoom: false };
+      blattMesh.userData = { klein: { pos: blattMesh.position.clone(), s: 1 }, gross: { pos: p.clone().addScaledVector(vor, 0.62).setY(p.y + 0.02), s: 1.75 }, zoom: false, fest };
       if (!blattTipp.sprite) { blattTipp.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex('Antippen: groß / klein'), depthTest: false, transparent: true })); blattTipp.sprite.scale.set(0.3, 0.056, 1); blattTipp.sprite.renderOrder = 1001; }
-      blattTipp.sprite.position.set(0, H / 2 + 0.04, 0.001); blattMesh.add(blattTipp.sprite);
+      blattTipp.sprite.position.set(0, H / 2 + 0.04, 0.001); if (!fest) blattMesh.add(blattTipp.sprite);
       scene.add(blattMesh);
     };
     if (el instanceof HTMLCanvasElement || el.complete) fertig(); else el.onload = fertig;
@@ -640,16 +653,16 @@ let sprecher = null;
 function setGesicht(mat, g) {
   const e = g.augen || [0, 0, 0, 0, 0], m = g.mund || [0, 0, 0], f = g.face || [512, 400, 80];
   mat.uniforms.ew.value = e[4]; mat.uniforms.ep.value.set(e[0], e[1], e[2], e[3]);
-  mat.uniforms.mp.value.set(m[0], m[1], m[2]); mat.uniforms.mw.value = (e[2] - e[0]) ** 2 + (e[3] - e[1]) ** 2 > 4 ? Math.atan2(e[3] - e[1], e[2] - e[0]) : 0; mat.uniforms.fc.value.set(f[0], f[1], f[2]);
+  mat.uniforms.mp.value.set(m[0], m[1], m[2]); mat.uniforms.mw.value = g.mw !== undefined && g.mw !== null ? g.mw : (e[2] - e[0]) ** 2 + (e[3] - e[1]) ** 2 > 4 ? Math.atan2(e[3] - e[1], e[2] - e[0]) : 0; mat.uniforms.fc.value.set(f[0], f[1], f[2]);
 }
-function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = null, face = null, wer = null, bart = false, video = null, pp = false, atem = 1.45, amp = 1, sway = 1, blinzelTakt = 3.5 }) {
+function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = null, face = null, mw = null, wer = null, bart = false, video = null, pp = false, atem = 1.45, amp = 1, sway = 1, blinzelTakt = 3.5 }) {
   const lade = s => { const tx = new THREE.TextureLoader().load(s); tx.colorSpace = THREE.NoColorSpace; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; return tx; };
   const D = room.point(tu ?? u, tv ?? v, 0).length() * (FLACH ? 0.985 : 0.92), w = 2 * D * Math.tan(hfov * Math.PI / 360);
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: {
     map: { value: lade(src) }, t: { value: 0 }, atem: { value: atem }, amp: { value: amp }, sway: { value: sway }, blink: { value: 0 }, mund: { value: 0 }, vmap: { value: null }, vmix: { value: 0 }, bart: { value: bart ? 1 : 0 }, mw: { value: 0 },
     ew: { value: 0 }, ep: { value: new THREE.Vector4() }, mp: { value: new THREE.Vector3() }, fc: { value: new THREE.Vector3() } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: KFS });
-  setGesicht(mat, { augen, mund, face });
+  setGesicht(mat, { augen, mund, face, mw });
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, w), mat);
   plane.position.copy(dirOf(u, v).multiplyScalar(D)); plane.lookAt(0, 0, 0); plane.renderOrder = 2;
   room.group.add(plane);
@@ -658,7 +671,7 @@ function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = nul
   let vid = video ? machVid(video) : null;
   const fig = { mat, plane, wer, room, u, v, vid, pp, vidAn: !!vid, vmix: 0, phase: Math.random() * 9, mundW: 0, blinkAb: 1 + Math.random() * 2, blinkBis: 0, takt: blinzelTakt,
     setSrc: (s, g, v) => { if (v) { if (fig.vid) fig.vid.pause(); fig.vid = machVid(v); fig.vidAn = true; fig.vmix = 0; } else fig.vidAn = false; const alt = mat.uniforms.map.value; mat.uniforms.map.value = lade(s); if (g) setGesicht(mat, g); setTimeout(() => alt.dispose(), 3000); } };
-  figuren.push(fig); return fig;
+  figuren.push(fig); window.__figuren = figuren; return fig;
 }
 function figurenTick(now) {
   for (const f of figuren) {
@@ -813,7 +826,7 @@ async function info(html, knopf = 'Weiter') { sub(html); await choose([{ label: 
 // ---------- Hilfen für Aufgaben ----------
 // Mehrfachauswahl in Seiten zu fünf, damit es auch auf die Tafel in der Brille passt
 async function mehrfach(frage, items, max = 99) {
-  const gew = new Set(), P = 5, seiten = Math.ceil(items.length / P); let seite = 0;
+  const gew = new Set(), P = renderer.xr.isPresenting ? 4 : 5, seiten = Math.ceil(items.length / P); let seite = 0;
   for (;;) {
     const teil = items.slice(seite * P, seite * P + P).map(it => ({ label: (gew.has(it.k) ? '☑ ' : '☐ ') + it.label, it }));
     const nav = []; if (seiten > 1) nav.push({ label: `▸ Weitere anzeigen (Seite ${seite + 1} von ${seiten})`, nav: 1 });
@@ -1505,7 +1518,7 @@ async function b6() {
   const dinge = [
     { id: 'hd', u: 0.975, v: 0.49, label: 'Händedesinfektion', tun: haende },
     { um: 1, id: 'monitor', u: 0.457, v: 0.375, label: 'Monitor', tun: async () => { ges.add('monitor');
-        zeigeBlatt(monitorBild());
+        zeigeBlatt(monitorBild(), true);
         const g = await mehrfach('Der Monitor (HF = Puls, NIBP = Blutdruck, MAP = Mitteldruck, SpO₂ = Sättigung, AF = Atemfrequenz). Welche Werte sind auffällig? Wählen Sie alle, die Sie melden würden.', [
           { k: 'hf', label: `Puls ${W.hf}` }, { k: 'rr', label: `Blutdruck ${W.rr}` }, { k: 'spo', label: `Sättigung ${W.spo} % ohne Sauerstoff` }, { k: 'af', label: `Atemfrequenz ${W.af}` }, { k: 'keiner', label: 'Keiner. Alle Werte sind in Ordnung' }]);
         verbergeBlatt();
@@ -1618,14 +1631,16 @@ async function b6() {
         await nahansicht(bogenBild(), '<b>Überwachungsbogen des Aufwachraums.</b> Lesen Sie ihn in Ruhe. <span style="opacity:.75;font-size:.85em">(Blatt antippen: größer)</span>', 'Bogen zurücklegen'); } }];
   const alarm = async () => {
     if (F.alarm || ges.size < 3) return; F.alarm = true;
-    bell(); await sag('Der Monitor schlägt Alarm. Bei der Sättigung stehen nur noch zwei Striche, die Kurve ist eine flache Linie.');
+    monAlarm(true); await sag('Der Monitor schlägt Alarm. Bei der Sättigung stehen nur noch zwei Striche, die Kurve ist eine flache Linie.');
     const c = await mischenWahl([
       { label: 'Frau Kessler ansehen und ansprechen: Gesichtsfarbe, Atmung, wach?', k: 'ok' },
       { label: 'Den Alarm quittieren. Solche Geräte melden sich ständig', k: 'aus' },
       { label: 'Laut rufen: „Notfall an Bett zwei!“', k: 'ruf' }], 'Was tun Sie zuerst?');
+    if (c.k === 'aus') { clearInterval(alarmTimer); alarmTimer = null; } else monAlarm(false);
     if (c.k === 'ok') await sag((vl === 'atmung' ? 'Sie atmet, langsam. ' : 'Sie atmet ruhig, die Lippen sind rosig. ') + 'Der Fingerclip liegt auf der Decke: Sie hat im Halbschlaf nach ihrer Brille getastet. Sie stecken ihn wieder an, die Kurve ist zurück.');
     if (c.k === 'ruf') { await aksoyWeg(false); await sag('Frau Aksoy kommt im Laufschritt, sieht Frau Kessler an und steckt den Fingerclip zurück.'); await say('aksoy', 'Erst die Patientin ansehen, dann das Gerät. Aber lieber einmal zu viel gerufen als einmal zu wenig.'); await aksoyWeg(true); await sag('Sie geht zurück zu Bett drei.'); }
     if (c.k === 'aus') { await sag('Es ist still. Die Kurve bleibt flach. Der Fingerclip liegt auf der Decke. Frau Aksoy ruft von Bett drei herüber:'); await say('aksoy', 'Wer hat da quittiert, ohne hinzusehen? Ein stummer Monitor überwacht niemanden.'); }
+    monAlarm(false);
     pkt('sicherheit', c.k === 'ok', 'Bei Alarm zuerst die Patientin angesehen');
   };
   await erkunden(room, dinge, { hygRaum: 'awr', m4: false, zwischen: alarm, fertig: 'Genug gesehen. Jetzt entscheiden', hinweis: () => 'Bevor Sie übernehmen: Sehen Sie selbst nach.' });
