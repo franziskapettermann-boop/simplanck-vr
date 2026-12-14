@@ -87,9 +87,10 @@ const rooms = {};
 // Darum keine Löcher mehr und der Kopf bleibt in der Raummitte (nur Drehen, kein seitliches Verschieben). ?flach=1: ganz flache Kugel zum Vergleich.
 const QS0 = new URLSearchParams(location.search), IST_BRILLE = /OculusBrowser|Quest/i.test(navigator.userAgent);
 const FLACH = QS0.get('flach') === '1' || (IST_BRILLE && QS0.get('tiefe') !== '1'), FLACH_GRENZE = 0, FLACH_R = 2.6;
-// ?hd=1: schärfere Raumbilder (8192 px), nur für Räume, die es schon gibt, und nur wenn das Gerät so große Bilder kann
-const HD_RAEUME = new Set(['aufwachraumk', 'aufwachraumk2']);
-const hdOk = () => { try { return QS0.get('hd') === '1' && renderer.capabilities.maxTextureSize >= 8192; } catch (e) { return false; } };
+// Schärfere Raumbilder (8192 px) für die Haupträume: in der Brille und am Rechner von selbst, am Handy/Tablet nur mit ?hd=1 (Speicher), nie auf iOS (Canvas-Grenze); ?hd=0 schaltet sie ab
+const HD_RAEUME = new Set(['aufwachraumk', 'aufwachraumk2', 'flurk', 'zimmerk', 'zimmerk_nervoes', 'zimmerk_eile', 'opschleusek']);
+const IST_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), IST_MOBIL = IST_IOS || /Android/i.test(navigator.userAgent);
+const hdOk = () => { try { const w = QS0.get('hd'); return w !== '0' && !IST_IOS && (w === '1' || IST_BRILLE || !IST_MOBIL) && renderer.capabilities.maxTextureSize >= 8192; } catch (e) { return false; } };
 const raumBild = (name, v) => loadImg(name + (hdOk() && HD_RAEUME.has(name) ? '360_8k.jpg?v=1' : '360.jpg?v=' + (v || 1))).catch(() => loadImg(name + '360.jpg?v=' + (v || 1)));
 async function buildRoom(name) {
   if (rooms[name]) return rooms[name];
@@ -125,7 +126,7 @@ async function buildRoom(name) {
   if (!FLACH) group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
   const back = new THREE.Mesh(new THREE.SphereGeometry(FLACH ? FLACH_R : FAR * 1.1, 96, 48), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide }));
   back.scale.x = -1; back.rotation.y = -Math.PI / 2; group.add(back);
-  const room = rooms[name] = { group, point, sample, tex, photo, name, anzeigen: [] };
+  const room = rooms[name] = { group, point, sample, tex, photo, name, anzeigen: [], hd: photo.width > 4096 };
   try { lebenImBild(room); } catch (e) { console.warn('Leben im Bild', e); }
   return room;
 }
@@ -750,7 +751,7 @@ async function goRoom(name, lookU, h = STAND, lookDown = 0.05) {
   const room = await buildRoom(name);
   monitor(/^aufwachraum/.test(name)); raumton(name);
   setMarkers(room, []); markerResolve = null;
-  if (current) scene.remove(current.group);
+  if (current) { scene.remove(current.group); if (current.hd && current !== room) current.tex.dispose(); }   // großes Raumbild aus dem Grafikspeicher nehmen, es wird bei Rückkehr neu geladen
   scene.add(room.group); current = room;
   eye = h; placeRoom();
   yaw = (lookU - 0.5) * 2 * Math.PI; pitch = lookDown;
@@ -1002,7 +1003,7 @@ async function tuerZuerst() {
 async function einsetzen(room, src, x, y) {
   const img = await loadImg(src);
   if (!room.cv) { room.cv = document.createElement('canvas'); room.cv.width = room.photo.width; room.cv.height = room.photo.height; room.cv.getContext('2d').drawImage(room.photo, 0, 0); room.tex.image = room.cv; }
-  room.cv.getContext('2d').drawImage(img, x, y); room.tex.needsUpdate = true;
+  const k = room.photo.width / 4096; room.cv.getContext('2d').drawImage(img, x * k, y * k, img.width * k, img.height * k); room.tex.needsUpdate = true;   // Flicken sind für 4096 px gemacht
 }
 async function zeigeZustand() {
   const r = rooms[ZIMMER[mood]]; if (!r) return;
