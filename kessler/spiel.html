@@ -685,6 +685,8 @@ function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = nul
     setSrc: (s, g, v) => { if (v) { if (fig.vid) fig.vid.pause(); fig.vid = machVid(v); fig.vidAn = true; fig.vmix = 0; } else fig.vidAn = false; const alt = mat.uniforms.map.value; mat.uniforms.map.value = lade(s); if (g) setGesicht(mat, g); setTimeout(() => alt.dispose(), 3000); } };
   figuren.push(fig); window.__figuren = figuren; return fig;
 }
+// Vor dem ersten Satz kurz warten, bis das Sprechvideo der Figur geladen ist (sonst bewegt sich nur das Standbild)
+const figBereit = async (wer, ms = 3000) => { const t0 = performance.now(); while (performance.now() - t0 < ms && !SCHNELL) { const f = figuren.find(f => f.wer === wer && f.room === current && f.vid); if (!f || f.vid.readyState >= 3) return; await sleep(100); } };
 function figurenTick(now) {
   for (const f of figuren) {
     if (f.takt > 0 && now > f.blinkAb) { f.blinkBis = now + 0.17; f.blinkAb = now + f.takt * (0.5 + Math.random()) + (Math.random() < 0.2 ? 0.3 : 0); }
@@ -692,10 +694,11 @@ function figurenTick(now) {
     const spricht = Q.has('mundtest') || (sprecher && f.wer === sprecher);
     const x = now * 1.0 + f.phase, ziel = spricht ? Math.max(0, 0.55 * Math.sin(x * 11.0) + 0.35 * Math.sin(x * 6.3 + 1.0) + 0.25 * Math.sin(x * 17.0) + 0.15) : 0;
     f.mundW += (Math.min(1, ziel) - f.mundW) * 0.35;
-    if (f.vid) { const v = f.vid, an = spricht && f.vidAn, dur = v.duration || 5;
+    if (f.vid) { const v = f.vid, bereit = v.readyState >= 2, an = spricht && f.vidAn && bereit, dur = v.duration || 5;
+      if (spricht && f.vidAn && !bereit && v.networkState === 3) f.vidAn = false;   // Video nicht ladbar: Mund aus dem Standbild
       if (an) {
-        if (f.pp) { v.loop = true; if (v.paused) v.play().catch(() => { f.vidAn = false; f.vmix = 0; }); }   // Hin-und-zurück-Schleife ohne Blinzeln
-        else if (v.paused || v.ended) { if (v.ended || f.vmix < 0.05) v.currentTime = 0.15; v.play().catch(() => { f.vidAn = false; f.vmix = 0; }); }
+        if (f.pp) { v.loop = true; if (v.paused) v.play().catch(e => { if (e && e.name === 'NotAllowedError') { f.vidAn = false; f.vmix = 0; } }); }   // Hin-und-zurück-Schleife ohne Blinzeln
+        else if (v.paused || v.ended) { if (v.ended || f.vmix < 0.05) v.currentTime = 0.15; v.play().catch(e => { if (e && e.name === 'NotAllowedError') { f.vidAn = false; f.vmix = 0; } }); }
         else if (v.currentTime > dur - 0.8) v.currentTime = 0.7;   // solange gesprochen wird: im Sprechteil bleiben
       }
       f.vmix += ((an ? 1 : 0) - f.vmix) * (an ? 0.25 : 0.3);
@@ -708,14 +711,14 @@ function figurenTick(now) {
 // Figuren auf dem Weg: je Raum (Ausschnitt u, v, Blickwinkel; Augen, Mund, Gesicht in Pixeln des Ausschnitts 1024)
 const WEGFIG = {
   flurk: [{ wer: 'olbrich', bart: true, u: 0.487, v: 0.50, hfov: 40, src: 'figur/f_o_flur.jpg', video: 'figur/kvid_o_flur2.mp4?v=1', pp: true, augen: [512, 174, 571, 186, 14], mund: [534, 241, 31], face: [539, 222, 66] }],
-  gangk: [{ wer: 'olbrich', bart: true, u: 0.2276, v: 0.52, hfov: 34, src: 'figur/f_o_gang.jpg', augen: [554, 224, 578, 220, 8], mund: [556, 251, 12], mw: 0.42, face: [552, 228, 45] },
+  gangk: [{ wer: 'olbrich', bart: true, u: 0.2276, v: 0.52, hfov: 34, src: 'figur/f_o_gang.jpg', video: 'figur/kvid_o_gang.mp4?v=1', augen: [554, 224, 578, 220, 8], mund: [554, 250, 13], face: [552, 228, 45] },
     { wer: 'kessler', u: 0.2515, v: 0.535, hfov: 24, src: 'figur/f_k_gang.jpg', video: 'figur/kvid_k_gang.mp4?v=1', augen: [459, 290, 508, 275, 12], mund: [510, 325, 23], face: [497, 311, 57], atem: 1.8, sway: 0.6 }],
   aufzugk_a: [{ wer: 'olbrich', bart: true, u: 0.4316, v: 0.46, hfov: 40, src: 'figur/f_o_aufa.jpg', video: 'figur/kvid_o_aufa2.mp4?v=1', pp: true, augen: [675, 269, 712, 262, 11], mund: [670, 327, 18], face: [682, 292, 72] },
     { wer: 'kessler', u: 0.4949, v: 0.515, hfov: 40, src: 'figur/f_k_aufa.jpg', video: 'figur/kvid_k_aufa.mp4?v=1', augen: [434, 280, 497, 269, 15], mund: [492, 329, 22], face: [470, 300, 70], atem: 2.0, sway: 0.6 },
     { wer: 'jule', u: 0.5642, v: 0.50, hfov: 40, src: 'figur/f_j_aufa.jpg', video: 'figur/kvid_j_aufa.mp4?v=1', augen: [375, 125, 375, 125, 9], mund: [377, 192, 12], face: [400, 150, 60], sway: 1.3 }],
   opschleusek: [{ wer: 'kessler', u: 0.2683, v: 0.56, hfov: 42, src: 'figur/f_k_schl.jpg', video: 'figur/kvid_k_schl.mp4?v=1', augen: [530, 418, 584, 432, 12], mund: [554, 486, 22], face: [561, 462, 62], atem: 2.0, sway: 0.6, takt: 2.2 },
     { wer: 'demir', bart: true, u: 0.4526, v: 0.50, hfov: 46, src: 'figur/f_d_schl.jpg', video: 'figur/kvid_d_schl.mp4?v=1', augen: [315, 326, 364, 321, 12], mund: [350, 382, 23], face: [342, 363, 55] }],
-  aufzugk_b: [{ wer: 'olbrich', bart: true, u: 0.4356, v: 0.48, hfov: 44, src: 'figur/f_o_aufb.jpg', augen: [640, 237, 667, 235, 11], mund: [619, 293, 14], mw: 0.55, face: [632, 252, 72] },
+  aufzugk_b: [{ wer: 'olbrich', bart: true, u: 0.4356, v: 0.48, hfov: 44, src: 'figur/f_o_aufb.jpg', video: 'figur/kvid_o_aufb.mp4?v=1', augen: [640, 237, 667, 235, 11], mund: [617, 292, 15], face: [632, 252, 72] },
     { wer: 'kessler', u: 0.497, v: 0.50, hfov: 40, src: 'figur/f_k_aufb.jpg', video: 'figur/kvid_k_aufb.mp4?v=1', augen: [385, 369, 449, 347, 16], mund: [434, 418, 28], face: [419, 394, 76], atem: 1.3, amp: 1.3, sway: 0.35, takt: 5 }],
   aufwachraumk2: [{ wer: 'aksoy', u: 0.5722, v: 0.50, hfov: 40, src: 'figur/f_a_awr.jpg', video: 'figur/kvid_a_awr.mp4?v=1', augen: [435, 251, 480, 242, 11], mund: [467, 306, 22], face: [457, 282, 52] }],
 };
@@ -1344,7 +1347,7 @@ async function a5() {
 async function b0() {
   $('titel').textContent = 'Station B · Abholen im Aufwachraum';
   await goRoom(R('flurk', 'flur'), 0.4, STAND, 0.12);
-  ringPhone(); await sag('Gynäkologie, 15:05 Uhr. Das Telefon am Stützpunkt klingelt. Herr Olbrich nimmt ab.'); stopRing();
+  ringPhone(); await sag('Gynäkologie, 15:05 Uhr. Das Telefon am Stützpunkt klingelt. Herr Olbrich nimmt ab.'); await figBereit('olbrich'); stopRing();
   await say('olbrich', 'Gynäkologie, Olbrich. … Ja. … Gut, wir kommen.');
   await say('olbrich', 'Frau Kessler aus Zimmer 4 kann aus dem Aufwachraum abgeholt werden. Laparoskopische Gebärmutterentfernung heute Mittag. Du kommst mit. Was nehmen wir mit?');
   const P = [
