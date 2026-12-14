@@ -696,14 +696,14 @@ function figurenTick(now) {
 // Figuren auf dem Weg: je Raum (Ausschnitt u, v, Blickwinkel; Augen, Mund, Gesicht in Pixeln des Ausschnitts 1024)
 const WEGFIG = {
   flurk: [{ wer: 'olbrich', bart: true, u: 0.487, v: 0.50, hfov: 40, src: 'figur/f_o_flur.jpg', video: 'figur/kvid_o_flur2.mp4?v=1', pp: true, augen: [512, 174, 571, 186, 14], mund: [534, 241, 31], face: [539, 222, 66] }],
-  gangk: [{ wer: 'olbrich', bart: true, u: 0.2276, v: 0.52, hfov: 34, src: 'figur/f_o_gang.jpg', video: 'figur/kvid_o_gang.mp4?v=1', augen: [554, 224, 578, 220, 8], mund: [554, 250, 13], face: [552, 228, 45] },
+  gangk: [{ wer: 'olbrich', bart: true, u: 0.2276, v: 0.52, hfov: 34, src: 'figur/f_o_gang.jpg', augen: [554, 224, 578, 220, 8], face: [552, 228, 45] },
     { wer: 'kessler', u: 0.2515, v: 0.535, hfov: 24, src: 'figur/f_k_gang.jpg', video: 'figur/kvid_k_gang.mp4?v=1', augen: [459, 290, 508, 275, 12], mund: [510, 325, 23], face: [497, 311, 57], atem: 1.8, sway: 0.6 }],
   aufzugk_a: [{ wer: 'olbrich', bart: true, u: 0.4316, v: 0.46, hfov: 40, src: 'figur/f_o_aufa.jpg', video: 'figur/kvid_o_aufa2.mp4?v=1', pp: true, augen: [675, 269, 712, 262, 11], mund: [670, 327, 18], face: [682, 292, 72] },
     { wer: 'kessler', u: 0.4949, v: 0.515, hfov: 40, src: 'figur/f_k_aufa.jpg', video: 'figur/kvid_k_aufa.mp4?v=1', augen: [434, 280, 497, 269, 15], mund: [492, 329, 22], face: [470, 300, 70], atem: 2.0, sway: 0.6 },
     { wer: 'jule', u: 0.5642, v: 0.50, hfov: 40, src: 'figur/f_j_aufa.jpg', video: 'figur/kvid_j_aufa.mp4?v=1', augen: [375, 125, 375, 125, 9], mund: [377, 192, 12], face: [400, 150, 60], sway: 1.3 }],
   opschleusek: [{ wer: 'kessler', u: 0.2683, v: 0.56, hfov: 42, src: 'figur/f_k_schl.jpg', video: 'figur/kvid_k_schl.mp4?v=1', augen: [530, 418, 584, 432, 12], mund: [554, 486, 22], face: [561, 462, 62], atem: 2.0, sway: 0.6, takt: 2.2 },
     { wer: 'demir', bart: true, u: 0.4526, v: 0.50, hfov: 46, src: 'figur/f_d_schl.jpg', video: 'figur/kvid_d_schl.mp4?v=1', augen: [315, 326, 364, 321, 12], mund: [350, 382, 23], face: [342, 363, 55] }],
-  aufzugk_b: [{ wer: 'olbrich', bart: true, u: 0.4356, v: 0.48, hfov: 44, src: 'figur/f_o_aufb.jpg', video: 'figur/kvid_o_aufb.mp4?v=1', augen: [640, 237, 667, 235, 11], mund: [617, 292, 15], face: [632, 252, 72] },
+  aufzugk_b: [{ wer: 'olbrich', bart: true, u: 0.4356, v: 0.48, hfov: 44, src: 'figur/f_o_aufb.jpg', augen: [640, 237, 667, 235, 11], face: [632, 252, 72] },
     { wer: 'kessler', u: 0.497, v: 0.50, hfov: 40, src: 'figur/f_k_aufb.jpg', video: 'figur/kvid_k_aufb.mp4?v=1', augen: [385, 369, 449, 347, 16], mund: [434, 418, 28], face: [419, 394, 76], atem: 1.3, amp: 1.3, sway: 0.35, takt: 5 }],
   aufwachraumk2: [{ wer: 'aksoy', u: 0.5722, v: 0.50, hfov: 40, src: 'figur/f_a_awr.jpg', video: 'figur/kvid_a_awr.mp4?v=1', augen: [435, 251, 480, 242, 11], mund: [467, 306, 22], face: [457, 282, 52] }],
 };
