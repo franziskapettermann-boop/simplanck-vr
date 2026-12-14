@@ -121,7 +121,52 @@ async function buildRoom(name) {
   if (!FLACH) group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
   const back = new THREE.Mesh(new THREE.SphereGeometry(FLACH ? FLACH_R : FAR * 1.1, 96, 48), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide }));
   back.scale.x = -1; back.rotation.y = -Math.PI / 2; group.add(back);
-  return rooms[name] = { group, point, sample, tex, photo };
+  const room = rooms[name] = { group, point, sample, tex, photo, name, anzeigen: [] };
+  try { lebenImBild(room); } catch (e) { console.warn('Leben im Bild', e); }
+  return room;
+}
+// Kleine bewegte Flächen im Raumbild: Monitorkurve, Tropfen, Aufzugsanzeige. ?still=1 schaltet sie ab.
+function addAnzeige(room, { u, v, wGrad, hGrad, px, zeichne, fps = 12 }) {
+  const cv = document.createElement('canvas'); cv.width = px[0]; cv.height = px[1]; const g = cv.getContext('2d');
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const D = room.point(u, v, 0).length() * 0.975, lat = (0.5 - v) * Math.PI, rad = Math.PI / 180;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(2 * D * Math.tan(wGrad * rad / 2) * Math.cos(lat), 2 * D * Math.tan(hGrad * rad / 2)), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  plane.position.copy(dirOf(u, v).multiplyScalar(D)); plane.lookAt(0, 0, 0); plane.renderOrder = 1; room.group.add(plane);
+  const a = { g, cv, tex, zeichne, fps, zuletzt: -1, plane }; room.anzeigen.push(a); return a;
+}
+function anzeigenTick(t) { if (!current || !current.anzeigen) return; for (const a of current.anzeigen) { if (t - a.zuletzt < 1 / a.fps) continue; a.zuletzt = t; a.zeichne(a.g, t, a.cv); a.tex.needsUpdate = true; } }
+function lebenImBild(room) {
+  if (new URLSearchParams(location.search).get('still') === '1') return;
+  const n = room.name;
+  if (/^aufwachraum/.test(n)) {
+    // Überwachungsmonitor: EKG, Sättigungskurve und Werte des aktuellen Verlaufs
+    addAnzeige(room, { u: 0.4580, v: 0.3828, wGrad: 11.0, hGrad: 7.9, px: [320, 230], fps: 20, zeichne: (g, t, cv) => {
+      const m = (VL[F.verlauf] || VL.ruhig).mon, W = cv.width, H = cv.height, KW = 228;
+      g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H);
+      const takt = 60 / m.hf, lauf = (t * 55) % KW;
+      const ekg = x => { const ph = ((x / 55 + 100) % takt) / takt; return ph < 0.04 ? -0.12 * Math.sin(ph / 0.04 * Math.PI) : ph < 0.07 ? 0 : ph < 0.085 ? 0.18 : ph < 0.105 ? -1 : ph < 0.125 ? 0.32 : ph < 0.3 ? 0 : ph < 0.42 ? -0.2 * Math.sin((ph - 0.3) / 0.12 * Math.PI) : 0; };
+      const pleth = x => { const ph = ((x / 55 + 100 - 0.18) % takt + takt) % takt / takt; return -(Math.exp(-Math.pow((ph - 0.18) / 0.11, 2)) + 0.35 * Math.exp(-Math.pow((ph - 0.5) / 0.13, 2))); };
+      const resp = x => -Math.sin((x / 55) * 2 * Math.PI * m.af / 60) * 0.8;
+      const spur = (fn, y0, amp, farbe) => { g.strokeStyle = farbe; g.lineWidth = 2; g.beginPath(); let stift = false;
+        for (let x = 0; x < KW; x += 2) { const alter = (lauf - x + KW) % KW; if (alter > KW - 14) { stift = false; continue; } const y = y0 + fn(t * 55 - alter) * amp; if (stift) g.lineTo(x, y); else { g.moveTo(x, y); stift = true; } } g.stroke(); };
+      spur(ekg, 62, 34, '#35e06a'); spur(pleth, 142, 26, '#4fc3ff'); spur(resp, 196, 14, '#f2d64b');
+      g.textAlign = 'right'; g.font = '700 40px system-ui'; g.fillStyle = '#35e06a'; g.fillText(m.hf, W - 6, 56);
+      g.fillStyle = '#4fc3ff'; g.fillText(m.spo, W - 6, 132); g.fillStyle = '#f2d64b'; g.font = '700 30px system-ui'; g.fillText(m.af, W - 6, 204);
+      g.fillStyle = '#ff6b6b'; g.font = '700 20px system-ui'; g.textAlign = 'left'; g.fillText(m.rr, 6, 20);
+    } });
+    // Tropfkammer der Infusion: ein Tropfen fällt
+    addAnzeige(room, { u: 0.53715, v: 0.4405, wGrad: 0.55, hGrad: 1.9, px: [16, 56], fps: 24, zeichne: (g, t, cv) => {
+      g.clearRect(0, 0, 16, 56); const ph = (t % 1.6) / 1.6; if (ph > 0.3) return; const k = ph / 0.3, y = 8 + k * k * 40;
+      g.fillStyle = 'rgba(235,245,255,' + (0.9 - 0.4 * k) + ')'; g.beginPath(); g.ellipse(8, y, 2.6, 3.6, 0, 0, 7); g.fill(); } });
+  }
+  if (/^aufzug/.test(n)) {
+    const hoch = n === 'aufzugk_b', t0 = performance.now() / 1000;
+    addAnzeige(room, { u: 0.8408, v: 0.3406, wGrad: 9.3, hGrad: 5.5, px: [200, 120], fps: 4, zeichne: (g, t) => {
+      const schritt = Math.min(3, Math.floor((t - t0) / 6)), etage = hoch ? 1 + schritt : 4 - schritt, faehrt = schritt < 3;
+      g.fillStyle = '#060606'; g.fillRect(0, 0, 200, 120); g.fillStyle = '#ff9a2e'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '700 86px system-ui'; g.fillText(etage, 128, 64);
+      if (faehrt && Math.floor(t * 2) % 2 === 0) { g.beginPath(); if (hoch) { g.moveTo(52, 30); g.lineTo(78, 78); g.lineTo(26, 78); } else { g.moveTo(52, 90); g.lineTo(78, 42); g.lineTo(26, 42); } g.fill(); } } });
+  }
 }
 const dirOf = (u, v) => { const lon = (u - 0.5) * 2 * Math.PI, lat = (0.5 - v) * Math.PI; return new THREE.Vector3(Math.sin(lon) * Math.cos(lat), Math.sin(lat), -Math.cos(lon) * Math.cos(lat)); };
 function addBild(room, { u, v, hfov, aspect, src, cx, cy, w, h }) {
@@ -165,13 +210,14 @@ function monitor(an) {
   if (!an || SCHNELL) { clearInterval(monTimer); monTimer = null; return; }
   if (monTimer) return;
   const c = tonAn(), m = (VL[F.verlauf] || VL.ruhig).mon;
-  const plan = [{ iv: 60 / m.hf, f: 600 + (m.spo - 85) * 25, g: 0.022, n: c.currentTime + 0.3 }, { iv: 60 / 71, f: 980, g: 0.008, n: c.currentTime + 0.75 }];
-  const piep = (t, f, g) => { const o = c.createOscillator(), v = c.createGain(); o.type = 'sine'; o.frequency.value = f;
+  const plan = [{ iv: 60 / m.hf, f: 600 + (m.spo - 85) * 25, g: 0.03, n: c.currentTime + 0.3, u: 0.458, v: 0.383 }, { iv: 60 / 71, f: 980, g: 0.01, n: c.currentTime + 0.75, u: 0.8, v: 0.45 }];
+  for (const p of plan) { try { p.ziel = MONO ? c.destination : richtung(c, p.u, p.v); } catch (e) { p.ziel = c.destination; } }
+  const piep = (t, f, g, ziel) => { const o = c.createOscillator(), v = c.createGain(); o.type = 'sine'; o.frequency.value = f;
     v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + 0.01); v.gain.setValueAtTime(g, t + 0.06); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
-    o.connect(v).connect(c.destination); o.start(t); o.stop(t + 0.13); };
+    o.connect(v).connect(ziel || c.destination); o.start(t); o.stop(t + 0.13); };
   monTimer = setInterval(() => { if (c.state !== 'running') { for (const p of plan) p.n = c.currentTime + 0.3; return; }
     for (const p of plan) { if (p.n < c.currentTime) p.n = c.currentTime + 0.05;
-      while (p.n < c.currentTime + 0.4) { piep(p.n, p.f, p.g); p.n += p.iv * (0.97 + Math.random() * 0.06); } } }, 150);
+      while (p.n < c.currentTime + 0.4) { piep(p.n, p.f, p.g, p.ziel); p.n += p.iv * (0.97 + Math.random() * 0.06); } } }, 150);
 }
 function tonAn() { actx = actx || new AudioContext(); if (actx.state !== 'running') actx.resume().catch(() => {}); return actx; }
 addEventListener('pointerdown', tonAn, true); addEventListener('touchend', tonAn, true); addEventListener('keydown', tonAn, true);
@@ -606,7 +652,7 @@ function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = nul
   const machVid = url => { const v = document.createElement('video'); Object.assign(v, { src: url, muted: true, loop: false, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' }); v.setAttribute('playsinline', ''); v.load();
     const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.NoColorSpace; vt.minFilter = THREE.LinearFilter; vt.generateMipmaps = false; const alt = mat.uniforms.vmap.value; mat.uniforms.vmap.value = vt; if (alt) setTimeout(() => alt.dispose(), 3000); return v; };
   let vid = video ? machVid(video) : null;
-  const fig = { mat, plane, wer, room, u, vid, pp, vidAn: !!vid, vmix: 0, phase: Math.random() * 9, mundW: 0, blinkAb: 1 + Math.random() * 2, blinkBis: 0, takt: blinzelTakt,
+  const fig = { mat, plane, wer, room, u, v, vid, pp, vidAn: !!vid, vmix: 0, phase: Math.random() * 9, mundW: 0, blinkAb: 1 + Math.random() * 2, blinkBis: 0, takt: blinzelTakt,
     setSrc: (s, g, v) => { if (v) { if (fig.vid) fig.vid.pause(); fig.vid = machVid(v); fig.vidAn = true; fig.vmix = 0; } else fig.vidAn = false; const alt = mat.uniforms.map.value; mat.uniforms.map.value = lade(s); if (g) setGesicht(mat, g); setTimeout(() => alt.dispose(), 3000); } };
   figuren.push(fig); return fig;
 }
@@ -670,7 +716,7 @@ const KFIG = {
 async function goRoom(name, lookU, h = STAND, lookDown = 0.05) {
   await Promise.all([gleiten(true), fadeTo(1)]);
   const room = await buildRoom(name);
-  monitor(/^aufwachraum/.test(name));
+  monitor(/^aufwachraum/.test(name)); raumton(name);
   setMarkers(room, []); markerResolve = null;
   if (current) scene.remove(current.group);
   scene.add(room.group); current = room;
@@ -686,7 +732,7 @@ renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = (now - last) / 1000; last = now;
   if (!renderer.xr.isPresenting) { camera.position.set(0, eye, 0); camera.rotation.set(-pitch, -yaw, 0, 'YXZ'); rig.position.set(0, 0, 0); }
   else { rig.position.x = -camera.position.x; rig.position.z = -camera.position.z; zielen(); }
-  trackGaze(dt); pulseMarkers(now / 1000); figurenTick(now / 1000);
+  trackGaze(dt); hoerer(); pulseMarkers(now / 1000); figurenTick(now / 1000); anzeigenTick(now / 1000);
   renderer.render(scene, camera);
 });
 
@@ -708,15 +754,39 @@ function tonFreischalten() { // Handy: Stummschalter ignorieren (iOS) und Audio 
   for (const f of figuren) if (f.vid && !f.vidAn && f.vid.readyState > 0) f.vidAn = true;
 }
 addEventListener('pointerdown', tonFreischalten, { passive: true }); addEventListener('touchend', tonFreischalten, { passive: true });
+// Raumton: Stimmen kommen aus der Richtung der Figur (Kopfhörer/Brille), Raumgeräusche je Raum. ?mono=1 schaltet beides ab.
+const MONO = Q.get('mono') === '1';
+function richtung(c, u, v, r = 1.5) { const p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1; p.rolloffFactor = 0;
+  const d = dirOf(u, v).multiplyScalar(r); if (p.positionX) { p.positionX.value = d.x; p.positionY.value = d.y; p.positionZ.value = d.z; } else p.setPosition(d.x, d.y, d.z);
+  p.connect(c.destination); return p; }
+function stimmeZiel(c, wer) { if (MONO || !wer) return c.destination;
+  const f = figuren.find(x => x.wer === wer && x.room === current && x.plane.visible); if (!f) return c.destination;
+  try { return richtung(c, f.u, f.v ?? 0.5); } catch (e) { return c.destination; } }
+function hoerer() { if (!actx || MONO) return; const L = actx.listener; camera.getWorldDirection(fwd);
+  if (L.forwardX) { L.forwardX.value = fwd.x; L.forwardY.value = fwd.y; L.forwardZ.value = fwd.z; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; } else if (L.setOrientation) L.setOrientation(fwd.x, fwd.y, fwd.z, 0, 1, 0); }
+const RAUMTON = [[/^aufzug/, { lp: 240, g: 0.05, brumm: 0.012 }], [/^opschleuse/, { lp: 900, g: 0.03 }], [/^(flur|gang)/, { lp: 520, g: 0.028 }], [/^aufwachraum/, { lp: 420, g: 0.02 }], [/./, { lp: 320, g: 0.016 }]];
+let raumKlang = null, rauschPuffer = null;
+function raumton(name) {
+  if (SCHNELL || MONO) return; const c = tonAn(); if (!c) return;
+  const art = RAUMTON.find(([re]) => re.test(name))[1], key = art.lp + '_' + art.g; if (raumKlang && raumKlang.key === key) return;
+  const t = c.currentTime;
+  if (raumKlang) { const alt = raumKlang; alt.gain.gain.setTargetAtTime(0, t, 0.25); setTimeout(() => alt.quellen.forEach(q => { try { q.stop(); } catch (e) {} }), 1500); }
+  if (!rauschPuffer) { rauschPuffer = c.createBuffer(1, c.sampleRate * 3, c.sampleRate); const d = rauschPuffer.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = 0.98 * b + 0.02 * (Math.random() * 2 - 1); d[i] = b * 6; } }
+  const gain = c.createGain(); gain.gain.value = 0; gain.gain.setTargetAtTime(1, t, 0.6); gain.connect(c.destination);
+  const n = c.createBufferSource(); n.buffer = rauschPuffer; n.loop = true; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = art.lp; const g = c.createGain(); g.gain.value = art.g;
+  n.connect(f).connect(g).connect(gain); n.start(); const quellen = [n];
+  if (art.brumm) for (const [hz, a] of [[50, 1], [100, 0.45], [148, 0.2]]) { const o = c.createOscillator(), og = c.createGain(); o.frequency.value = hz; og.gain.value = art.brumm * a; o.connect(og).connect(gain); o.start(); quellen.push(o); }
+  raumKlang = { key, gain, quellen };
+}
 function ladeTon(k) { if (!tonCache[k]) tonCache[k] = fetch('ton/' + k + '.mp3?v=1').then(r => r.arrayBuffer()).then(b => tonAn().decodeAudioData(b)).catch(() => null); return tonCache[k]; }
 let tonQuelle = null;
-async function spieleTon(k) { const c = tonAn(); if (!c) return 0; const buf = await Promise.race([ladeTon(k), sleep(9000).then(() => null)]); if (!buf) return 0;
+async function spieleTon(k, wer) { const c = tonAn(); if (!c) return 0; const buf = await Promise.race([ladeTon(k), sleep(9000).then(() => null)]); if (!buf) return 0;
   if (c.state !== 'running') { try { await Promise.race([c.resume(), sleep(800)]); } catch (e) {} if (c.state !== 'running') return 0; } // Ton nicht stauen: sonst spielen später alle auf einmal
   if (tonQuelle) { try { tonQuelle.stop(); } catch (e) {} }
-  const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.start(); tonQuelle = s; s.onended = () => { if (tonQuelle === s) tonQuelle = null; }; return buf.duration; }
+  const s = c.createBufferSource(); s.buffer = buf; s.connect(stimmeZiel(c, wer)); s.start(); tonQuelle = s; s.onended = () => { if (tonQuelle === s) tonQuelle = null; }; return buf.duration; }
 function tonVorladen(st) { if (SCHNELL) return; let i = 0; const ks = st === 'b' ? [...TON_B, ...[...TON].filter(k => !TON_B.has(k))] : [...TON].filter(k => !TON_B.has(k)); const n = () => { if (i < ks.length) ladeTon(ks[i++]).finally(() => setTimeout(n, 50)); }; n(); n(); }
 async function say(who, text) { sub(`<b>${NAMES[who]}:</b> ${text}`); log.push(NAMES[who] + ': ' + text); sprecher = who; schauZu(who);
-  try { const k = fnv(text); let d = 0; if (!SCHNELL && TON.has(k)) d = await spieleTon(k);
+  try { const k = fnv(text); let d = 0; if (!SCHNELL && TON.has(k)) d = await spieleTon(k, who);
     if (d > 0) { await echtWarten(d * 1000 + 60); if (sprecher === who) sprecher = null; await echtWarten(Math.max(450, 1300 - d * 1000)); }
     else await warte(lesezeit(text)); } finally { if (sprecher === who) sprecher = null; } }
 function schauZu(who) {
