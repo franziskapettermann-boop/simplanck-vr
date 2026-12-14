@@ -83,6 +83,9 @@ const sleep = ms => new Promise(r => setTimeout(r, PAAR && ms >= 1500 ? ms * 0.7
 const loadImg = src => new Promise((r, f) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = f; i.src = src; });
 
 const rooms = {};
+// Brille: Das Raumbild ist ein 360°-Foto mit geschätzter Tiefe. Löcher an Tiefensprüngen zeigten das Bild dahinter (wirkte wie zwei Ebenen mit Zacken).
+// Darum keine Löcher mehr und der Kopf bleibt in der Raummitte (nur Drehen, kein seitliches Verschieben). ?flach=1: ganz flache Kugel zum Vergleich.
+const FLACH = new URLSearchParams(location.search).get('flach') === '1', FLACH_GRENZE = 0;
 async function buildRoom(name) {
   if (rooms[name]) return rooms[name];
   const BILD_V = { zimmerk: 6, zimmerk_nervoes: 2, zimmerk_eile: 2, aufwachraumk2: 2 }, TIEFE = { zimmerk_nervoes: 'zimmerk', zimmerk_eile: 'zimmerk', aufwachraumk: 'aufwachraum', gangk: 'gang', aufzugk_a: 'aufzug', aufzugk_b: 'aufzug', opschleusek: 'opschleuse', flurk: 'flur', aufwachraumk2: 'aufwachraum' };
@@ -107,14 +110,14 @@ async function buildRoom(name) {
   const idx = [];
   for (let j = 0; j < SY; j++) for (let i = 0; i < SX; i++) {
     const a = j * (SX + 1) + i, b = a + 1, c = a + SX + 1, e = c + 1;
-    if (Math.max(ds[a], ds[b], ds[c], ds[e]) / Math.min(ds[a], ds[b], ds[c], ds[e]) > 1.35) continue;
+    if (FLACH_GRENZE && Math.max(ds[a], ds[b], ds[c], ds[e]) / Math.min(ds[a], ds[b], ds[c], ds[e]) > FLACH_GRENZE) continue;
     idx.push(a, b, c, b, e, c);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
   const tex = new THREE.Texture(photo); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true;
   const group = new THREE.Group();
-  group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
+  if (!FLACH) group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
   const back = new THREE.Mesh(new THREE.SphereGeometry(FAR * 1.1, 64, 32), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide }));
   back.scale.x = -1; back.rotation.y = -Math.PI / 2; group.add(back);
   return rooms[name] = { group, point, sample, tex, photo };
@@ -232,8 +235,9 @@ const panel = (() => {
   const rows = [];
   const wrap = (t, x, y, w, lh, paint = true) => { const words = t.split(' '); let line = ''; for (const wd of words) { const tst = line ? line + ' ' + wd : wd; if (cx.measureText(tst).width > w && line) { if (paint) cx.fillText(line, x, y); y += lh; line = wd; } else line = tst; } if (paint) cx.fillText(line, x, y); return y + lh; };
   return {
-    mesh, rows,
+    mesh, rows, hover: -1, seit: 0, _sig: '',
     draw() {
+      const sig = currentChoices.map(c => c.label).join('|'); if (sig !== this._sig) { this._sig = sig; this.seit = performance.now(); this.hover = -1; }
       cx.clearRect(0, 0, 1024, 640); cx.fillStyle = 'rgba(15,15,20,0.82)'; cx.beginPath(); cx.roundRect(0, 0, 1024, 640, 28); cx.fill();
       if (this.ende) { const e = this.ende; rows.length = 0;
         cx.textAlign = 'center'; cx.fillStyle = 'rgba(255,255,255,.65)'; cx.font = '600 22px system-ui'; cx.fillText(('Geschafft · ' + e.kopf).toUpperCase(), 512, 48);
@@ -248,7 +252,7 @@ const panel = (() => {
         cx.fillStyle = '#1b3a8a'; let fz = 58; do { cx.font = '700 ' + fz + 'px system-ui'; fz -= 2; } while (cx.measureText(e.code).width > 560 && fz > 30); cx.fillText(e.code, 512, y + 94);
         y += 150; cx.fillStyle = 'rgba(255,255,255,.85)'; cx.font = '24px system-ui'; cx.fillText(e.hinweis, 512, y); cx.textAlign = 'left';
         y += 34;
-        currentChoices.forEach((c, i) => { const w = 968 / currentChoices.length; const x0 = 28 + i * w; cx.fillStyle = 'rgba(43,108,176,0.7)'; cx.beginPath(); cx.roundRect(x0 + 4, y, w - 8, 56, 12); cx.fill();
+        currentChoices.forEach((c, i) => { const w = 968 / currentChoices.length; const x0 = 28 + i * w; cx.fillStyle = i === this.hover ? 'rgba(90,170,240,0.95)' : 'rgba(43,108,176,0.7)'; cx.beginPath(); cx.roundRect(x0 + 4, y, w - 8, 56, 12); cx.fill();
           cx.fillStyle = '#fff'; cx.textAlign = 'center'; let fs = 26; do { cx.font = fs + 'px system-ui'; fs -= 1; } while (cx.measureText(c.label).width > w - 28 && fs > 14); cx.fillText(c.label, x0 + w / 2, y + 37); cx.textAlign = 'left'; rows.push([y, y + 56, i, x0, x0 + w]); });
         tex.needsUpdate = true; return; }
       cx.fillStyle = '#fff'; cx.font = '34px system-ui'; let y = 60;
@@ -257,7 +261,8 @@ const panel = (() => {
       cx.font = '30px system-ui';
       currentChoices.forEach((c, i) => {
         const yEnd = wrap(c.label, 48, y + 36, 920, 38, false), top = y, bot = yEnd - 18;
-        cx.fillStyle = 'rgba(43,108,176,0.55)'; cx.beginPath(); cx.roundRect(28, top, 968, bot - top, 12); cx.fill();
+        cx.fillStyle = i === this.hover ? 'rgba(90,170,240,0.95)' : 'rgba(43,108,176,0.55)'; cx.beginPath(); cx.roundRect(28, top, 968, bot - top, 12); cx.fill();
+        if (i === this.hover) { cx.strokeStyle = '#fff'; cx.lineWidth = 4; cx.stroke(); }
         cx.fillStyle = '#fff'; wrap(c.label, 48, y + 36, 920, 38);
         rows.push([top, bot, i]); y = bot + 12;
       });
@@ -269,10 +274,27 @@ const panel = (() => {
 })();
 // Auswahl in der Brille mit Controller oder Hand (Zeigen + Klick)
 const ray = new THREE.Raycaster();
+const steuer = [], zRay = new THREE.Raycaster(), zM = new THREE.Matrix4();
+function zielen() { // jedes Bild: wohin zeigt welcher Controller?
+  let hov = -1;
+  for (const ctl of steuer) {
+    const strahl = ctl.children[0], pkt = strahl.userData.punkt; if (!pkt) continue;
+    zM.extractRotation(ctl.matrixWorld); zRay.ray.origin.setFromMatrixPosition(ctl.matrixWorld); zRay.ray.direction.set(0, 0, -1).applyMatrix4(zM);
+    let dist = 3; const h = panel.mesh.visible ? zRay.intersectObject(panel.mesh)[0] : null;
+    if (h) { dist = h.distance; const py = (1 - h.uv.y) * 640, px = h.uv.x * 1024; const r = panel.rows.find(r => py >= r[0] && py <= r[1] && (r[3] === undefined || (px >= r[3] && px <= r[4]))); if (r) hov = r[2]; }
+    else { const live = markers.filter(m => m.obj.visible); const mh = zRay.intersectObjects(live.flatMap(m => [m.hit, m.ring]), false)[0]; if (mh) dist = mh.distance;
+      for (const m of live) m.ring.material.color.set(mh && (m.hit === mh.object || m.ring === mh.object) ? 0x7fd3ff : (m.ding ? 0xffd35a : 0xffffff)); }
+    strahl.scale.z = dist / 3; pkt.position.set(0, 0, -dist); pkt.visible = !!h || dist < 3;
+  }
+  if (hov !== panel.hover) { panel.hover = hov; panel.draw(); }
+}
 for (let i = 0; i < 2; i++) {
   const ctl = renderer.xr.getController(i); rig.add(ctl);
   ctl.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -3)]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })));
+  const strahl = ctl.children[0]; strahl.userData.punkt = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd35a, depthTest: false })); strahl.userData.punkt.renderOrder = 1000; ctl.add(strahl.userData.punkt);
+  steuer.push(ctl);
   ctl.addEventListener('select', () => {
+    if (performance.now() - panel.seit < 450) return;   // gerade neue Frage erschienen: versehentliches Doppel-Drücken ignorieren
     const m = new THREE.Matrix4().extractRotation(ctl.matrixWorld);
     ray.ray.origin.setFromMatrixPosition(ctl.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(m);
    
@@ -389,12 +411,15 @@ function zeigeBlatt(quelle) {
   if (renderer.xr.isPresenting) {
     const tex = new THREE.Texture(el); tex.colorSpace = THREE.SRGBColorSpace;
     const fertig = () => {
-      tex.needsUpdate = true; const w = el.width || el.naturalWidth, h = el.height || el.naturalHeight, H = 0.62;
-      blattMesh = new THREE.Mesh(new THREE.PlaneGeometry(H * w / h, H), new THREE.MeshBasicMaterial({ map: tex, depthTest: false }));
+      tex.needsUpdate = true; const w = el.width || el.naturalWidth, h = el.height || el.naturalHeight, H = 0.56;
+      // transparent: true nur, damit three.js das Blatt NACH allen halbdurchsichtigen Flächen zeichnet; opacity 1 = deckend
+      blattMesh = new THREE.Mesh(new THREE.PlaneGeometry(H * w / h, H), new THREE.MeshBasicMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, opacity: 1 }));
+      const bg = new THREE.Mesh(new THREE.PlaneGeometry(H * w / h + 0.02, H + 0.02), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, depthWrite: false, transparent: true, opacity: 1 }));
+      bg.renderOrder = 998; bg.position.z = -0.001; blattMesh.add(bg);
       blattMesh.renderOrder = 999;
       const cam = renderer.xr.getCamera(), p = new THREE.Vector3(), q = new THREE.Quaternion(); cam.getWorldPosition(p); cam.getWorldQuaternion(q);
       const vor = new THREE.Vector3(0, 0, -1).applyQuaternion(q); vor.y = 0; vor.normalize();
-      blattMesh.position.copy(p).addScaledVector(vor, 0.85); blattMesh.position.y += 0.12; blattMesh.lookAt(p.x, blattMesh.position.y, p.z);
+      blattMesh.position.copy(p).addScaledVector(vor, 0.85); blattMesh.position.y += 0.24; blattMesh.lookAt(p.x, blattMesh.position.y, p.z);
       scene.add(blattMesh);
     };
     if (el instanceof HTMLCanvasElement || el.complete) fertig(); else el.onload = fertig;
@@ -652,7 +677,8 @@ async function goRoom(name, lookU, h = STAND, lookDown = 0.05) {
 let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = (now - last) / 1000; last = now;
-  if (!renderer.xr.isPresenting) { camera.position.set(0, eye, 0); camera.rotation.set(-pitch, -yaw, 0, 'YXZ'); }
+  if (!renderer.xr.isPresenting) { camera.position.set(0, eye, 0); camera.rotation.set(-pitch, -yaw, 0, 'YXZ'); rig.position.set(0, 0, 0); }
+  else { rig.position.x = -camera.position.x; rig.position.z = -camera.position.z; zielen(); }
   trackGaze(dt); pulseMarkers(now / 1000); figurenTick(now / 1000);
   renderer.render(scene, camera);
 });
