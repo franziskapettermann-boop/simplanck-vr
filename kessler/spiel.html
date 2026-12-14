@@ -85,7 +85,8 @@ const loadImg = src => new Promise((r, f) => { const i = new Image(); i.crossOri
 const rooms = {};
 // Brille: Das Raumbild ist ein 360°-Foto mit geschätzter Tiefe. Löcher an Tiefensprüngen zeigten das Bild dahinter (wirkte wie zwei Ebenen mit Zacken).
 // Darum keine Löcher mehr und der Kopf bleibt in der Raummitte (nur Drehen, kein seitliches Verschieben). ?flach=1: ganz flache Kugel zum Vergleich.
-const FLACH = new URLSearchParams(location.search).get('flach') === '1', FLACH_GRENZE = 0;
+const QS0 = new URLSearchParams(location.search), IST_BRILLE = /OculusBrowser|Quest/i.test(navigator.userAgent);
+const FLACH = QS0.get('flach') === '1' || (IST_BRILLE && QS0.get('tiefe') !== '1'), FLACH_GRENZE = 0, FLACH_R = 2.6;
 async function buildRoom(name) {
   if (rooms[name]) return rooms[name];
   const BILD_V = { zimmerk: 6, zimmerk_nervoes: 2, zimmerk_eile: 2, aufwachraumk2: 2 }, TIEFE = { zimmerk_nervoes: 'zimmerk', zimmerk_eile: 'zimmerk', aufwachraumk: 'aufwachraum', gangk: 'gang', aufzugk_a: 'aufzug', aufzugk_b: 'aufzug', opschleusek: 'opschleuse', flurk: 'flur', aufwachraumk2: 'aufwachraum' };
@@ -98,7 +99,7 @@ async function buildRoom(name) {
     const g = (a, b) => dd[(b * dc.width + a) * 4] / 255;
     return (g(x0, y0) * (1 - fx) + g(x1, y0) * fx) * (1 - fy) + (g(x0, y1) * (1 - fx) + g(x1, y1) * fx) * fy;
   };
-  const dist = (u, v) => 1 / (sample(u, v) * (1 / NEAR - 1 / FAR) + 1 / FAR);
+  const dist = (u, v) => FLACH ? FLACH_R : 1 / (sample(u, v) * (1 / NEAR - 1 / FAR) + 1 / FAR);
   const point = (u, v, eye) => { const d = dist(u, v), lon = (u - 0.5) * 2 * Math.PI, lat = (0.5 - v) * Math.PI;
     return new THREE.Vector3(Math.sin(lon) * Math.cos(lat) * d, Math.sin(lat) * d + eye, -Math.cos(lon) * Math.cos(lat) * d); };
   const SX = 512, SY = 256, n = (SX + 1) * (SY + 1);
@@ -118,13 +119,13 @@ async function buildRoom(name) {
   const tex = new THREE.Texture(photo); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true;
   const group = new THREE.Group();
   if (!FLACH) group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })));
-  const back = new THREE.Mesh(new THREE.SphereGeometry(FAR * 1.1, 64, 32), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide }));
+  const back = new THREE.Mesh(new THREE.SphereGeometry(FLACH ? FLACH_R : FAR * 1.1, 96, 48), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide }));
   back.scale.x = -1; back.rotation.y = -Math.PI / 2; group.add(back);
   return rooms[name] = { group, point, sample, tex, photo };
 }
 const dirOf = (u, v) => { const lon = (u - 0.5) * 2 * Math.PI, lat = (0.5 - v) * Math.PI; return new THREE.Vector3(Math.sin(lon) * Math.cos(lat), Math.sin(lat), -Math.cos(lon) * Math.cos(lat)); };
 function addBild(room, { u, v, hfov, aspect, src, cx, cy, w, h }) {
-  const D = room.point(u, v, 0).length() * 0.85, px = D * Math.tan(hfov * Math.PI / 360) / 960;
+  const D = room.point(u, v, 0).length() * (FLACH ? 0.98 : 0.85), px = D * Math.tan(hfov * Math.PI / 360) / 960;
   const tex = new THREE.TextureLoader().load(src); tex.colorSpace = THREE.SRGBColorSpace;
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(w * px, h * px), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
   plane.position.copy(dirOf(u, v).multiplyScalar(D)); plane.lookAt(0, 0, 0);
@@ -280,8 +281,9 @@ function zielen() { // jedes Bild: wohin zeigt welcher Controller?
   for (const ctl of steuer) {
     const strahl = ctl.children[0], pkt = strahl.userData.punkt; if (!pkt) continue;
     zM.extractRotation(ctl.matrixWorld); zRay.ray.origin.setFromMatrixPosition(ctl.matrixWorld); zRay.ray.direction.set(0, 0, -1).applyMatrix4(zM);
-    let dist = 3; const h = panel.mesh.visible ? zRay.intersectObject(panel.mesh)[0] : null;
-    if (h) { dist = h.distance; const py = (1 - h.uv.y) * 640, px = h.uv.x * 1024; const r = panel.rows.find(r => py >= r[0] && py <= r[1] && (r[3] === undefined || (px >= r[3] && px <= r[4]))); if (r) hov = r[2]; }
+    let dist = 3; const hb = blattMesh ? zRay.intersectObject(blattMesh, false)[0] : null; const h = hb || (panel.mesh.visible ? zRay.intersectObject(panel.mesh)[0] : null);
+    if (hb) dist = hb.distance;
+    else if (h) { dist = h.distance; const py = (1 - h.uv.y) * 640, px = h.uv.x * 1024; const r = panel.rows.find(r => py >= r[0] && py <= r[1] && (r[3] === undefined || (px >= r[3] && px <= r[4]))); if (r) hov = r[2]; }
     else { const live = markers.filter(m => m.obj.visible); const mh = zRay.intersectObjects(live.flatMap(m => [m.hit, m.ring]), false)[0]; if (mh) dist = mh.distance;
       for (const m of live) m.ring.material.color.set(mh && (m.hit === mh.object || m.ring === mh.object) ? 0x7fd3ff : (m.ding ? 0xffd35a : 0xffffff)); }
     strahl.scale.z = dist / 3; pkt.position.set(0, 0, -dist); pkt.visible = !!h || dist < 3;
@@ -299,7 +301,8 @@ for (let i = 0; i < 2; i++) {
     ray.ray.origin.setFromMatrixPosition(ctl.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(m);
    
     const o = ray.ray.origin.clone(), d = ray.ray.direction.clone();
-    const hit = ray.intersectObject(panel.mesh)[0]; if (!hit) { if (!tryMarker(o, d)) entdecke(d); return; }
+    if (blattMesh && ray.intersectObject(blattMesh, false)[0]) { klick(); blattZoom(); return; }
+    const hit = panel.mesh.visible ? ray.intersectObject(panel.mesh)[0] : null; if (!hit) { if (!tryMarker(o, d)) entdecke(d); return; }
     const py = (1 - hit.uv.y) * 640; const px = hit.uv.x * 1024; const row = panel.rows.find(r => py >= r[0] && py <= r[1] && (r[3] === undefined || (px >= r[3] && px <= r[4]))); if (row) pick(row[2]);
   });
 }
@@ -400,7 +403,8 @@ const FLICKEN = {"k_g_hl": [1710, 651], "k_n_hl": [1710, 651], "k_n_l": [1710, 6
 // =====================================================================
 const blattEl = document.createElement('div'); blattEl.id = 'blatt'; document.body.appendChild(blattEl);
 blattEl.addEventListener('click', () => { blattEl.classList.toggle('zoom'); blattPlatz(); });
-let blattMesh = null;
+let blattMesh = null; const blattTipp = {};
+function blattZoom() { if (!blattMesh) return; const u = blattMesh.userData, z = u.zoom = !u.zoom, t = z ? u.gross : u.klein; blattMesh.position.copy(t.pos); blattMesh.scale.setScalar(t.s); const p = new THREE.Vector3(); renderer.xr.getCamera().getWorldPosition(p); blattMesh.lookAt(p.x, blattMesh.position.y, p.z); panel.mesh.visible = !z; }
 function blattPlatz() { const b = $('hud').offsetHeight + 6; blattEl.style.bottom = b + 'px'; const el = blattEl.firstChild; if (el && blattEl.classList.contains('zoom')) { el.style.maxHeight = 'none'; el.style.maxWidth = 'none'; el.style.width = Math.round(innerWidth * 1.8) + 'px'; } else if (el) { el.style.width = ''; el.style.maxHeight = Math.max(120, innerHeight - b - 34) + 'px'; el.style.maxWidth = Math.round(innerWidth * 0.96) + 'px'; } }
 addEventListener('resize', blattPlatz);
 new ResizeObserver(blattPlatz).observe($('hud'));
@@ -411,7 +415,7 @@ function zeigeBlatt(quelle) {
   if (renderer.xr.isPresenting) {
     const tex = new THREE.Texture(el); tex.colorSpace = THREE.SRGBColorSpace;
     const fertig = () => {
-      tex.needsUpdate = true; const w = el.width || el.naturalWidth, h = el.height || el.naturalHeight, H = 0.56;
+      tex.needsUpdate = true; tex.anisotropy = 8; const w = el.width || el.naturalWidth, h = el.height || el.naturalHeight, H = 0.62;
       // transparent: true nur, damit three.js das Blatt NACH allen halbdurchsichtigen Flächen zeichnet; opacity 1 = deckend
       blattMesh = new THREE.Mesh(new THREE.PlaneGeometry(H * w / h, H), new THREE.MeshBasicMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, opacity: 1 }));
       const bg = new THREE.Mesh(new THREE.PlaneGeometry(H * w / h + 0.02, H + 0.02), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, depthWrite: false, transparent: true, opacity: 1 }));
@@ -419,13 +423,16 @@ function zeigeBlatt(quelle) {
       blattMesh.renderOrder = 999;
       const cam = renderer.xr.getCamera(), p = new THREE.Vector3(), q = new THREE.Quaternion(); cam.getWorldPosition(p); cam.getWorldQuaternion(q);
       const vor = new THREE.Vector3(0, 0, -1).applyQuaternion(q); vor.y = 0; vor.normalize();
-      blattMesh.position.copy(p).addScaledVector(vor, 0.85); blattMesh.position.y += 0.24; blattMesh.lookAt(p.x, blattMesh.position.y, p.z);
+      blattMesh.position.copy(p).addScaledVector(vor, 0.78); blattMesh.position.y += 0.27; blattMesh.lookAt(p.x, blattMesh.position.y, p.z);
+      blattMesh.userData = { klein: { pos: blattMesh.position.clone(), s: 1 }, gross: { pos: p.clone().addScaledVector(vor, 0.62).setY(p.y + 0.02), s: 1.75 }, zoom: false };
+      if (!blattTipp.sprite) { blattTipp.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex('Antippen: groß / klein'), depthTest: false, transparent: true })); blattTipp.sprite.scale.set(0.3, 0.056, 1); blattTipp.sprite.renderOrder = 1001; }
+      blattTipp.sprite.position.set(0, H / 2 + 0.04, 0.001); blattMesh.add(blattTipp.sprite);
       scene.add(blattMesh);
     };
     if (el instanceof HTMLCanvasElement || el.complete) fertig(); else el.onload = fertig;
   }
 }
-function verbergeBlatt() { blattEl.classList.remove('zoom'); blattEl.innerHTML = ''; blattEl.style.display = 'none'; document.body.classList.remove('blattmodus'); if (blattMesh) { scene.remove(blattMesh); blattMesh = null; } }
+function verbergeBlatt() { if (renderer.xr.isPresenting) panel.mesh.visible = true; blattEl.classList.remove('zoom'); blattEl.innerHTML = ''; blattEl.style.display = 'none'; document.body.classList.remove('blattmodus'); if (blattMesh) { scene.remove(blattMesh); blattMesh = null; } }
 // Ein Bild ansehen, bis „Weiter“ getippt wird
 async function nahansicht(quelle, text, knopf = 'Weiter') { zeigeBlatt(quelle); const c = await choose([{ label: knopf }], text); verbergeBlatt(); return c; }
 
@@ -587,7 +594,7 @@ function setGesicht(mat, g) {
 }
 function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = null, face = null, wer = null, bart = false, video = null, pp = false, atem = 1.45, amp = 1, sway = 1, blinzelTakt = 3.5 }) {
   const lade = s => { const tx = new THREE.TextureLoader().load(s); tx.colorSpace = THREE.NoColorSpace; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; return tx; };
-  const D = room.point(tu ?? u, tv ?? v, 0).length() * 0.92, w = 2 * D * Math.tan(hfov * Math.PI / 360);
+  const D = room.point(tu ?? u, tv ?? v, 0).length() * (FLACH ? 0.985 : 0.92), w = 2 * D * Math.tan(hfov * Math.PI / 360);
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: {
     map: { value: lade(src) }, t: { value: 0 }, atem: { value: atem }, amp: { value: amp }, sway: { value: sway }, blink: { value: 0 }, mund: { value: 0 }, vmap: { value: null }, vmix: { value: 0 }, bart: { value: bart ? 1 : 0 }, mw: { value: 0 },
     ew: { value: 0 }, ep: { value: new THREE.Vector4() }, mp: { value: new THREE.Vector3() }, fc: { value: new THREE.Vector3() } },
@@ -688,6 +695,7 @@ const Q = new URLSearchParams(location.search);
 const SCHNELL = Q.has('schnell');
 const NAMES = { olbrich: 'Herr Olbrich', kessler: 'Frau Kessler', jule: 'Jule', demir: 'Herr Demir', aksoy: 'Frau Aksoy', brenner: 'Herr Brenner (Bett 3)', besucher: 'Besucher' };
 const warte = ms => sleep(SCHNELL ? 30 : ms);
+const echtWarten = ms => new Promise(r => setTimeout(r, SCHNELL ? 30 : ms));   // für Tonaufnahmen: immer die volle Länge
 const lesezeit = t => Math.min(10000, 1600 + t.replace(/<[^>]+>/g, '').length * 62);
 // Stimmen: ton/<fnv>.mp3, Schlüssel aus dem angezeigten Text (TON wird beim Bauen eingefügt)
 const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
@@ -709,7 +717,7 @@ async function spieleTon(k) { const c = tonAn(); if (!c) return 0; const buf = a
 function tonVorladen(st) { if (SCHNELL) return; let i = 0; const ks = st === 'b' ? [...TON_B, ...[...TON].filter(k => !TON_B.has(k))] : [...TON].filter(k => !TON_B.has(k)); const n = () => { if (i < ks.length) ladeTon(ks[i++]).finally(() => setTimeout(n, 50)); }; n(); n(); }
 async function say(who, text) { sub(`<b>${NAMES[who]}:</b> ${text}`); log.push(NAMES[who] + ': ' + text); sprecher = who; schauZu(who);
   try { const k = fnv(text); let d = 0; if (!SCHNELL && TON.has(k)) d = await spieleTon(k);
-    if (d > 0) { await warte(d * 1000 - 80); if (sprecher === who) sprecher = null; await warte(Math.max(500, 1400 - d * 1000)); }
+    if (d > 0) { await echtWarten(d * 1000 + 60); if (sprecher === who) sprecher = null; await echtWarten(Math.max(450, 1300 - d * 1000)); }
     else await warte(lesezeit(text)); } finally { if (sprecher === who) sprecher = null; } }
 function schauZu(who) {
   if (renderer.xr.isPresenting || innerWidth >= innerHeight || drag) return;
