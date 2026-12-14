@@ -45,8 +45,8 @@
   Gynäkologie. Frau Kessler, 44 Jahre, wird heute operiert. Sie sind Auszubildende oder Auszubildender und arbeiten mit Herrn Olbrich zusammen.<br><br>
   <b>Ihr Auftrag:</b> Sehen Sie sich überall in Ruhe um, tippen Sie Dinge an, sprechen Sie mit Frau Kessler. Niemand zeigt Ihnen, worauf Sie achten sollen. Manche Entscheidungen haben erst später Folgen.<br><br>
   <b>Fehler sind hier erwünscht.</b> Am Ende sehen Sie, was gelungen ist und was offen blieb.
-  <button id="startA">Station A · Vor der OP<small>Vorbereiten, zur Schleuse bringen, übergeben · etwa 15 Minuten</small></button>
-  <button id="startB">Station B · Abholen im Aufwachraum<small>Übernehmen, nachfragen, zurückbringen · etwa 10 Minuten</small></button>
+  <button id="startA">Station A · Vor der OP<small>Vorbereiten, zur Schleuse bringen, übergeben · etwa 25 bis 30 Minuten</small></button>
+  <button id="startB">Station B · Abholen im Aufwachraum<small>Übernehmen, nachfragen, zurückbringen · etwa 20 bis 25 Minuten</small></button>
   <div class="entwurf">Am Handy oder Tablet: wischen zum Umsehen, gelbe Kreise antippen. In der Brille: „Enter VR“. Bilder KI-generiert.</div>
 </div></div>
 <div id="mitte"></div>
@@ -234,7 +234,7 @@ function monitor(an) {
       while (p.n < c.currentTime + 0.4) { piep(p.n, p.f, p.g, p.ziel); p.n += p.iv * (0.97 + Math.random() * 0.06); } } }, 150);
 }
 function tonAn() { actx = actx || new AudioContext(); if (actx.state !== 'running') actx.resume().catch(() => {}); return actx; }
-addEventListener('pointerdown', tonAn, true); addEventListener('touchend', tonAn, true); addEventListener('keydown', tonAn, true);
+addEventListener('pointerdown', tonAn, true); addEventListener('pointerdown', () => videosAnstossen(), true); addEventListener('touchend', tonAn, true); addEventListener('keydown', tonAn, true);
 const log = [];
 const mischen = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 const mischenWahl = (l, f) => choose(mischen(l), f);
@@ -370,7 +370,9 @@ for (let i = 0; i < 2; i++) {
   const nimm = () => { panel.folgt = ctl; panel.eigen = true; klick(); panel.draw(); }, legAb = () => { panel.folgt = null; panel.seit = performance.now(); klick(); panel.draw(); };
   ctl.addEventListener('squeezestart', () => { if (!panel.folgt && strahlAuf()) nimm(); });   // Greiftaste halten: Tafel mitnehmen
   ctl.addEventListener('squeezeend', () => { if (panel.folgt === ctl) legAb(); });
+  ctl.addEventListener('selectstart', videosAnstossen);
   ctl.addEventListener('select', () => {
+    videosAnstossen();
     if (panel.folgt) { legAb(); return; }
     if (performance.now() - panel.seit < 450) return;   // gerade neue Frage erschienen: versehentliches Doppel-Drücken ignorieren
     const m = new THREE.Matrix4().extractRotation(ctl.matrixWorld);
@@ -780,11 +782,13 @@ const lesezeit = t => Math.min(10000, 1600 + t.replace(/<[^>]+>/g, '').length * 
 const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
 const tonCache = {};
 let tonFrei = false;
+// Sprechvideos der Figuren im aktuellen Raum freischalten: muss direkt in einer Nutzeraktion laufen (Klick, Auslöser)
+function videosAnstossen() { for (const f of figuren) { if (!f.vid || f.vid.error) continue; f.vidAn = true; if (f.room === current && f.vid.paused && !f.angestossen) { f.angestossen = 1; f.vid.play().catch(() => {}); } } }
 function tonFreischalten() { // Handy: Stummschalter ignorieren (iOS) und Audio mit stillem Klang entsperren; Videos erneut starten
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   const c = tonAn(); if (!c) return;
   if (!tonFrei) { try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); tonFrei = true; } catch (e) {} }
-  for (const f of figuren) if (f.vid && !f.vidAn && f.vid.readyState > 0) f.vidAn = true;
+  videosAnstossen();
 }
 addEventListener('pointerdown', tonFreischalten, { passive: true }); addEventListener('touchend', tonFreischalten, { passive: true });
 // Raumton: Stimmen kommen aus der Richtung der Figur (Kopfhörer/Brille), Raumgeräusche je Raum. ?mono=1 schaltet beides ab.

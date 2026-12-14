@@ -11,7 +11,7 @@
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
-<div id="ki">Bild KI-generiert</div>
+<div id="ki">Bilder KI-generiert</div>
 <div id="hinweis">Mit der Brille: oben „VR starten“. Dann auf das Whiteboard zeigen und auswählen.</div>
 <script type="module">
 import * as THREE from 'three';
@@ -19,9 +19,9 @@ import { VRButton } from 'three/addons/webxr/VRButton.js';
 
 // Auswahl auf dem Whiteboard. Neue Szenarien hier ergänzen.
 const ZIELE = [
-  { titel: 'Frau Kessler', zeile: 'Station A · Vor der OP', dauer: 'etwa 15 Minuten', url: '../kessler/spiel.html?paar=1&station=a&nur=1&lobby=1' },
-  { titel: 'Frau Kessler', zeile: 'Station B · Aufwachraum', dauer: 'etwa 10 Minuten', url: '../kessler/spiel.html?paar=1&station=b&nur=1&lobby=1' },
-  { titel: 'Frau Engel', zeile: 'Erster Besuch zu Hause', dauer: 'ambulanter Pflegedienst', url: '../engel/spiel.html?paar=1&lobby=1' },
+  { titel: 'Frau Kessler', zeile: 'Station A · Vor der OP', dauer: 'etwa 25 bis 30 Minuten', bild: 'karte_kessler_a.jpg', url: '../kessler/spiel.html?paar=1&station=a&nur=1&lobby=1' },
+  { titel: 'Frau Kessler', zeile: 'Station B · Aufwachraum', dauer: 'etwa 20 bis 25 Minuten', bild: 'karte_kessler_b.jpg', url: '../kessler/spiel.html?paar=1&station=b&nur=1&lobby=1' },
+  { titel: 'Frau Engel', zeile: 'Erster Besuch zu Hause · ambulant', dauer: 'etwa 25 bis 30 Minuten', bild: 'karte_engel.jpg', url: '../engel/spiel.html?paar=1&lobby=1' },
 ];
 // Lage des Whiteboards im Rundumbild (Anteile der Bildbreite/-höhe)
 const BRETT = { u0: 0.4085, u1: 0.5915, v0: 0.4545, v1: 0.5735 };
@@ -56,18 +56,20 @@ const brettTex = new THREE.CanvasTexture(cv); brettTex.colorSpace = THREE.SRGBCo
 const brett = new THREE.Mesh(ausschnitt(BRETT.u0, BRETT.u1, BRETT.v0, BRETT.v1, R * 0.985), new THREE.MeshBasicMaterial({ map: brettTex, side: THREE.DoubleSide }));
 welt.add(brett);
 let hover = -1, laedt = -1; const felder = [];
+const bilder = ZIELE.map(z => { if (!z.bild) return null; const im = new Image(); im.onload = () => male(); im.src = z.bild + '?v=1'; return im; });
 function male() {
   cx.fillStyle = '#fbfbf9'; cx.fillRect(0, 0, cv.width, cv.height);
-  cx.fillStyle = '#12355b'; cx.textAlign = 'center'; cx.font = '700 58px system-ui, sans-serif'; cx.fillText('Willkommen im SimLab', 900, 82);
-  cx.fillStyle = '#4a5a6a'; cx.font = '34px system-ui, sans-serif'; cx.fillText(laedt >= 0 ? 'Einen Moment, das Szenario wird geladen …' : 'Zeigen Sie auf eine Karte und drücken Sie den Auslöser.', 900, 136);
-  felder.length = 0; const n = ZIELE.length, rand = 70, abst = 44, w = (cv.width - 2 * rand - (n - 1) * abst) / n, y = 186, h = 350;
+  cx.fillStyle = '#12355b'; cx.textAlign = 'center'; cx.font = '700 50px system-ui, sans-serif'; cx.fillText('Willkommen im SimLab', 900, 60);
+  cx.fillStyle = '#4a5a6a'; cx.font = '30px system-ui, sans-serif'; cx.fillText(laedt >= 0 ? 'Einen Moment, das Szenario wird geladen …' : 'Zeigen Sie auf eine Karte und drücken Sie den Auslöser.', 900, 104);
+  felder.length = 0; const n = ZIELE.length, rand = 60, abst = 40, w = (cv.width - 2 * rand - (n - 1) * abst) / n, y = 126, h = 448, bh = 208;
   ZIELE.forEach((z, i) => { const x = rand + i * (w + abst), an = i === hover || i === laedt;
-    cx.fillStyle = an ? '#e8641b' : '#12355b'; cx.beginPath(); cx.roundRect(x, y, w, h, 28); cx.fill();
-    if (an) { cx.strokeStyle = '#ffd27a'; cx.lineWidth = 10; cx.stroke(); }
-    cx.fillStyle = '#fff'; cx.font = '700 58px system-ui, sans-serif'; cx.fillText(z.titel, x + w / 2, y + 112);
-    cx.font = '31px system-ui, sans-serif'; cx.fillText(z.zeile, x + w / 2, y + 190);
-    cx.fillStyle = an ? '#fff' : '#b9cbe0'; cx.font = '28px system-ui, sans-serif'; cx.fillText(z.dauer, x + w / 2, y + 252);
-    cx.fillStyle = '#fff'; cx.font = '600 34px system-ui, sans-serif'; cx.fillText(i === laedt ? '… lädt' : '▶ Starten', x + w / 2, y + 314);
+    cx.fillStyle = an ? '#e8641b' : '#12355b'; cx.beginPath(); cx.roundRect(x, y, w, h, 26); cx.fill();
+    const im = bilder[i]; if (im && im.complete && im.naturalWidth) { cx.save(); cx.beginPath(); cx.roundRect(x + 10, y + 10, w - 20, bh, 18); cx.clip(); const k = Math.max((w - 20) / im.naturalWidth, bh / im.naturalHeight), bw = im.naturalWidth * k, bhh = im.naturalHeight * k; cx.drawImage(im, x + 10 + (w - 20 - bw) / 2, y + 10 + (bh - bhh) / 2, bw, bhh); cx.restore(); }
+    if (an) { cx.strokeStyle = '#ffd27a'; cx.lineWidth = 10; cx.beginPath(); cx.roundRect(x, y, w, h, 26); cx.stroke(); }
+    cx.fillStyle = '#fff'; cx.font = '700 50px system-ui, sans-serif'; cx.fillText(z.titel, x + w / 2, y + bh + 66);
+    cx.font = '30px system-ui, sans-serif'; cx.fillText(z.zeile, x + w / 2, y + bh + 110);
+    cx.fillStyle = an ? '#fff' : '#b9cbe0'; cx.font = '27px system-ui, sans-serif'; cx.fillText(z.dauer, x + w / 2, y + bh + 150);
+    cx.fillStyle = '#fff'; cx.font = '600 32px system-ui, sans-serif'; cx.fillText(i === laedt ? '… lädt' : '▶ Starten', x + w / 2, y + bh + 204);
     felder.push([x, y, x + w, y + h]); });
   brettTex.needsUpdate = true;
 }
