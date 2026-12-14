@@ -687,7 +687,7 @@ function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = nul
   figuren.push(fig); window.__figuren = figuren; return fig;
 }
 // Vor dem ersten Satz kurz warten, bis das Sprechvideo der Figur geladen ist (sonst bewegt sich nur das Standbild)
-const figBereit = async (wer, ms = 3000) => { const t0 = performance.now(); while (performance.now() - t0 < ms && !SCHNELL) { const f = figuren.find(f => f.wer === wer && f.room === current && f.vid); if (!f || f.vid.readyState >= 3) return; await sleep(100); } };
+const figBereit = async (wer, ms = 3000) => { const t0 = performance.now(); while (performance.now() - t0 < ms && !SCHNELL) { const f = figuren.find(f => f.wer === wer && f.room === current && f.vid); if (!f || f.vid.readyState >= 3) return; if (f.vid.paused && !f.angestossen) { f.angestossen = 1; f.vid.play().catch(() => {}); } await sleep(100); } };
 function figurenTick(now) {
   for (const f of figuren) {
     if (f.takt > 0 && now > f.blinkAb) { f.blinkBis = now + 0.17; f.blinkAb = now + f.takt * (0.5 + Math.random()) + (Math.random() < 0.2 ? 0.3 : 0); }
@@ -695,15 +695,15 @@ function figurenTick(now) {
     const spricht = Q.has('mundtest') || (sprecher && f.wer === sprecher);
     const x = now * 1.0 + f.phase, ziel = spricht ? Math.max(0, 0.55 * Math.sin(x * 11.0) + 0.35 * Math.sin(x * 6.3 + 1.0) + 0.25 * Math.sin(x * 17.0) + 0.15) : 0;
     f.mundW += (Math.min(1, ziel) - f.mundW) * 0.35;
-    if (f.vid) { const v = f.vid, bereit = v.readyState >= 2, an = spricht && f.vidAn && bereit, dur = v.duration || 5;
-      if (spricht && f.vidAn && !bereit && v.networkState === 3) f.vidAn = false;   // Video nicht ladbar: Mund aus dem Standbild
-      if (an) {
+    if (f.vid) { const v = f.vid, will = spricht && f.vidAn, an = will && v.readyState >= 2, dur = v.duration || 5;   // abspielen, sobald gesprochen wird (lädt auf der Brille erst dann); einblenden erst, wenn ein Bild da ist
+      if (will && v.error) f.vidAn = false;   // Video nicht ladbar: Mund aus dem Standbild
+      if (will) {
         if (f.pp) { v.loop = true; if (v.paused) v.play().catch(e => { if (e && e.name === 'NotAllowedError') { f.vidAn = false; f.vmix = 0; } }); }   // Hin-und-zurück-Schleife ohne Blinzeln
         else if (v.paused || v.ended) { if (v.ended || f.vmix < 0.05) v.currentTime = 0.15; v.play().catch(e => { if (e && e.name === 'NotAllowedError') { f.vidAn = false; f.vmix = 0; } }); }
         else if (v.currentTime > dur - 0.8) v.currentTime = 0.7;   // solange gesprochen wird: im Sprechteil bleiben
       }
       f.vmix += ((an ? 1 : 0) - f.vmix) * (an ? 0.25 : 0.3);
-      if (!an && f.vmix < 0.02) { f.vmix = 0; if (!v.paused) { v.pause(); v.currentTime = 0; } }
+      if (!will && f.vmix < 0.02) { f.vmix = 0; if (!v.paused) { v.pause(); v.currentTime = 0; } }
       f.mat.uniforms.vmix.value = f.vmix; if (f.vmix > 0.02) f.mundW = 0; }
     f.mat.uniforms.t.value = now + f.phase; f.mat.uniforms.mund.value = f.mundW;
     f.mat.uniforms.blink.value = Q.has('blinktest') ? 1 : Math.min(1, b * 1.6);
