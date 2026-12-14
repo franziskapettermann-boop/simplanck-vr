@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SimPlanck · Start</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b1220;overflow:hidden;font-family:system-ui,sans-serif}
+  canvas{display:block;touch-action:none}
+  #hinweis{position:fixed;left:0;right:0;bottom:14px;text-align:center;color:#fff;font-size:15px;text-shadow:0 1px 4px #000;pointer-events:none;padding:0 12px}
+  #VRButton{bottom:auto !important;top:22px;font-size:18px !important;padding:14px 22px !important;width:auto !important;left:50% !important;transform:translateX(-50%);background:#e8641b !important;opacity:1 !important;border:0 !important;border-radius:12px !important}
+  #ki{position:fixed;right:8px;top:8px;color:#fff;opacity:.7;font-size:11px;text-shadow:0 1px 3px #000}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<div id="ki">Bild KI-generiert</div>
+<div id="hinweis">Mit der Brille: oben „VR starten“. Dann auf das Whiteboard zeigen und auswählen.</div>
+<script type="module">
+import * as THREE from 'three';
+import { VRButton } from 'three/addons/webxr/VRButton.js';
+
+// Auswahl auf dem Whiteboard. Neue Szenarien hier ergänzen.
+const ZIELE = [
+  { titel: 'Frau Kessler', zeile: 'Station A · Vor der OP', dauer: 'etwa 15 Minuten', url: '../kessler/spiel.html?paar=1&station=a&nur=1&lobby=1' },
+  { titel: 'Frau Kessler', zeile: 'Station B · Abholen im Aufwachraum', dauer: 'etwa 10 Minuten', url: '../kessler/spiel.html?paar=1&station=b&nur=1&lobby=1' },
+];
+// Lage des Whiteboards im Rundumbild (Anteile der Bildbreite/-höhe)
+const BRETT = { u0: 0.4085, u1: 0.5915, v0: 0.4545, v1: 0.5735 };
+const R = 2.6, AUGE = 1.6;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor');
+document.body.appendChild(renderer.domElement);
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok) { const b = VRButton.createButton(renderer); document.body.appendChild(b); const t = () => { if (/ENTER VR/i.test(b.textContent)) b.textContent = 'VR starten'; }; new MutationObserver(t).observe(b, { childList: true, characterData: true, subtree: true }); t(); } }).catch(() => {});
+const scene = new THREE.Scene();
+const fov = () => { const a = innerWidth / innerHeight; return a >= 1 ? 75 : Math.min(100, 2 * Math.atan(Math.tan(Math.PI / 5) / a) * 180 / Math.PI); };
+const camera = new THREE.PerspectiveCamera(fov(), innerWidth / innerHeight, 0.05, 50);
+const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+const welt = new THREE.Group(); welt.position.y = AUGE; scene.add(welt);
+
+// Richtung zu einem Bildpunkt: u = 0,5 liegt geradeaus (-Z)
+const richt = (u, v, r = 1) => { const y = (u - 0.5) * 2 * Math.PI, p = (0.5 - v) * Math.PI; return new THREE.Vector3(Math.sin(y) * Math.cos(p) * r, Math.sin(p) * r, -Math.cos(y) * Math.cos(p) * r); };
+// Kugelausschnitt mit eigener Textur (liegt genau auf dem Bildbereich u0..u1, v0..v1)
+function ausschnitt(u0, u1, v0, v1, r, nx = 48, ny = 12) {
+  const pos = [], uv = [], idx = [];
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const a = i / nx, b = j / ny, d = richt(u0 + (u1 - u0) * a, v0 + (v1 - v0) * b, r); pos.push(d.x, d.y, d.z); uv.push(a, 1 - b); }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const p = j * (nx + 1) + i; idx.push(p, p + nx + 1, p + 1, p + 1, p + nx + 1, p + nx + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+const bildTex = new THREE.TextureLoader().load('lobby360.jpg?v=1'); bildTex.colorSpace = THREE.SRGBColorSpace; bildTex.anisotropy = 8;
+welt.add(new THREE.Mesh(ausschnitt(0, 1, 0, 1, R, 128, 64), new THREE.MeshBasicMaterial({ map: bildTex, side: THREE.DoubleSide })));
+
+// Whiteboard
+const cv = document.createElement('canvas'); cv.width = 1800; cv.height = 590; const cx = cv.getContext('2d');
+const brettTex = new THREE.CanvasTexture(cv); brettTex.colorSpace = THREE.SRGBColorSpace; brettTex.anisotropy = 8;
+const brett = new THREE.Mesh(ausschnitt(BRETT.u0, BRETT.u1, BRETT.v0, BRETT.v1, R * 0.985), new THREE.MeshBasicMaterial({ map: brettTex, side: THREE.DoubleSide }));
+welt.add(brett);
+let hover = -1, laedt = -1; const felder = [];
+function male() {
+  cx.fillStyle = '#fbfbf9'; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.fillStyle = '#12355b'; cx.textAlign = 'center'; cx.font = '700 58px system-ui, sans-serif'; cx.fillText('Willkommen im SimLab', 900, 82);
+  cx.fillStyle = '#4a5a6a'; cx.font = '34px system-ui, sans-serif'; cx.fillText(laedt >= 0 ? 'Einen Moment, das Szenario wird geladen …' : 'Zeigen Sie auf eine Karte und drücken Sie den Auslöser.', 900, 136);
+  felder.length = 0; const n = ZIELE.length, rand = 70, abst = 44, w = (cv.width - 2 * rand - (n - 1) * abst) / n, y = 186, h = 350;
+  ZIELE.forEach((z, i) => { const x = rand + i * (w + abst), an = i === hover || i === laedt;
+    cx.fillStyle = an ? '#e8641b' : '#12355b'; cx.beginPath(); cx.roundRect(x, y, w, h, 28); cx.fill();
+    if (an) { cx.strokeStyle = '#ffd27a'; cx.lineWidth = 10; cx.stroke(); }
+    cx.fillStyle = '#fff'; cx.font = '700 64px system-ui, sans-serif'; cx.fillText(z.titel, x + w / 2, y + 112);
+    cx.font = '40px system-ui, sans-serif'; cx.fillText(z.zeile, x + w / 2, y + 190);
+    cx.fillStyle = an ? '#fff' : '#b9cbe0'; cx.font = '32px system-ui, sans-serif'; cx.fillText(z.dauer, x + w / 2, y + 252);
+    cx.fillStyle = '#fff'; cx.font = '600 34px system-ui, sans-serif'; cx.fillText(i === laedt ? '… lädt' : '▶ Starten', x + w / 2, y + 314);
+    felder.push([x, y, x + w, y + h]); });
+  brettTex.needsUpdate = true;
+}
+male();
+const feldBei = uv => { const x = uv.x * cv.width, y = (1 - uv.y) * cv.height; return felder.findIndex(f => x >= f[0] && x <= f[2] && y >= f[1] && y <= f[3]); };
+function starte(i) { if (i < 0 || laedt >= 0) return; laedt = i; male(); setTimeout(() => { location.href = ZIELE[i].url + '&v=' + Date.now(); }, 350); }
+
+// Umsehen am Bildschirm
+let yaw = 0, pitch = 0, zieh = null, weg = 0;
+const ray = new THREE.Raycaster(), maus = new THREE.Vector2();
+const treffer = e => { maus.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(maus, camera); const h = ray.intersectObject(brett)[0]; return h ? feldBei(h.uv) : -1; };
+renderer.domElement.addEventListener('pointerdown', e => { zieh = [e.clientX, e.clientY]; weg = 0; });
+addEventListener('pointermove', e => { if (zieh) { const dx = e.clientX - zieh[0], dy = e.clientY - zieh[1]; weg += Math.abs(dx) + Math.abs(dy); yaw -= dx * 0.004; pitch = Math.max(-1.2, Math.min(1.2, pitch - dy * 0.004)); zieh = [e.clientX, e.clientY]; } else { const h = treffer(e); if (h !== hover) { hover = h; male(); } } });
+addEventListener('pointerup', e => { if (zieh && weg < 8) starte(treffer(e)); zieh = null; });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.fov = fov(); camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+// Controller in der Brille
+const steuer = [], m4 = new THREE.Matrix4();
+for (let i = 0; i < 2; i++) { const c = renderer.xr.getController(i); rig.add(c);
+  c.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -3)]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })));
+  const p = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd35a, depthTest: false })); p.renderOrder = 10; p.visible = false; c.add(p); c.userData.punkt = p;
+  c.addEventListener('select', () => starte(zielen(c))); steuer.push(c); }
+function zielen(c) { m4.extractRotation(c.matrixWorld); ray.ray.origin.setFromMatrixPosition(c.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(m4); const h = ray.intersectObject(brett)[0]; const l = c.children[0], d = h ? h.distance : 3; l.scale.z = d / 3; c.userData.punkt.position.set(0, 0, -d); c.userData.punkt.visible = !!h; return h ? feldBei(h.uv) : -1; }
+window.__start = { starte, ZIELE, felder, sicht: (y, p) => { yaw = y; pitch = p; } };
+
+renderer.setAnimationLoop(() => {
+  if (renderer.xr.isPresenting) { rig.position.x = -camera.position.x; rig.position.z = -camera.position.z; welt.position.y = camera.position.y;   // Kopf bleibt in der Raummitte, Horizont auf Augenhöhe
+    let h = -1; for (const c of steuer) { const z = zielen(c); if (z >= 0) h = z; } if (h !== hover) { hover = h; male(); } }
+  else { rig.position.set(0, 0, 0); welt.position.y = AUGE; camera.position.set(0, AUGE, 0); camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
+  renderer.render(scene, camera);
+});
+</script>
+</body></html>
