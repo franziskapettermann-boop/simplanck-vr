@@ -87,10 +87,14 @@ const rooms = {};
 // Darum keine Löcher mehr und der Kopf bleibt in der Raummitte (nur Drehen, kein seitliches Verschieben). ?flach=1: ganz flache Kugel zum Vergleich.
 const QS0 = new URLSearchParams(location.search), IST_BRILLE = /OculusBrowser|Quest/i.test(navigator.userAgent);
 const FLACH = QS0.get('flach') === '1' || (IST_BRILLE && QS0.get('tiefe') !== '1'), FLACH_GRENZE = 0, FLACH_R = 2.6;
+// ?hd=1: schärfere Raumbilder (8192 px), nur für Räume, die es schon gibt, und nur wenn das Gerät so große Bilder kann
+const HD_RAEUME = new Set(['aufwachraumk', 'aufwachraumk2']);
+const hdOk = () => { try { return QS0.get('hd') === '1' && renderer.capabilities.maxTextureSize >= 8192; } catch (e) { return false; } };
+const raumBild = (name, v) => loadImg(name + (hdOk() && HD_RAEUME.has(name) ? '360_8k.jpg?v=1' : '360.jpg?v=' + (v || 1))).catch(() => loadImg(name + '360.jpg?v=' + (v || 1)));
 async function buildRoom(name) {
   if (rooms[name]) return rooms[name];
   const BILD_V = { zimmerk: 6, zimmerk_nervoes: 2, zimmerk_eile: 2, aufwachraumk2: 2 }, TIEFE = { zimmerk_nervoes: 'zimmerk', zimmerk_eile: 'zimmerk', aufwachraumk: 'aufwachraum', gangk: 'gang', aufzugk_a: 'aufzug', aufzugk_b: 'aufzug', opschleusek: 'opschleuse', flurk: 'flur', aufwachraumk2: 'aufwachraum' };
-  const [photo, depth] = await Promise.all([loadImg(name + '360.jpg?v=' + (BILD_V[name] || 1)), loadImg((TIEFE[name] || name) + '360_tiefe.png')]);
+  const [photo, depth] = await Promise.all([raumBild(name, BILD_V[name]), loadImg((TIEFE[name] || name) + '360_tiefe.png')]);
   const dc = document.createElement('canvas'); dc.width = depth.width; dc.height = depth.height;
   const dx = dc.getContext('2d'); dx.drawImage(depth, 0, 0); const dd = dx.getImageData(0, 0, dc.width, dc.height).data;
   const sample = (u, v) => {
@@ -1423,7 +1427,7 @@ function urinBild() {
 let awrLeer = null;
 async function aksoyWeg(weg) {
   const room = rooms.aufwachraumk2; if (!room) return;
-  if (!awrLeer) { try { const im = await loadImg('aufwachraumk360.jpg?v=1'); awrLeer = new THREE.Texture(im); awrLeer.colorSpace = THREE.SRGBColorSpace; awrLeer.anisotropy = 8; awrLeer.needsUpdate = true; } catch (e) { return; } }
+  if (!awrLeer) { try { const im = await raumBild('aufwachraumk', 1); awrLeer = new THREE.Texture(im); awrLeer.colorSpace = THREE.SRGBColorSpace; awrLeer.anisotropy = 8; awrLeer.needsUpdate = true; } catch (e) { return; } }
   const t = weg ? awrLeer : room.tex;
   room.group.children.forEach(m => { if (m.material && m.material.map && (m.material.map === room.tex || m.material.map === awrLeer)) m.material.map = t; });
   figuren.forEach(f => { if (f.room === room && f.wer === 'aksoy') { f.plane.visible = !weg; if (f.vid) { if (weg) f.vid.pause(); } } });
@@ -1451,7 +1455,7 @@ async function b6() {
   const room = await goRoom(R('aufwachraumk2', 'aufwachraumk'), 0.49, STAND, 0.16);
   addStandfigur(room, { u: 0.49, v: 0.55, hfov: 40, tu: 0.49, tv: 0.56, src: 'figur/kfig_awr.jpg?v=1', video: 'figur/kvid_awr.mp4?v=1', ...KGES.kfig_awr, wer: 'kessler', atem: 1.05, amp: 1.4, sway: 0.25, blinzelTakt: 0 });
   try { localStorage.setItem('kessler_verlauf', F.verlauf); } catch {}
-  loadImg('aufwachraumk360.jpg?v=1').catch(() => {});   // vorladen: Raum ohne Frau Aksoy
+  raumBild('aufwachraumk', 1).catch(() => {});   // vorladen: Raum ohne Frau Aksoy
   const vl = F.verlauf, W = V().mon;
   await sag('Aufwachraum, 15:15 Uhr. Ein geschlossener Raum, Bett an Bett, Monitore piepen leise. Frau Kessler liegt im mittleren Bett, die Augen halb zu.');
   await sag('Aus Bett drei murmelt ein älterer Herr im Halbschlaf.'); await say('brenner', 'Schwester … noch ein Bier, bitte.'); await say('aksoy', 'Später, Herr Brenner.');
