@@ -1250,8 +1250,9 @@ async function ende() {
   let runden = rundenLaden();
   try { runden = [...runden, { t: Date.now(), mood, satz: abendSatz, ampel: bew.map(b => b.zeichen).join(''), gut: kurz(RANG.flatMap(b => punkte[b]).filter(x => x.ok)), offen: kurz(RANG.flatMap(b => punkte[b]).filter(x => !x.ok)) }].slice(-2); localStorage.setItem('engel_runden', JSON.stringify(runden)); } catch {}
   for (;;) {
-    const c = await choose([...(mom.length ? [{ label: `Schlüsselmomente ansehen (${mom.length})`, k: 'mom' }] : []), ...(runden.length > 1 ? [{ label: 'Vergleich der zwei Runden', k: 'vgl' }] : []), { label: 'Details: was ich gesehen und entschieden habe', k: 'det' }, { label: PAAR ? 'Nächste Runde: Partnerin oder Partner ist dran' : 'Noch einmal von vorn (andere Tagesform)', k: 'neu' }]);
+    const c = await choose([...(mom.length ? [{ label: `Schlüsselmomente ansehen (${mom.length})`, k: 'mom' }] : []), ...(runden.length > 1 ? [{ label: 'Vergleich der zwei Runden', k: 'vgl' }] : []), { label: 'Details: was ich gesehen und entschieden habe', k: 'det' }, { label: PAAR ? 'Nächste Runde: Partnerin oder Partner ist dran' : 'Noch einmal von vorn (andere Tagesform)', k: 'neu' }, ...(LOBBY ? [{ label: 'Zurück zum Startraum', k: 'lobby' }] : [])]);
     if (c.k === 'neu') break;
+    if (c.k === 'lobby') { zumStartraum(); return; }
     if (c.k === 'mom') {
       for (let i = 0; i < mom.length; i++) { const x = mom[i], m = x.m;
         sub(`<b>Schlüsselmoment ${i + 1} von ${mom.length} · ${m.ort}</b><br><br>` + (x.ok
@@ -1274,9 +1275,18 @@ async function ende() {
     sub(ergebnis);
   }
   const andere = MOODS.filter(m => m !== mood);
-  location.search = (PAAR ? 'paar=1&' : '') + 'tagesform=' + encodeURIComponent(andere[Math.floor(Math.random() * andere.length)]);
+  location.search = (PAAR ? 'paar=1&' : '') + (LOBBY ? 'lobby=1&' : '') + 'tagesform=' + encodeURIComponent(andere[Math.floor(Math.random() * andere.length)]);
 }
 
+// In der Brille ist die Startseite nicht zu sehen: Start auf der Tafel anbieten (auch beim Einstieg über den Startraum)
+const LOBBY = new URLSearchParams(location.search).has('lobby'), zumStartraum = () => { location.href = '../start/?v=' + Date.now(); };
+let xrStartAn = false;
+async function xrStart() { if (!$('start') || xrStartAn) return; xrStartAn = true;
+  sub('Erster Besuch bei Frau Engel<br>Ambulanter Pflegedienst, Donnerstag, 9:12 Uhr. Sie besuchen mit Ihrer Praxisanleiterin Jana zum ersten Mal Frau Hilde Engel, 84 Jahre. Sehen Sie sich überall in Ruhe um.');
+  const c = await choose([{ label: 'Losfahren', k: 'los' }, ...(LOBBY ? [{ label: 'Zurück zum Startraum', k: 'lobby' }] : [])]); xrStartAn = false;
+  if (c.k === 'lobby') { zumStartraum(); return; }
+  const b = $('startBtn'); if (b) b.click(); }
+renderer.xr.addEventListener('sessionstart', () => setTimeout(xrStart, 400));
 $('startBtn').onclick = async () => {
   $('start').remove(); tonAn(); tonVorladen();
   const ab = +(new URLSearchParams(location.search).get('szene') || 0);

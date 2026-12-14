@@ -20,7 +20,8 @@ import { VRButton } from 'three/addons/webxr/VRButton.js';
 // Auswahl auf dem Whiteboard. Neue Szenarien hier ergänzen.
 const ZIELE = [
   { titel: 'Frau Kessler', zeile: 'Station A · Vor der OP', dauer: 'etwa 15 Minuten', url: '../kessler/spiel.html?paar=1&station=a&nur=1&lobby=1' },
-  { titel: 'Frau Kessler', zeile: 'Station B · Abholen im Aufwachraum', dauer: 'etwa 10 Minuten', url: '../kessler/spiel.html?paar=1&station=b&nur=1&lobby=1' },
+  { titel: 'Frau Kessler', zeile: 'Station B · Aufwachraum', dauer: 'etwa 10 Minuten', url: '../kessler/spiel.html?paar=1&station=b&nur=1&lobby=1' },
+  { titel: 'Frau Engel', zeile: 'Erster Besuch zu Hause', dauer: 'ambulanter Pflegedienst', url: '../engel/spiel.html?paar=1&lobby=1' },
 ];
 // Lage des Whiteboards im Rundumbild (Anteile der Bildbreite/-höhe)
 const BRETT = { u0: 0.4085, u1: 0.5915, v0: 0.4545, v1: 0.5735 };
@@ -63,9 +64,9 @@ function male() {
   ZIELE.forEach((z, i) => { const x = rand + i * (w + abst), an = i === hover || i === laedt;
     cx.fillStyle = an ? '#e8641b' : '#12355b'; cx.beginPath(); cx.roundRect(x, y, w, h, 28); cx.fill();
     if (an) { cx.strokeStyle = '#ffd27a'; cx.lineWidth = 10; cx.stroke(); }
-    cx.fillStyle = '#fff'; cx.font = '700 64px system-ui, sans-serif'; cx.fillText(z.titel, x + w / 2, y + 112);
-    cx.font = '40px system-ui, sans-serif'; cx.fillText(z.zeile, x + w / 2, y + 190);
-    cx.fillStyle = an ? '#fff' : '#b9cbe0'; cx.font = '32px system-ui, sans-serif'; cx.fillText(z.dauer, x + w / 2, y + 252);
+    cx.fillStyle = '#fff'; cx.font = '700 58px system-ui, sans-serif'; cx.fillText(z.titel, x + w / 2, y + 112);
+    cx.font = '31px system-ui, sans-serif'; cx.fillText(z.zeile, x + w / 2, y + 190);
+    cx.fillStyle = an ? '#fff' : '#b9cbe0'; cx.font = '28px system-ui, sans-serif'; cx.fillText(z.dauer, x + w / 2, y + 252);
     cx.fillStyle = '#fff'; cx.font = '600 34px system-ui, sans-serif'; cx.fillText(i === laedt ? '… lädt' : '▶ Starten', x + w / 2, y + 314);
     felder.push([x, y, x + w, y + h]); });
   brettTex.needsUpdate = true;
