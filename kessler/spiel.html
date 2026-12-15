@@ -337,9 +337,9 @@ const panel = (() => {
       rows.push([0, 50, -2, 812, 1024]);
       tex.needsUpdate = true;
     },
-    place(neu = false) { if (this.eigen && !neu) return;   // selbst hingestellt: dort bleibt sie
+    place(neu = false, tief = 0.72) { if (this.eigen && !neu) return;   // selbst hingestellt: dort bleibt sie
       const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize(); const p = new THREE.Vector3(); camera.getWorldPosition(p);
-      mesh.position.copy(p).addScaledVector(d, 1.15); mesh.position.y = p.y - 0.72; mesh.lookAt(p.x, p.y, p.z); }
+      mesh.position.copy(p).addScaledVector(d, 1.15); mesh.position.y = p.y - tief; mesh.lookAt(p.x, p.y, p.z); }
   };
 })();
 // Auswahl in der Brille mit Controller oder Hand (Zeigen + Klick)
@@ -384,7 +384,7 @@ for (let i = 0; i < 2; i++) {
     const py = (1 - hit.uv.y) * 640; const px = hit.uv.x * 1024; const row = panel.rows.find(r => py >= r[0] && py <= r[1] && (r[3] === undefined || (px >= r[3] && px <= r[4]))); if (row && row[2] === -2) { nimm(); return; } if (row) pick(row[2]);
   });
 }
-renderer.xr.addEventListener('sessionstart', () => { setTimeout(placeRoom, 300); panel.mesh.visible = true; panel.eigen = false; panel.folgt = null; panel.place(); });
+renderer.xr.addEventListener('sessionstart', () => { setTimeout(placeRoom, 300); panel.mesh.visible = true; panel.eigen = false; panel.folgt = null; panel.place(); setTimeout(() => { if (!panel.eigen && !xrStartAn) panel.place(); }, 700); });   // beim Start ist die Kopfhöhe noch nicht bekannt: kurz danach noch einmal ausrichten
 renderer.xr.addEventListener('sessionend', () => { panel.mesh.visible = false; });
 let markers = [], markerResolve = null;
 function labelTex(text) {
@@ -673,7 +673,7 @@ function setGesicht(mat, g) {
 function addStandfigur(room, { u, v, hfov, src, tu, tv, augen = null, mund = null, face = null, mw = null, wer = null, bart = false, video = null, pp = false, atem = 1.45, amp = 1, sway = 1, blinzelTakt = 3.5 }) {
   const lade = s => { const tx = new THREE.TextureLoader().load(s); tx.colorSpace = THREE.NoColorSpace; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; return tx; };
   const D = room.point(tu ?? u, tv ?? v, 0).length() * (FLACH ? 0.985 : 0.92), w = 2 * D * Math.tan(hfov * Math.PI / 360);
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: {
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: !FLACH, uniforms: {   // flache Kugel (Brille): die ebene Figur ragt am Rand hinter die Kugel und würde dort vom Raumbild verdeckt (Kopf starr, nur unten bewegt)
     map: { value: lade(src) }, t: { value: 0 }, atem: { value: atem }, amp: { value: amp }, sway: { value: sway }, blink: { value: 0 }, mund: { value: 0 }, vmap: { value: null }, vmix: { value: 0 }, bart: { value: bart ? 1 : 0 }, mw: { value: 0 },
     ew: { value: 0 }, ep: { value: new THREE.Vector4() }, mp: { value: new THREE.Vector3() }, fc: { value: new THREE.Vector3() } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: KFS });
@@ -2101,7 +2101,8 @@ const LOBBY = Q.has('lobby'), zumStartraum = () => { location.href = '../start/?
 let xrStartAn = false;
 async function xrStart() { if (!$('start') || xrStartAn) return; xrStartAn = true;
   const o = []; if ($('startA')) o.push({ label: 'Station A · Vor der OP starten', k: 'a' }); if ($('startB')) o.push({ label: 'Station B · Abholen im Aufwachraum starten', k: 'b' }); if (LOBBY) o.push({ label: 'Zurück zum Startraum', k: 'lobby' });
-  sub('Frau Kessler'); const c = await choose(o, 'Womit möchten Sie beginnen?'); xrStartAn = false;
+  sub('Frau Kessler'); panel.place(true, 0.28);   // Startauswahl auf Augenhöhe, nicht am Boden
+  const c = await choose(o, 'Womit möchten Sie beginnen?'); xrStartAn = false;
   if (c.k === 'lobby') { zumStartraum(); return; }
   const b = $('start' + c.k.toUpperCase()); if (b) b.click(); }
 renderer.xr.addEventListener('sessionstart', () => setTimeout(xrStart, 400));

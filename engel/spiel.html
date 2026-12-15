@@ -1283,6 +1283,7 @@ const LOBBY = new URLSearchParams(location.search).has('lobby'), zumStartraum = 
 let xrStartAn = false;
 async function xrStart() { if (!$('start') || xrStartAn) return; xrStartAn = true;
   sub('Erster Besuch bei Frau Engel<br>Ambulanter Pflegedienst, Donnerstag, 9:12 Uhr. Sie besuchen mit Ihrer Praxisanleiterin Jana zum ersten Mal Frau Hilde Engel, 84 Jahre. Sehen Sie sich überall in Ruhe um.');
+  try { panel.place(); } catch (err) {}   // beim Start ist die Kopfhöhe noch nicht bekannt: jetzt ausrichten
   const c = await choose([{ label: 'Losfahren', k: 'los' }, ...(LOBBY ? [{ label: 'Zurück zum Startraum', k: 'lobby' }] : [])]); xrStartAn = false;
   if (c.k === 'lobby') { zumStartraum(); return; }
   const b = $('startBtn'); if (b) b.click(); }
