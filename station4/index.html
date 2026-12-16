@@ -895,11 +895,11 @@ function wash(){
 
 const items=[["Kopfhaube",2],["Einmalschürze",3],["Schutzkittel",7],["Mund-Nasen-Schutz",1],["Schutzbrille",4],["FFP2",9],["Überschuhe",6]];
 const jobs=[
-  "Sie saugen Sekret ab. Es kann in die Augen spritzen. Handschuhe, Kittel und Atemschutz tragen Sie bereits.",
-  "Sie übernehmen die Körperpflege bei Frau Albers mit Norovirus. Handschuhe tragen Sie bereits. Ihre Arme und Ihre Kleidung sind noch ungeschützt.",
-  "Für den Besuch bei Herrn Demir mit ansteckender Lungentuberkulose verlangt der Hygieneplan einen dicht sitzenden Atemschutz.",
-  "Sie helfen Frau Sommer beim Duschen. Ihre Kleidung braucht vorne einen flüssigkeitsdichten Nässeschutz.",
-  "Sie haben leichten Schnupfen und wechseln gleich bei Herrn Kurz einen Wundverband. Die Wunde braucht Schutz vor Ihren Tröpfchen."
+  "Sie saugen bei Herrn Lange Sekret aus dem Tracheostoma ab. Handschuhe, Kittel und Atemschutz tragen Sie bereits.",
+  "Sie übernehmen die Körperpflege bei Frau Albers. Sie hat Norovirus mit Durchfall, erbricht aber nicht. Handschuhe tragen Sie bereits.",
+  "Sie besuchen Herrn Demir. Er hat eine ansteckende Lungentuberkulose. Handschuhe und Kittel tragen Sie bereits.",
+  "Sie helfen Frau Sommer beim Duschen. Sie hat keine bekannte Infektion. Handschuhe tragen Sie bereits.",
+  "Sie haben leichten Schnupfen und arbeiten trotzdem. Gleich wechseln Sie bei Herrn Kurz einen Wundverband. Handschuhe tragen Sie bereits."
 ];
 function drag(kind,n,text){
   return `draggable="true" data-kind="${kind}" data-index="${n}" data-label="${esc(text)}"`;
@@ -935,7 +935,7 @@ function utility(){
     <div class="stack tight">${join(meanings.map((label,i)=>btn("match:"+i,`<span>${label}</span><b style="margin-left:auto;font:inherit;font-weight:bold;padding:4px;height:auto">${labels[g.labels[i]]||"?"}</b>`,"choice",`data-drop="label" data-slot="${i}"`)))}</div>
     ${primary("closet","Schrank prüfen")}`;
   if(g.tab===0)return "<h2>Schrank geöffnet</h2>"+join(labels.map((label,i)=>`<div><strong>${label}</strong><p>${meanings[matching[i]]}</p></div>`))+primary("tab:1","Flaschen ansehen");
-  const board=`${note("Vier Zimmer · Flächendesinfektion","Zimmer 12 · Norovirus<br>Zimmer 7 · MRSA<br>Zimmer 3 · Clostridioides difficile<br>Zimmer 9 · Influenza")}
+  const board=`${note("Vier Zimmer · Flächendesinfektion","Zimmer 12 · Norovirus<br>Zimmer 7 · MRSA<br>Zimmer 3 · Clostridioides difficile<br>Zimmer 11 · Influenza")}
     <p>Wählen Sie aus den vorhandenen Mitteln jeweils das engste geeignete Wirkspektrum für den genannten Erreger.</p>
     <div class="pairs">${join(bottles.map(([digit,name])=>btn("bottle:"+digit,chip(digit)+name,"choice")))}</div>`;
   return g.tab===3?codeInput(4,board+"<small>Beginnen Sie mit der kleinsten Zimmernummer.</small>"):"<h2>Welches Mittel passt?</h2>"+board+primary("tab:3","Zum Türschloss");
@@ -994,7 +994,7 @@ function verify(){
   }
   if(code!==expected){
     if(r===2)return fail("Indikationen","Vergleichen Sie Situation "+alphabet[[...code].findIndex((n,i)=>n!==expected[i])]+" noch einmal mit dem Schild am Spender.");
-    if(r===4)return fail("Flächendesinfektion","Prüfen Sie Zimmer "+[3,7,9,12][[...code].findIndex((n,i)=>n!==expected[i])]+" und die Sortierung der Zimmer.");
+    if(r===4)return fail("Flächendesinfektion","Prüfen Sie Zimmer "+[3,7,11,12][[...code].findIndex((n,i)=>n!==expected[i])]+" und die Sortierung der Zimmer.");
     return fail("Lösungswort","Herr Brandt · „Interessanter Ansatz. Die Tür ist allerdings anderer Meinung.“");
   }
   g.completed=Math.min(5,r);
@@ -1028,7 +1028,7 @@ const situationsRadio={
   mia:{
     title:"Nur kurz ans Telefon?",speaker:"Mia",line:"Ich habe gerade bei der Intimpflege geholfen. Kann ich mit den Handschuhen kurz ans Diensthandy gehen? Ich muss ja gleich wieder rein.",
     question:"Welche Antwort geben Sie Mia?",topic:"Handschuhwechsel",
-    options:["Ja, solange Sie nur die Freisprechtaste drücken.","Ziehen Sie die Handschuhe aus und desinfizieren Sie die Hände, bevor Sie das Telefon anfassen.","Ziehen Sie schnell ein zweites Paar darüber."],
+    options:["Ja, solange Sie nur mit einem Finger die Freisprechtaste drücken und gleich wieder zurückgehen.","Ziehen Sie die Handschuhe aus und desinfizieren Sie die Hände, bevor Sie das Telefon anfassen.","Ziehen Sie schnell ein zweites Paar Handschuhe darüber. Das äußere Paar werfen Sie danach weg."],
     correct:1,yes:"Mia legt die Handschuhe ab und desinfiziert die Hände. Das Telefon bleibt auf dem Tisch, bis die Hände trocken sind.",
     no:"Auf dem Telefon landen Spuren der Übungslösung. Der Anruf kann warten. Handschuhe ablegen und Hände desinfizieren, bevor Sie das Gerät berühren. Das verunreinigte Gerät nach Hygieneplan aufbereiten."
   },
@@ -1042,14 +1042,14 @@ const situationsRadio={
   needle:{
     title:"Autsch!",speaker:"Mia",line:"Auf dem Flur liegt eine benutzte Kanüle. Beim Aufheben habe ich mich gestochen.",
     question:"Was raten Sie Mia sofort?",topic:"Stichverletzung",
-    options:["Die Wunde zukleben und den Vorfall bei der Übergabe melden.","Die Einstichstelle kräftig ausdrücken.","Den Blutfluss fördern, ohne zu drücken. Die Wunde sofort nach dem Notfallplan versorgen lassen."],
+    options:["Ein Pflaster aufkleben, weiterarbeiten und den Vorfall am Ende der Schicht bei der Übergabe melden.","Die Einstichstelle sofort kräftig ausdrücken, damit möglichst viel Blut herauskommt.","Den Blutfluss fördern, ohne zu drücken. Die Wunde sofort nach dem Notfallplan versorgen lassen."],
     correct:2,yes:"Genau. Jetzt zählt jede Minute.",no:"Hier zählt die sofortige Versorgung. Blutfluss fördern, ohne die Wunde auszudrücken.",
     more:"Wunde umgehend spülen und desinfizieren, Vorfall sofort melden und die Exposition unverzüglich ärztlich beurteilen lassen, in der Regel beim Durchgangsarzt. Den betrieblichen Notfallplan befolgen und den Unfall dokumentieren."
   },
   bath:{
     title:"Aufräumen im Bad",speaker:"Mia",line:"Frau Weber ist nach der Körperpflege am Waschbecken und dem Toilettengang wieder gut im Bett. Jetzt mache ich das Bad sauber. Womit fange ich an?",
     question:"Was antworten Sie Mia?",topic:"Reinigung von rein nach unrein",
-    options:["Zuerst die Toilette, weil sie am stärksten verschmutzt ist. Danach mit demselben Tuch das Waschbecken.","Zuerst Ablage, Armaturen und Waschbecken, danach die Waschschüssel. Toilettensitz und Spültaste kommen zuletzt, mit einem eigenen Tuch.","Die Reihenfolge ist egal, solange Sie ein Desinfektionsmittel verwenden."],
+    options:["Zuerst die Toilette, weil sie am stärksten verschmutzt ist. Danach mit demselben Tuch das Waschbecken.","Erst Ablage, Armaturen und Waschbecken. Toilettensitz und Spültaste zuletzt, mit einem eigenen Tuch.","Die Reihenfolge ist egal, solange Sie überall ein geeignetes Flächendesinfektionsmittel verwenden."],
     correct:1,yes:"Mia nickt. „Von rein nach unrein. Und für die Toilette ein eigenes Tuch.“",
     no:"Gereinigt wird von rein nach unrein: erst Ablage, Armaturen und Waschbecken, die Toilette zuletzt und mit einem eigenen Tuch. Sonst tragen Sie Keime aus dem Toilettenbereich ans Waschbecken.",
     more:"Wechseln Sie danach die Handschuhe und desinfizieren Sie die Hände. Aufgeräumt wird erst, wenn Frau Weber versorgt und sicher ist."
@@ -1057,7 +1057,7 @@ const situationsRadio={
   linen:{
     title:"Frische Bettwäsche",speaker:"Mia",line:"Ich beziehe gleich das Bett von Herrn Kurz. Die alte Wäsche schüttle ich kurz am Fenster aus und lege sie auf den Boden, bis der Wäschewagen kommt. Passt das?",
     question:"Welche Rückmeldung geben Sie Mia?",topic:"Umgang mit Schmutzwäsche",
-    options:["Ja. Am offenen Fenster ist Ausschütteln in Ordnung, nur nicht im Flur. Auf dem Boden liegt die Wäsche kurz gut.","Fast. Nicht am Fenster schütteln, sondern über dem Bett. Danach die Wäsche zusammengelegt auf den Stuhl.","Nein. Nicht schütteln, sondern ruhig zusammenrollen, Schmutzseite nach innen. Vom Körper weg halten und direkt in den Wäschesack."],
+    options:["Ja. Am offenen Fenster ist Ausschütteln in Ordnung, nur nicht im Flur. Auf dem Boden liegt die Wäsche kurz gut.","Fast. Nicht am Fenster schütteln, sondern über dem Bett. Danach die Wäsche zusammengelegt auf den Stuhl.","Nein. Nicht schütteln, sondern ruhig zusammenrollen, Schmutzseite nach innen, und direkt in den Wäschesack."],
     correct:2,yes:"„Also nicht schütteln, rollen. Und gleich ab in den Sack.“",
     no:"Beim Schütteln verteilen sich Hautschuppen und Keime in der Luft und im Zimmer. Gebrauchte Wäsche wird ruhig zusammengerollt, vom Körper weg gehalten und direkt im Wäschesack abgeworfen. Der Boden ist tabu.",
     more:"Halten Sie den Wäschesack nah am Bett bereit. Benutzte Wäsche kommt nicht auf den Nachttisch, den Stuhl oder den Boden. Danach Hände desinfizieren."
@@ -1073,7 +1073,7 @@ const situationsRadio={
   dropped:{
     title:"Runtergefallen",speaker:"Mia",line:"Mist, beim Bettbeziehen ist mir das frische Laken auf den Boden gerutscht. Es war nur ganz kurz unten und sieht noch sauber aus. Ich nehme es trotzdem, oder?",
     question:"Was raten Sie Mia?",topic:"Saubere Wäsche",
-    options:["Ja, wenn Sie es vorher kräftig ausschütteln. Dann fällt der Staub vom Boden ab.","Ja, solange nur die Unterseite den Boden berührt hat. Die kommt ja auf die Matratze.","Nein. Was auf dem Boden lag, gilt als verschmutzt und kommt in die Schmutzwäsche. Holen Sie ein frisches Laken."],
+    options:["Ja, wenn Sie es vorher am Fenster kräftig ausschütteln. Dann fällt der Staub vom Boden ab.","Ja, solange nur die Unterseite den Boden berührt hat. Die liegt ja ohnehin auf der Matratze.","Nein. Was auf dem Boden lag, gilt als verschmutzt. Ab in die Schmutzwäsche, ein frisches Laken holen."],
     correct:2,yes:"„Okay, ab in den Wäschesack. Ich hole ein neues.“",
     no:"Der Boden gehört zu den am stärksten verschmutzten Flächen im Zimmer. Wäsche, die dort lag, ist nicht mehr sauber, auch wenn man nichts sieht. Sie kommt in die Schmutzwäsche.",
     more:"Legen Sie frische Wäsche vorher griffbereit auf eine saubere, trockene Ablage, nicht auf den Boden oder ein anderes Bett. Holen Sie nur so viel ins Zimmer, wie Sie brauchen."
@@ -1081,7 +1081,7 @@ const situationsRadio={
   bedpan:{
     title:"Wohin damit?",speaker:"Mia",line:"Eine Frage aus meinem letzten Einsatz im Krankenhaus: Ein Patient hatte das Steckbecken benutzt. Ich wollte es im Waschbecken in seinem Bad auskippen und mit der Brause nachspülen. Das spart doch Zeit, oder?",
     question:"Was antworten Sie Mia?",topic:"Umgang mit Ausscheidungen",
-    options:["Gut, aber danach das Waschbecken gründlich mit Desinfektionsmittel auswischen und die Brause abspülen.","Lieber in die Toilette kippen und das Steckbecken dann mit der Brause und einer Bürste gründlich ausspülen.","Nein. Mit Deckel verschlossen direkt zur Steckbeckenspüle bringen. Dort wird es maschinell gereinigt und desinfiziert."],
+    options:["Gut, aber danach das Waschbecken gründlich mit Desinfektionsmittel auswischen und die Brause abspülen.","Lieber in die Toilette kippen und das Steckbecken dann mit der Brause und einer Bürste gründlich ausspülen.","Nein. Mit Deckel verschlossen zur Steckbeckenspüle bringen. Dort wird es maschinell aufbereitet."],
     correct:2,yes:"„Okay, kein Ausspülen von Hand. Ab in die Steckbeckenspüle.“",
     no:"Beim Auskippen und Ausspülen spritzt es, und es entstehen feine Tröpfchen mit Erregern. Waschbecken, Toilette und Kleidung werden dabei verunreinigt. Im Krankenhaus kommen Steckbecken verschlossen in die Steckbeckenspüle und werden dort maschinell aufbereitet.",
     more:"Tragen Sie Handschuhe und bei Spritzgefahr eine Schürze. Ziehen Sie die Handschuhe nach dem Einräumen aus und desinfizieren Sie die Hände."
@@ -1089,7 +1089,7 @@ const situationsRadio={
   cart:{
     title:"Mit dem Verbandwagen ins Zimmer?",speaker:"Mia",line:"Ich mache gleich den Verbandwechsel bei Herrn Kurz. Den Verbandwagen schiebe ich einfach mit ins Zimmer bis ans Bett. Dann habe ich alles griffbereit.",
     question:"Was raten Sie Mia?",topic:"Sauberes Material",
-    options:["Der Verbandwagen bleibt draußen. Richten Sie vorher nur das Material für diesen Verbandwechsel her und greifen Sie nur mit desinfizierten Händen in den Wagen.","Der Wagen darf mit ans Bett, wenn Sie ihn danach außen abwischen und die offenen Schubladen mit einem Tuch abdecken.","Der Wagen darf mit ins Zimmer, solange er nicht direkt am Bett steht und Sie nur mit Handschuhen hineingreifen."],
+    options:["Der Wagen bleibt draußen. Nur das Material für diesen Verband mitnehmen, mit desinfizierten Händen entnehmen.","Der Wagen darf mit ans Bett, wenn Sie ihn danach außen abwischen und die offenen Schubladen mit einem Tuch abdecken.","Der Wagen darf mit ins Zimmer, solange er nicht direkt am Bett steht und Sie nur mit Handschuhen hineingreifen."],
     correct:0,yes:"„Also nur das Nötige auf ein Tablett. Der Wagen wartet vor der Tür.“",
     no:"Am Bett wird der Verbandwagen schnell zum Keimträger. Von dort gelangen Erreger in die nächsten Wunden. Er bleibt draußen. Material entnehmen Sie nur mit frisch desinfizierten Händen.",
     more:"Was einmal im Zimmer war, kommt nicht zurück in den Wagen, auch keine ungeöffneten Packungen. Planen Sie vorher, was Sie brauchen."
