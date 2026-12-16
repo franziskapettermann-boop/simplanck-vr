@@ -661,7 +661,7 @@ const memories=[
   "Achten Sie bei immobilen Bewohnern auch auf den Kontakt mit ihrer direkten Umgebung. Desinfizieren Sie vor und nach Bewohnerkontakt, vor aseptischen Tätigkeiten, nach Kontakt mit potenziell infektiösem Material sowie nach Kontakt mit der unmittelbaren Umgebung. Benetzen Sie alle Bereiche für die vom Hersteller angegebene Zeit.",
   "Wählen Sie den Schutz passend zu Tätigkeit und Übertragungsweg. Achten Sie auf Spritzgefahr, Nässe und Kontakt mit Körperflüssigkeiten. Desinfizieren Sie die Hände nach dem Ablegen der Handschuhe.",
   "Für die Flächendesinfektion bei Noroviren eignen sich Mittel mit dem Wirkbereich „begrenzt viruzid PLUS“ oder „viruzid“. Bei Clostridioides difficile muss die Wirksamkeit gegen dessen Sporen nachgewiesen sein. Alkoholische Händedesinfektionsmittel wirken nicht gegen diese Sporen: Waschen Sie dort nach der Händedesinfektion zusätzlich gründlich die Hände. Halten Sie Konzentration und Einwirkzeit nach Hygieneplan ein.",
-  "Der Tourenplan gilt hier für gleich dringliche Tätigkeiten nach dem Hausstandard. Bei einem akuten Hilferuf ändert sich die Priorität. Planen Sie den Schutz und die Händehygiene bei jedem Wechsel ein."
+  "Von rein nach unrein: 1. besonders gefährdete Menschen (Zi. 2), 2. Menschen ohne Infektion oder Besiedelung (Zi. 9), 3. Besiedelte (Zi. 7), 4. Infektiöse (Zi. 5). Die Zimmernummer sagt nichts über die Reihenfolge. Der Tourenplan gilt hier für gleich dringliche Tätigkeiten nach dem Hausstandard. Bei einem akuten Hilferuf ändert sich die Priorität. Planen Sie den Schutz und die Händehygiene bei jedem Wechsel ein."
 ];
 const dispatch=[
   "",
@@ -780,7 +780,7 @@ function roomObjects(){
     case 3:return (g.uv?"":door+hotspot("tab:2","Aushang",54,40,13,24)+hotspot("tab:0","Übergabe",65,40,9,12))+
       join(items.map(([name,digit],i)=>btn("shelf:"+i,g.seen.includes(i)?`<b>${digit}</b>`:"",
         "shelf "+(g.seen.includes(i)?"read ":"")+selection(g.bag[g.job]===i),
-        `style="top:${20+i*10.15}%" aria-label="${name}" title="${name}" ${g.uv?"":drag("shelf",i,name)}`)));
+        `style="top:${20+i*10.15}%" aria-label="${name}" title="${name}"`).replace('data-act="shelf:','data-act="'+(g.uv?"shelf:":"peek:"))));
     case 4:return door+hotspot("tab:0","Etiketten",47,33,23,26)+hotspot("tab:1","Flaschen",50,58,27,17)+hotspot("tab:2","Aushang",17,29,16,21);
     case 5:return door+hotspot("tab:0","Wagen",37,65,21,30)+hotspot("tab:1","Warnschild",13,36,14,22)+hotspot("tab:2","Spender",57,40,13,27);
     case 6:return hotspot("tab:0","Buchstaben am Ausgang ansehen",62,50,9,16);
@@ -916,10 +916,11 @@ function storeRoom(){
     case 3:return codeInput(6,`<p>Fächer A bis E und die Summe der beiden übrigen Ziffern.</p><div class="mini">${report}</div><small>Zum Ändern einen Auftrag antippen.</small>`);
     default:return `<h2>Was fehlt noch?</h2>${uvCount<7?primary("tab:1",icon("lamp")+"UV-Lampe einschalten · "+uvCount+"/7"):""}
       <div class="mini">${report}</div>${note("Auftrag "+alphabet[g.job],jobs[g.job])}
-      <p>Wählen Sie das fehlende Teil im Regal oder ziehen Sie es in die Tasche.</p>
-      <div class="bagzone" data-drop="shelf">${icon("bag")} ${g.bag[g.job]!=null?items[g.bag[g.job]][0]:"Tasche für "+alphabet[g.job]}</div>
-      <div class="mini">${join(items.map(([name,d],i)=>btn("shelf:"+i,(g.seen.includes(i)?d+" · ":"")+name,selection(g.bag[g.job]===i),drag("shelf",i,name))))}</div>
-      ${primary("tab:3","Zum Schloss")}`;
+      <p>Tippen Sie das fehlende Teil an. Es kommt in die Tasche dieses Auftrags. Erneutes Tippen nimmt es wieder heraus.</p>
+      <div class="bagzone">${icon("bag")} ${g.bag[g.job]!=null?items[g.bag[g.job]][0]:"Tasche für "+alphabet[g.job]}</div>
+      <div class="mini">${join(items.map(([name,d],i)=>btn("shelf:"+i,(g.seen.includes(i)?d+" · ":"")+name,selection(g.bag[g.job]===i))))}</div>
+      ${(()=>{const next=[1,2,3,4,0].map(n=>(g.job+n)%5).find(n=>g.bag[n]==null);
+        return g.bag[g.job]!=null&&next!==undefined?primary("job:"+next,"Weiter zu Auftrag "+alphabet[next]+" ›"):primary("tab:3","Zum Schloss")})()}`;
   }
 }
 const labels=["Bakterizid","Fungizid","Begrenzt viruzid","Viruzid","Sporozid"];
@@ -950,7 +951,8 @@ function isolation(){
     ${note("Notiz 1 · Pflegewagen",clues[0])}
     <p>Lesen Sie auch die Notizen am Warnschild und am Spender. Tippen Sie die Zimmer der Reihe nach an oder ziehen Sie die Karten auf die Plätze. Erneutes Tippen entfernt eine Karte.</p>
     <div class="mini">${join([2,5,7,9].map(n=>btn("tour:"+n,"Zi. "+n,selection(g.tour.includes(n)),drag("tour",n,"Zimmer "+n))))}</div>
-    <div class="stack tight">${join(tourNames.map((text,i)=>btn("remove:"+i,`<b>${g.tour[i]||"?"}</b>${text}`,"choice",`data-drop="tour" data-slot="${i}"`)))}</div>
+    ${sub("Reihenfolge laut Hausplan · 1. bis 4. Besuch")}
+    <div class="stack tight">${join(tourNames.map((text,i)=>btn("remove:"+i,`<b>${i+1}.</b>${text} · <b>${g.tour[i]?"Zi. "+g.tour[i]:"Zi. ?"}</b>`,"choice",`data-drop="tour" data-slot="${i}"`)))}</div>
     ${btn("sortAgain","Tour leeren","flat")}${primary("tab:3","Zum Türschloss")}`;
 }
 function exitLock(){
@@ -1042,6 +1044,54 @@ const situationsRadio={
     options:["Die Wunde zukleben und den Vorfall bei der Übergabe melden.","Die Einstichstelle kräftig ausdrücken.","Den Blutfluss fördern, ohne zu drücken. Die Wunde sofort nach dem Notfallplan versorgen lassen."],
     correct:2,yes:"Genau. Jetzt zählt jede Minute.",no:"Hier zählt die sofortige Versorgung. Blutfluss fördern, ohne die Wunde auszudrücken.",
     more:"Wunde umgehend spülen und desinfizieren, Vorfall sofort melden und die Exposition unverzüglich ärztlich beurteilen lassen, in der Regel beim Durchgangsarzt. Den betrieblichen Notfallplan befolgen und den Unfall dokumentieren."
+  },
+  bath:{
+    title:"Aufräumen im Bad",speaker:"Mia",line:"Frau Weber ist nach der Körperpflege am Waschbecken und dem Toilettengang wieder gut im Bett. Jetzt mache ich das Bad sauber. Womit fange ich an?",
+    question:"Was antworten Sie Mia?",topic:"Reinigung von rein nach unrein",
+    options:["Zuerst die Toilette, weil sie am stärksten verschmutzt ist. Danach mit demselben Tuch das Waschbecken.","Zuerst Ablage, Armaturen und Waschbecken, danach die Waschschüssel. Toilettensitz und Spültaste kommen zuletzt, mit einem eigenen Tuch.","Die Reihenfolge ist egal, solange Sie ein Desinfektionsmittel verwenden."],
+    correct:1,yes:"Mia nickt. „Von rein nach unrein. Und für die Toilette ein eigenes Tuch.“",
+    no:"Gereinigt wird von rein nach unrein: erst Ablage, Armaturen und Waschbecken, die Toilette zuletzt und mit einem eigenen Tuch. Sonst tragen Sie Keime aus dem Toilettenbereich ans Waschbecken.",
+    more:"Wechseln Sie danach die Handschuhe und desinfizieren Sie die Hände. Aufgeräumt wird erst, wenn Frau Weber versorgt und sicher ist."
+  },
+  linen:{
+    title:"Frische Bettwäsche",speaker:"Mia",line:"Ich beziehe gleich das Bett von Herrn Kurz. Die alte Wäsche schüttle ich kurz am Fenster aus und lege sie auf den Boden, bis der Wäschewagen kommt. Passt das?",
+    question:"Welche Rückmeldung geben Sie Mia?",topic:"Umgang mit Schmutzwäsche",
+    options:["Ja. Am offenen Fenster ist Ausschütteln in Ordnung, nur nicht im Flur. Auf dem Boden liegt die Wäsche kurz gut.","Fast. Nicht am Fenster schütteln, sondern über dem Bett. Danach die Wäsche zusammengelegt auf den Stuhl.","Nein. Nicht schütteln, sondern ruhig zusammenrollen, Schmutzseite nach innen. Vom Körper weg halten und direkt in den Wäschesack."],
+    correct:2,yes:"„Also nicht schütteln, rollen. Und gleich ab in den Sack.“",
+    no:"Beim Schütteln verteilen sich Hautschuppen und Keime in der Luft und im Zimmer. Gebrauchte Wäsche wird ruhig zusammengerollt, vom Körper weg gehalten und direkt im Wäschesack abgeworfen. Der Boden ist tabu.",
+    more:"Halten Sie den Wäschesack nah am Bett bereit. Benutzte Wäsche kommt nicht auf den Nachttisch, den Stuhl oder den Boden. Danach Hände desinfizieren."
+  },
+  glucose:{
+    title:"Ein Gerät für alle?",speaker:"Mia",line:"Ich habe eben bei Herrn Kurz den Blutzucker gemessen. Frau Albers ist als Nächste dran. Ich nehme einfach dasselbe Gerät mit, oder?",
+    question:"Was sagen Sie Mia?",topic:"Gemeinsam genutzte Geräte",
+    options:["Ja, aber vorher das Gerät nach Herstellerangabe reinigen und desinfizieren. Die Lanzette ist ein Einmalprodukt.","Ja, ein kurzes Abwischen mit einem trockenen Zellstofftuch genügt, solange kein Blut zu sehen ist.","Ja, das Gerät berührt die Haut nicht. Nur die Stechhilfe wird zwischen den Bewohnern gewechselt."],
+    correct:0,yes:"„Also erst desinfizieren, dann weiter zu Frau Albers.“",
+    no:"Ein Gerät, das bei mehreren Menschen benutzt wird, wird nach jedem Gebrauch nach Herstellerangabe gereinigt und desinfiziert. Unsichtbare Blutreste reichen für eine Übertragung.",
+    more:"Am besten hat jede Person ihr eigenes Gerät. Lanzetten werden nie wiederverwendet und sofort im Kanülenabwurf entsorgt."
+  },
+  dropped:{
+    title:"Runtergefallen",speaker:"Mia",line:"Mist, beim Bettbeziehen ist mir das frische Laken auf den Boden gerutscht. Es war nur ganz kurz unten und sieht noch sauber aus. Ich nehme es trotzdem, oder?",
+    question:"Was raten Sie Mia?",topic:"Saubere Wäsche",
+    options:["Ja, wenn Sie es vorher kräftig ausschütteln. Dann fällt der Staub vom Boden ab.","Ja, solange nur die Unterseite den Boden berührt hat. Die kommt ja auf die Matratze.","Nein. Was auf dem Boden lag, gilt als verschmutzt und kommt in die Schmutzwäsche. Holen Sie ein frisches Laken."],
+    correct:2,yes:"„Okay, ab in den Wäschesack. Ich hole ein neues.“",
+    no:"Der Boden gehört zu den am stärksten verschmutzten Flächen im Zimmer. Wäsche, die dort lag, ist nicht mehr sauber, auch wenn man nichts sieht. Sie kommt in die Schmutzwäsche.",
+    more:"Legen Sie frische Wäsche vorher griffbereit auf eine saubere, trockene Ablage, nicht auf den Boden oder ein anderes Bett. Holen Sie nur so viel ins Zimmer, wie Sie brauchen."
+  },
+  bedpan:{
+    title:"Wohin damit?",speaker:"Mia",line:"Eine Frage aus meinem letzten Einsatz im Krankenhaus: Ein Patient hatte das Steckbecken benutzt. Ich wollte es im Waschbecken in seinem Bad auskippen und mit der Brause nachspülen. Das spart doch Zeit, oder?",
+    question:"Was antworten Sie Mia?",topic:"Umgang mit Ausscheidungen",
+    options:["Gut, aber danach das Waschbecken gründlich mit Desinfektionsmittel auswischen und die Brause abspülen.","Lieber in die Toilette kippen und das Steckbecken dann mit der Brause und einer Bürste gründlich ausspülen.","Nein. Mit Deckel verschlossen direkt zur Steckbeckenspüle bringen. Dort wird es maschinell gereinigt und desinfiziert."],
+    correct:2,yes:"„Okay, kein Ausspülen von Hand. Ab in die Steckbeckenspüle.“",
+    no:"Beim Auskippen und Ausspülen spritzt es, und es entstehen feine Tröpfchen mit Erregern. Waschbecken, Toilette und Kleidung werden dabei verunreinigt. Im Krankenhaus kommen Steckbecken verschlossen in die Steckbeckenspüle und werden dort maschinell aufbereitet.",
+    more:"Tragen Sie Handschuhe und bei Spritzgefahr eine Schürze. Ziehen Sie die Handschuhe nach dem Einräumen aus und desinfizieren Sie die Hände."
+  },
+  cart:{
+    title:"Mit dem Verbandwagen ins Zimmer?",speaker:"Mia",line:"Ich mache gleich den Verbandwechsel bei Herrn Kurz. Den Verbandwagen schiebe ich einfach mit ins Zimmer bis ans Bett. Dann habe ich alles griffbereit.",
+    question:"Was raten Sie Mia?",topic:"Sauberes Material",
+    options:["Der Verbandwagen bleibt draußen. Richten Sie vorher nur das Material für diesen Verbandwechsel her und greifen Sie nur mit desinfizierten Händen in den Wagen.","Der Wagen darf mit ans Bett, wenn Sie ihn danach außen abwischen und die offenen Schubladen mit einem Tuch abdecken.","Der Wagen darf mit ins Zimmer, solange er nicht direkt am Bett steht und Sie nur mit Handschuhen hineingreifen."],
+    correct:0,yes:"„Also nur das Nötige auf ein Tablett. Der Wagen wartet vor der Tür.“",
+    no:"Am Bett wird der Verbandwagen schnell zum Keimträger. Von dort gelangen Erreger in die nächsten Wunden. Er bleibt draußen. Material entnehmen Sie nur mit frisch desinfizierten Händen.",
+    more:"Was einmal im Zimmer war, kommt nicht zurück in den Wagen, auch keine ungeöffneten Packungen. Planen Sie vorher, was Sie brauchen."
   },
   bell:{
     title:"Drei Rufe auf einmal",speaker:"Mia",line:"Also ich muss ja sagen … heute ist es wirklich erstaunlich ruhig auf Station.",
@@ -1136,11 +1186,11 @@ function nextRoom(){
   sound("radio");say(dispatch[g.room]);
 }
 function advance(){
-  if(g.room===1)nextRoom();
+  if(g.room===1)enterEvent("bath");
   else if(g.room===2)enterEvent("mia");
   else if(g.room===3)enterEvent("needle");
-  else if(g.room===4){g.phase="trace";g.msg=null;sound("radio")}
-  else enterEvent("bell");
+  else if(g.room===4)enterEvent("bedpan");
+  else enterEvent("cart");
 }
 const farewell="Geschafft. Die Schleuse ist wieder geöffnet. Die Frühschicht übernimmt. Gehen Sie nach Hause. Schlafen Sie sich aus. Sie haben es sich verdient.";
 const lastCall="Ach, eine Sache noch … Wer von Ihnen hat eigentlich morgen Frühdienst?";
@@ -1252,11 +1302,12 @@ function pack(i){
   }
   if(g.tab!==0)g.tab=0;
   if(!g.seen.includes(i)){notify("Ermitteln Sie erst die Fachziffer mit der UV-Lampe.");return}
+  const job=alphabet[g.job];
+  if(g.bag[g.job]===i){g.bag[g.job]=null;sound("click");notify(items[i][0]+" aus Tasche "+job+" genommen");return}
   const earlier=g.bag.indexOf(i);
-  if(earlier>=0)g.bag[earlier]=null;
+  if(earlier>=0){g.bag[earlier]=null;notify(items[i][0]+" liegt jetzt in Tasche "+job+" statt in "+alphabet[earlier])}
+  else notify("Tasche "+job+": "+items[i][0]);
   g.bag[g.job]=i;
-  const next=Array.from({length:5},(_,n)=>n).find(n=>g.bag[n]==null);
-  if(next!==undefined)g.job=next;
   sound("click");
 }
 function tourPlace(n,i){
@@ -1360,6 +1411,7 @@ function command(action){
     case "unword":g.word=g.word.slice(0,-1);break;
     case "mirror":checkMirror();break;
     case "shelf":pack(i);break;
+    case "peek":notify(items[i][0]+(g.seen.includes(i)?" · "+items[i][1]:" · Ziffer nur unter UV-Licht"));return;
     case "job":g.job=i;g.tab=0;g.uv=false;break;
     case "pick":g.pick=g.pick===i?null:i;break;
     case "match":
@@ -1384,7 +1436,12 @@ function command(action){
     case "verify":verify();if(g.phase==="won")say(rewardLines[g.room]);break;
     case "advance":advance();break;
     case "answer":answerEvent(i);break;
-    case "continue":nextRoom();break;
+    case "continue":{
+      const after={bath:"glucose",mia:"dropped",needle:"linen",cart:"bell"};
+      if(after[g.event])enterEvent(after[g.event]);
+      else if(g.event==="bedpan"){g.event="";g.phase="trace";g.msg=null;sound("radio")}
+      else nextRoom();
+      break;}
     case "recall":enterEvent("returnCall");break;
     case "trace":trace(i);break;
     case "call":sound("phone");g.phase="call";say(lastCall);break;
