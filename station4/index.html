@@ -685,7 +685,7 @@ const hints=[[],
  ["Nach dem Ablegen der Handschuhe steht Händedesinfektion an. Beim UV-Test bleiben oft Daumen, Fingerkuppen und Fingerzwischenräume dunkel.","Das Lösungswort bezeichnet unser größtes Organ. Für die Tür beachten Sie besonders den Unterschied zwischen Bewohner und Umgebung.","Das Spiegelwort lautet HAUT. Für die Tür beginnen Sie mit 3 und 1. Danach kommen Umgebung, aseptische Tätigkeit und Bewohnerkontakt."],
  ["Ein Fach wird je Auftrag genau einmal verwendet. Lesen Sie die UV-Ziffern am Regal ab.","Bei A fehlt der Augenschutz, bei B der Schutz von Armen und Kleidung. C verlangt Atemschutz.","Nehmen Sie Brille, Kittel, FFP2, Schürze und Mund-Nasen-Schutz. Kopfhaube und Überschuhe bleiben im Regal. Addieren Sie für die letzte Ziffer die Werte der beiden übrigen Fächer."],
  ["Bakterien, Pilze, Viren und Sporen sind unterschiedliche Ziele. Zwei Begriffe unterscheiden sich beim Wirkspektrum gegen Viren.","Influenza ist ein behülltes Virus. Norovirus ist unbehüllt. Achten Sie bei C. difficile auf Sporen.","Sortieren Sie die Zimmer aufsteigend. Die Reihenfolge ist sporozid, bakterizid, begrenzt viruzid, viruzid."],
- ["Es gibt nur eine gerade Zimmernummer. Beginnen Sie dort.","Der Mensch ohne Infektion liegt in Zimmer 9. Norovirus hat die kleinere der beiden übrigen Nummern.","Zimmer 2 kommt zuerst. Dann folgen das Zimmer ohne Infektion, die Besiedelung und zuletzt Zimmer 5."],
+ ["Es gibt nur eine gerade Zimmernummer. Dort liegt die Person nach der Chemotherapie.","Der Mensch ohne Infektion liegt in Zimmer 9. Norovirus hat die kleinere der beiden übrigen Nummern.","Von rein nach unrein: zuerst der am stärksten gefährdete Mensch (Zi. 2), dann das Zimmer ohne Infektion, dann die Besiedelung, zuletzt die Infektion (Zi. 5)."],
  ["Sie haben zwei davon.","Das Wort enthält einen Umlaut an zweiter Stelle.","Das Lösungswort ist HÄNDE."]
 ];
 const LEVELS=[
@@ -947,12 +947,13 @@ const tourNames=["Stark immungeschwächt","Ohne Infektion oder Besiedelung","MRS
 function isolation(){
   if(g.tab===1||g.tab===2)return note("Notiz "+(g.tab+1),clues[g.tab])+primary("tab:0","Zur Tourenliste");
   if(g.tab===3)return codeInput(4,`<p>Geben Sie die Zimmernummern Ihrer Tour ein.</p><div class="row">${join(g.tour.map(chip))||"Tour noch offen"}</div>`);
-  return `<h2>Ihre Pflegerunde</h2><p>Vier planbare Besuche sind gleich dringend. Der Hausplan gibt die Reihenfolge der Befunde vor. Ermitteln Sie die Zimmer dazu.</p>
+  return `<h2>Ihre Pflegerunde</h2><p>Vier planbare Besuche sind gleich dringend. Ordnen Sie zuerst jedem Zimmer seinen Befund zu. Legen Sie dann fest, in welcher Reihenfolge Sie die Zimmer aus hygienischer Sicht besuchen.</p>
+    ${note("Heute auf Ihrer Runde","MRSA in der Nase, symptomfrei<br>Stark immungeschwächt<br>Norovirus mit Durchfall<br>Ohne Infektion oder Besiedelung")}
     ${note("Notiz 1 · Pflegewagen",clues[0])}
     <p>Lesen Sie auch die Notizen am Warnschild und am Spender. Tippen Sie die Zimmer der Reihe nach an oder ziehen Sie die Karten auf die Plätze. Erneutes Tippen entfernt eine Karte.</p>
     <div class="mini">${join([2,5,7,9].map(n=>btn("tour:"+n,"Zi. "+n,selection(g.tour.includes(n)),drag("tour",n,"Zimmer "+n))))}</div>
-    ${sub("Reihenfolge laut Hausplan · 1. bis 4. Besuch")}
-    <div class="stack tight">${join(tourNames.map((text,i)=>btn("remove:"+i,`<b>${i+1}.</b>${text} · <b>${g.tour[i]?"Zi. "+g.tour[i]:"Zi. ?"}</b>`,"choice",`data-drop="tour" data-slot="${i}"`)))}</div>
+    ${sub("Ihre Reihenfolge")}
+    <div class="stack tight">${join(tourNames.map((text,i)=>btn("remove:"+i,`<b>${i+1}.</b>Besuch · <b>${g.tour[i]?"Zi. "+g.tour[i]:"Zi. ?"}</b>`,"choice",`data-drop="tour" data-slot="${i}"`)))}</div>
     ${btn("sortAgain","Tour leeren","flat")}${primary("tab:3","Zum Türschloss")}`;
 }
 function exitLock(){
@@ -988,7 +989,7 @@ function verify(){
     if(code!==expected)return fail("Rechenfehler","Ihre Auswahl der Schutzkleidung stimmt. Prüfen Sie noch einmal die Summe der beiden übrigen Fächer.");
   }
   if(r===5){
-    if(g.tour.join("")!==expected)return fail("Tourenplanung","Prüfen Sie die gerade Zimmernummer und die Reihenfolge von Norovirus und MRSA auf dem Plan.");
+    if(g.tour.join("")!==expected)return fail("Tourenplanung","Prüfen Sie, welches Zimmer welchen Befund hat. Wer ist am stärksten gefährdet, wer ist ansteckend?");
     if(code!==expected)return fail("Zahlencode","Die Tour stimmt. Vergleichen Sie die Eingabe mit Ihren Zimmerkarten.");
   }
   if(code!==expected){
