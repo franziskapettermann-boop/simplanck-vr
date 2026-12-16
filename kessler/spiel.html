@@ -557,6 +557,7 @@ const AKTE = {
   stamm() {
     const { cv, g } = blatt('Stammblatt', 'Aufnahme 29.11.2026, 16:20 Uhr · elektiv');
     zeilen(g, 340, [['Name', `${PAT.name}, ${PAT.vor}`], ['Geburtsdatum', `${PAT.geb} (44 Jahre)`], ['Beruf', 'Steuerberaterin'], ['Angehörige', 'Ehemann Markus Kessler · mobil 0171 4482 190'],
+      ['Zu Hause', 'Mutter (81) lebt mit im Haus und braucht im Alltag Unterstützung'],
       ['Diagnose', 'Uterus myomatosus mit Blutungsstörungen'], ['Geplanter Eingriff', 'Laparoskopische Hysterektomie, Eierstöcke bleiben erhalten'], ['OP-Termin', 'heute, Saal 2, dritte Patientin'],
       ['Allergien', 'keine bekannt'], ['Vorerkrankungen', 'keine'], ['Dauermedikation', 'keine'], ['Größe / Gewicht', '168 cm / 61 kg'], ['Rauchen', 'nein'], ['Hilfsmittel', 'Brille (kurzsichtig)']]);
     return cv;
@@ -1390,7 +1391,9 @@ const VL = {
 const VLK = Object.keys(VL);
 F.verlauf = (() => { const q = Q.get('verlauf'); if (VL[q]) return q; if (Q.has('mon')) return +Q.get('mon') === 2 ? 'atmung' : 'ruhig';
   let letzt = ''; try { letzt = localStorage.getItem('kessler_verlauf') || ''; } catch {}
-  const rest = VLK.filter(k => k !== letzt); return rest[Math.floor(Math.random() * rest.length)]; })();
+  // vorsim=1: Station B direkt vor der Simulation Frau Kessler – nur Verläufe mit 150 ml Urin, damit die Bilanz zur Simulation passt
+  const pool = Q.get('vorsim') === '1' ? VLK.filter(k => VL[k].urin === 150) : VLK;
+  const rest = pool.filter(k => k !== letzt); return rest[Math.floor(Math.random() * rest.length)]; })();
 const V = () => VL[F.verlauf];
 
 function monitorBild() {
@@ -1847,7 +1850,7 @@ async function b7() {
     { label: '„Ich gebe Ihren Wunsch weiter und sage Ihnen dann Bescheid.“', k: 'ja' },
     { label: '„Ihr Mann ruft sicher gleich selbst auf Station an.“', k: 'spaeter' }], 'Was sagen Sie?');
   pkt('kommunikation', m.k === 'ja', 'Wunsch nach dem Anruf aufgenommen');
-  // Harnverhalt (Katheter 20 Uhr) steht jetzt in der Übergabe und als Auftrag für das Skills Lab, damit die Ankunft nicht unterbrochen wird.
+  // Harnverhalt (Katheter morgen früh) steht jetzt in der Übergabe und als Auftrag für das Skills Lab, damit die Ankunft nicht unterbrochen wird.
   const W = [
     { k: 'vital', label: 'Wachheit, Atmung und Kreislauf in kurzen Abständen', ok: 1 }, { k: 'schmerz', label: 'Schmerz mit Zahl erfragen', ok: 1 },
     { k: 'ue', label: 'Übelkeit und Erbrechen', ok: 1 }, { k: 'blut', label: 'Verbände und Vorlage auf Nachblutung', ok: 1 }, { k: 'urin', label: 'Urin: Menge, Farbe, Schlauch frei', ok: 1 },

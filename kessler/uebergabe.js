@@ -24,13 +24,13 @@
     if (!V) return null;
     const offen = [];
     if (!(o.falschMit && verlauf !== 'ruhig')) offen.push(o.ueGefragt === true ? 'Bedarfsmittel gegen Übelkeit: im Aufwachraum noch nicht gegeben, noch offen' : o.ueGefragt === false ? 'Unklar, was sie gegen Übelkeit bekommen hat (im Aufzug übel)' : 'Übelkeit: Was hat sie bekommen, was darf sie noch haben?');
-    offen.push('Zusätzlich Schulter: Schmerz 2, ziehend (nach Bauchspiegelung häufig)', 'Wunsch: Ehemann anrufen');
+    offen.push('Zusätzlich Schulter: Schmerz 2, ziehend (nach Bauchspiegelung häufig)', 'Wunsch: Ehemann anrufen. Zu Hause lebt ihre Mutter (81), heute schaut nur die Nachbarin nach ihr');
     return {
       zeit: spaet ? '16:10' : '15:40',
       S: `Frau Kessler, 44 Jahre, zurück aus dem Aufwachraum nach laparoskopischer Hysterektomie. Es ist ${spaet ? '16:10' : '15:40'} Uhr.`,
       B: V.ereignis.join(' · ') + '. Maßnahmen: ' + V.massnahmen.join(' · '),
       A: 'Letzte Werte: ' + V.werte,
-      R: [...V.anordnung, 'Blasenkatheter laut Anordnung heute 20:00 Uhr entfernen, danach Spontanurin bis 2:00 Uhr', ...offen]
+      R: [...V.anordnung, 'Blasenkatheter bleibt laut Anordnung bis morgen früh', ...offen]
     };
   }
   root.KesslerUebergabe = uebergabe;
